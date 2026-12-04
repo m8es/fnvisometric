@@ -11,6 +11,8 @@
 #include "Picking.h"
 #include "AutoTest.h"
 #include "Move.h"
+#include "Attack.h"
+#include "Turns.h"
 
 #include <cmath>
 #include "nvse/GameObjects.h"
@@ -42,6 +44,7 @@ namespace fnviso::cursor
         float g_clickPoint[3] = {};
         bool g_attackKeyDisabled = false;
         bool g_lmbWasDown = false;
+        bool g_passAttack = false;
 
         bool GameHasFocus()
         {
@@ -103,7 +106,7 @@ namespace fnviso::cursor
             g_hoverHit = false;
         }
 
-        SetAttackKeyDisabled(true);
+        SetAttackKeyDisabled(!g_passAttack);
         const bool down = GameHasFocus() && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
         if (down && !g_lmbWasDown)
             Click();
@@ -129,12 +132,33 @@ namespace fnviso::cursor
         }
     }
 
+    void PassAttackKey(bool pass)
+    {
+        g_passAttack = pass;
+        SetAttackKeyDisabled(!pass);
+    }
+
     void Click()
     {
         TESObjectREFR* target = g_hovered;
         PlayerCharacter* player = *g_thePlayer;
         if (!player)
             return;
+        if (turns::InCombat())
+        {
+            // Turn-based: clicks only act on your own turn, and a click on a
+            // combatant is an attack.
+            if (!turns::IsPlayerTurn() || attack::Busy())
+            {
+                _MESSAGE("Click: ignored (%s)", attack::Busy() ? "attack in progress" : "not your turn");
+                return;
+            }
+            if (Actor* foe = turns::CombatantFor(target))
+            {
+                turns::PlayerAttack(foe);
+                return;
+            }
+        }
         if (IsInteractive(target))
         {
             const float dx = target->posX - player->posX, dy = target->posY - player->posY,

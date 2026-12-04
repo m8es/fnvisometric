@@ -29,6 +29,8 @@ namespace fnviso::cursor
     // Interactive target in reach -> activate it as the player.
     // Otherwise remembers the clicked world point (click-to-move target).
     void Click();
+    // Let the game see left mouse (attack) while we press it for the player.
+    void PassAttackKey(bool pass);
 
     // Last clicked ground/static point, for click-to-move. False if none.
     bool LastClickPoint(float out[3]);
