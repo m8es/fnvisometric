@@ -473,11 +473,11 @@ namespace fnviso::attack
                         name = "the target";
                     const float dmg = g_targetHpBefore - g_target->avOwner.Fn_03(16);
                     if (dmg >= 0.5f)
-                        bar::Log("You hit %s for %.0f damage.", name, dmg);
+                        bar::Log("You hit %s: -%.0f HP", name, dmg);
                     else if (!g_willHit)
                         bar::Log("You missed %s (%d%%).", name, g_lastChance);
                     else
-                        bar::Log("You hit %s but did no damage.", name);
+                        bar::Log("You hit %s: no damage", name);
                 }
                 Finish();
                 break;

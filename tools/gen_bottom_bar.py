@@ -37,11 +37,11 @@ image('FNVIsoBarBg', 0, 0, BW, BH, alpha=215)
 for n, dx, dy, w, h in [('T', 0, 0, BW, 2), ('B', 0, BH - 2, BW, 2), ('L', 0, 0, 2, BH), ('R', BW - 2, 0, 2, BH), ('D', 410, 8, 2, BH - 16)]:
     image('FNVIsoBarLine' + n, dx, dy, w, h, tex='solid', alpha=230, depth=52)
 for i in range(4):
-    text(f'FNVIsoLog{i}', 12, 6 + 31 * i, wrap=390)
+    text(f'FNVIsoLog{i}', 12, 6 + 31 * i)
 text('FNVIsoHP', 426, 6)
 text('FNVIsoAPLabel', 426, 37, 'AP')
 for i in range(10):
-    image(f'FNVIsoPip{i}', 466 + 22 * i, 46, 17, 12, tex='solid', alpha=60, depth=53)
+    image(f'FNVIsoPip{i}', 500 + 19 * i, 46, 15, 12, tex='solid', alpha=60, depth=53)
 text('FNVIsoWeapon', 426, 68)
 text('FNVIsoWeapInfo', 426, 99)
 out.append('</rect>\n')

@@ -418,8 +418,10 @@ namespace fnviso::turns
             if (g_inCombat && *g_thePlayer)
                 autotest::RunConsoleLine("player.RestoreAV ActionPoints 1000");
             if (g_inCombat)
+            {
                 _MESSAGE("Turns: combat over (%s) after %d rounds", why, g_round);
-            bar::Log("Combat is over.");
+                bar::Log("Combat is over.");
+            }
             g_inCombat = false;
             g_order.clear();
             g_playerMaxAP = 0.0f;
@@ -538,7 +540,7 @@ namespace fnviso::turns
                 g_turn = 0;
                 BuildOrder(player, foes);
                 _MESSAGE("Turns: combat starts with %u combatants", static_cast<unsigned>(g_order.size()));
-                bar::Log("Combat! %u combatants.", static_cast<unsigned>(g_order.size()));
+                bar::Log("Combat! %u combatants.", static_cast<unsigned>(g_order.size()) - 1);
                 StartTurn();
             }
             else if (g_inCombat)
@@ -674,9 +676,9 @@ namespace fnviso::turns
                 PlayerCharacter* pc = *g_thePlayer;
                 const float lost = pc ? g_playerHpAtTurnStart - AV(reinterpret_cast<Actor*>(pc), kAV_Health) : 0.0f;
                 if (lost >= 0.5f)
-                    bar::Log("%s hit you for %.0f damage.", Name(active), lost);
+                    bar::Log("%s hit you: -%.0f HP", Name(active), lost);
                 else if (CombatTarget(active) == reinterpret_cast<Actor*>(pc))
-                    bar::Log("%s attacked you and missed.", Name(active));
+                    bar::Log("%s missed you.", Name(active));
             }
             NextTurn();
         }

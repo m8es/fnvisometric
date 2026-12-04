@@ -14,6 +14,7 @@
 
 #include "Attack.h"
 #include "Config.h"
+#include "IsoCamera.h"
 #include "Turns.h"
 
 namespace fnviso::bar
@@ -25,6 +26,7 @@ namespace fnviso::bar
         constexpr std::uintptr_t kTileSetString = 0x00A01350;  // thiscall(id, const char*, propagate)
         const char* const kPath = "Data\\Menus\\FNVIsometric\\bottom_bar.xml";
         constexpr int kLogLines = 4, kPips = 10, kLineLen = 64;
+        constexpr int kLogChars = 34;   // one line of the log column at font 1 (no wrapping)
         constexpr UInt32 kAV_ActionPoints = 12, kAV_Health = 16;
 
         Tile* g_hudSeen = nullptr;
@@ -56,8 +58,7 @@ namespace fnviso::bar
         {
             if (std::strncmp(cache, s, n - 1) == 0)
                 return;
-            std::strncpy(cache, s, n - 1);
-            cache[n - 1] = 0;
+            std::snprintf(cache, n, "%s", s);
             SetS(t, s);
         }
 
@@ -81,6 +82,38 @@ namespace fnviso::bar
                 return nullptr;
             }
         }
+
+        // One-time diagnostic: the HUD's top tiles with positions, to pick vanilla
+        // elements the bar should replace (HP, compass, AP gauges).
+        void DumpTree(Tile* t, int depth)
+        {
+            if (!t || depth > 2)
+                return;
+            Tile::Value* x = t->GetValue(Tile::kTileValue_x);
+            Tile::Value* y = t->GetValue(Tile::kTileValue_y);
+            Tile::Value* w = t->GetValue(Tile::kTileValue_width);
+            Tile::Value* h = t->GetValue(Tile::kTileValue_height);
+            Tile::Value* v = t->GetValue(Tile::kTileValue_visible);
+            _MESSAGE("Bar: HUD %*s%s x=%.0f y=%.0f w=%.0f h=%.0f vis=%.0f", depth * 2, "",
+                     t->name.m_data ? t->name.m_data : "?", x ? x->num : -1.f, y ? y->num : -1.f, w ? w->num : -1.f,
+                     h ? h->num : -1.f, v ? v->num : -1.f);
+            auto* node = *reinterpret_cast<Tile::ChildNode**>(reinterpret_cast<char*>(t) + 0x04);
+            for (int n = 0; node && n < 60; node = node->next, ++n)
+                if (node->child)
+                    DumpTree(node->child, depth + 1);
+        }
+        void SafeDump(Tile* t)
+        {
+            __try
+            {
+                DumpTree(t, 0);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                _MESSAGE("Bar: HUD dump faulted");
+            }
+        }
+        bool g_dumped = false;
 
         bool Ensure()
         {
@@ -124,6 +157,11 @@ namespace fnviso::bar
             g_cLit = -1;
             g_logDirty = true;
             g_visible = false;
+            if (!g_dumped)
+            {
+                g_dumped = true;
+                SafeDump(hud);
+            }
             _MESSAGE("Bar: loaded (log %p, hp %p, pip0 %p, weapon %p)", static_cast<void*>(g_log[0]),
                      static_cast<void*>(g_hp), static_cast<void*>(g_pip[0]), static_cast<void*>(g_weap));
             return true;
@@ -185,6 +223,13 @@ namespace fnviso::bar
         va_start(args, fmt);
         std::vsnprintf(line, sizeof(line), fmt, args);
         va_end(args);
+        if (std::strlen(line) > kLogChars)
+        {
+            line[kLogChars - 3] = '.';
+            line[kLogChars - 2] = '.';
+            line[kLogChars - 1] = '.';
+            line[kLogChars] = 0;
+        }
         for (int i = 0; i + 1 < kLogLines; ++i)
             std::memcpy(g_lines[i], g_lines[i + 1], kLineLen);
         std::memcpy(g_lines[kLogLines - 1], line, kLineLen);
@@ -195,6 +240,11 @@ namespace fnviso::bar
     void Update()
     {
         if (!GetConfig().bottomBar)
+        {
+            Hide();
+            return;
+        }
+        if (camera::InDialogue())
         {
             Hide();
             return;
