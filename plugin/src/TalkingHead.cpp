@@ -17,6 +17,31 @@ namespace fnviso::talkinghead
         constexpr std::uintptr_t kTileReadFile = 0x00A01B00;
         const char* const kPath = "Data\\Menus\\FNVIsometric\\talking_head.xml";
         void* g_framedMenu = nullptr;
+        constexpr std::uintptr_t kTileSetFloat = 0x00A012D0;  // thiscall(id, value, propagate)
+
+        // FO2-style layout: the speaker's name sits centred under the head window
+        // (in the 1280x960 menu space; window bottom edge at 0.58 * 960 = 557).
+        void LayoutName(void* menu)
+        {
+            __try
+            {
+                Tile* name = reinterpret_cast<Tile**>(static_cast<char*>(menu) + 0x30)[1];
+                if (!name)
+                    return;
+                Tile::Value* w = name->GetValue(Tile::kTileValue_width);
+                float x = 640.0f - (w && w->num > 0 ? w->num : 0.0f) * 0.5f;
+                using Fn = void(__thiscall*)(Tile*, UInt32, float, bool);
+                Tile::Value* cx = name->GetValue(Tile::kTileValue_x);
+                Tile::Value* cy = name->GetValue(Tile::kTileValue_y);
+                if (!cx || cx->num != x)
+                    reinterpret_cast<Fn>(kTileSetFloat)(name, Tile::kTileValue_x, x, true);
+                if (!cy || cy->num != 557.0f)
+                    reinterpret_cast<Fn>(kTileSetFloat)(name, Tile::kTileValue_y, 557.0f, true);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+            }
+        }
         void* g_dumpedMenu = nullptr;
 
         float Val(Tile* t, UInt32 id, bool* formula = nullptr)
@@ -101,7 +126,10 @@ namespace fnviso::talkinghead
             if (Tile* root = DialogTile())
                 SafeDump(root, menu);
         }
-        if (menu == g_framedMenu || !GetConfig().talkingHeadFrame)
+        if (!GetConfig().talkingHeadFrame)
+            return;
+        LayoutName(menu);
+        if (menu == g_framedMenu)
             return;
         Tile* tile = DialogTile();
         if (!tile)
