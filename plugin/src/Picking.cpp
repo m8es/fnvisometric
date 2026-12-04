@@ -47,6 +47,68 @@ namespace fnviso::picking
         using FindActivateREFRFn = TESObjectREFR*(__thiscall*)(void*, const NiPoint3Raw*, const NiPoint3Raw*,
                                                               float, float*, bool*);
 
+        using LandHeightFn = bool(__thiscall*)(void* tes, const NiPoint3Raw* pos, float* outZ);
+        constexpr float kMaxGroundDistance = 12000.0f;
+        constexpr float kGroundStep = 48.0f;
+
+        bool LandHeight(void* tes, float x, float y, float& z)
+        {
+            const NiPoint3Raw p{ x, y, 0.0f };
+            z = 0.0f;
+            __try
+            {
+                return reinterpret_cast<LandHeightFn>(addr::TES_GetLandHeight)(tes, &p, &z);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return false;
+            }
+        }
+
+        // Height of the ray above the land at parameter t (positive = above).
+        bool Above(void* tes, const float o[3], const float d[3], float t, float& above)
+        {
+            const float x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t;
+            float land;
+            if (!LandHeight(tes, x, y, land))
+                return false;
+            above = z - land;
+            return true;
+        }
+
+        bool GroundAlongRay(const float o[3], const float d[3], float maxT, float& outT, float outP[3])
+        {
+            void* tes = *reinterpret_cast<void**>(addr::g_TES);
+            if (!tes || d[2] >= 0.0f)
+                return false;
+            float prevT = 0.0f, prevAbove = 0.0f;
+            bool havePrev = false;
+            for (float t = 0.0f; t <= maxT; t += kGroundStep)
+            {
+                float a;
+                if (!Above(tes, o, d, t, a))
+                {
+                    havePrev = false; // unloaded cell: skip ahead
+                    continue;
+                }
+                if (a <= 0.0f && havePrev && prevAbove > 0.0f)
+                {
+                    float lo = prevT, hi = t;
+                    for (int i = 0; i < 12; ++i)
+                    {
+                        const float mid = 0.5f * (lo + hi);
+                        float m;
+                        if (Above(tes, o, d, mid, m) && m > 0.0f) lo = mid; else hi = mid;
+                    }
+                    outT = 0.5f * (lo + hi);
+                    for (int i = 0; i < 3; ++i) outP[i] = o[i] + d[i] * outT;
+                    return true;
+                }
+                prevT = t; prevAbove = a; havePrev = true;
+            }
+            return false;
+        }
+
         void* TesRoot(std::size_t offset)
         {
             auto* tes = *reinterpret_cast<std::uint8_t**>(addr::g_TES);
@@ -108,13 +170,9 @@ namespace fnviso::picking
             return true;
         });
 
-        // Terrain: a closer ground hit wins the point (but keeps no ref).
+        // Terrain: march the ray against the landscape height field, then bisect.
         float gdist = 0.0f, gpt[3] = {};
-        const bool ground = PickRoot(TesRoot(0x10), origin, dir, [&](void*, const float* pt, float dist) {
-            gdist = dist;
-            for (int i = 0; i < 3; ++i) gpt[i] = pt[i];
-            return true;
-        });
+        const bool ground = GroundAlongRay(o, d, out.ref ? out.distance : kMaxGroundDistance, gdist, gpt);
         out.groundDistance = ground ? gdist : -1.0f;
         if (ground && (!out.ref || gdist < out.distance))
         {

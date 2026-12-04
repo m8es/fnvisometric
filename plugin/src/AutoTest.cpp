@@ -56,9 +56,7 @@ namespace fnviso::autotest
                 const DWORD ms = GetTickCount() - t0;
                 char desc[256];
                 picking::Describe(hit, desc, sizeof(desc));
-                TESObjectREFR* act = picking::PickActivateCaster(p[0], p[1], 8000.0f);
-                _MESSAGE("AutoTest:   pick (%.2f, %.2f) -> %s [%lu ms]; caster: %08X", p[0], p[1], desc,
-                         ms, act ? act->refID : 0u);
+                _MESSAGE("AutoTest:   pick (%.2f, %.2f) -> %s [%lu ms]", p[0], p[1], desc, ms);
             }
         }
 
