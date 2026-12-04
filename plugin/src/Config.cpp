@@ -89,6 +89,7 @@ namespace fnviso
         c.headRect[2]         = rf("Dialogue", "fHeadRectRight", c.headRect[2]);
         c.headRect[3]         = rf("Dialogue", "fHeadRectBottom", c.headRect[3]);
         c.cutRoofs            = ri("View", "bCutRoofs", c.cutRoofs) != 0;
+        c.interiorFogFix      = ri("View", "bInteriorFogFix", c.interiorFogFix) != 0;
         c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
         c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);
         c.cutOccluders        = ri("View", "bCutOccluders", c.cutOccluders) != 0;

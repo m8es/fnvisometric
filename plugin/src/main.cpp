@@ -26,6 +26,7 @@
 #include "TravelMap.h"
 #include "CharSheet.h"
 #include "Fog.h"
+#include "InteriorFog.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -105,6 +106,7 @@ namespace
                 fnviso::aimed::Release();
             }
             fnviso::camera::UpdateFov();
+            fnviso::interiorfog::Update();
             fnviso::fog::Tick();
             if (g_isoAfterIntro)
             {

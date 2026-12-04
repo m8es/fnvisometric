@@ -424,6 +424,11 @@ namespace fnviso::camera
         }
     }
 
+    float RigDistance()
+    {
+        return g_active ? g_distance * DistanceScale() : 0.0f;
+    }
+
     bool RigPosition(float out[3])
     {
         if (!g_active || !g_rigValid)

@@ -1012,11 +1012,20 @@ namespace fnviso::autotest
                 if (!r->baseForm)
                     continue;
                 g_allActors.push_back(r);
-                if ((r->flags & 0x820) || static_cast<Actor*>(r)->avOwner.Fn_03(16) <= 0.0f)
-                    continue;
                 const char* name = GetFullName(r->baseForm);
                 if (!name || !*name)
                     continue;
+                // A wanted speaker whose cell isn't loaded (Trudy, inside the saloon) can read
+                // 0 health until her 3D is up: only judge health on loaded actors.
+                const float health = static_cast<Actor*>(r)->avOwner.Fn_03(16);
+                if ((r->flags & 0x820) || (r->GetNiNode() && health <= 0.0f))
+                {
+                    for (const char* want : kHeadNames)
+                        if (!std::strcmp(name, want) && std::strcmp(name, "Goodsprings Settler"))
+                            _MESSAGE("AutoTest:   skipping %08X \"%s\": flags %08X, health %.0f, 3D %s", id, name,
+                                     r->flags, health, r->GetNiNode() ? "loaded" : "not loaded");
+                    continue;
+                }
                 for (const char* want : kHeadNames)
                     if (!std::strcmp(name, want))
                     {

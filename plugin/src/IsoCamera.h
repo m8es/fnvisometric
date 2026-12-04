@@ -25,4 +25,6 @@ namespace fnviso::camera
     bool GetFrustum(float out[6]);
     // Camera world position this frame (false before the first rig update).
     bool RigPosition(float out[3]);
+    // Distance from the camera to the player this frame (0 when the iso view is off).
+    float RigDistance();
 }

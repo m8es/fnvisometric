@@ -111,9 +111,14 @@ namespace fnviso::cursor
         auto* im = IM();
         if (!im || !GetConfig().showCursor)
             return;
-        // Only in gameplay; in menu mode the game drives the cursor itself.
+        // Only in gameplay; in menu mode the game drives the cursor itself, and the left
+        // button must reach the menu (DisableKey 256 also blocks clicks in the pause menu).
         if (*(im + kModeOffset) != 1)
+        {
+            SetAttackKeyDisabled(false);
+            g_lmbWasDown = true;   // a click that closes a menu doesn't also move the player
             return;
+        }
         // Shows the tile (un-culls it, visible = 1) and applies this frame's mouse motion.
         reinterpret_cast<ThisFn>(addr::InterfaceManager_UpdateCursor)(im);
         g_shown = true;

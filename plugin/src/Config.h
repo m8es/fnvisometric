@@ -28,6 +28,7 @@ namespace fnviso
         bool  hideCrosshair       = true;   // the aiming reticle means nothing from above
         bool  showCursor          = true;   // mouse cursor in gameplay while the iso view is on
         float activateReach       = 300.0f; // left-click interacts with targets this close to the player
+        bool  interiorFogFix      = true;   // interiors: push the cell's fog out by the iso camera's distance
         bool  cutRoofs            = true;   // interiors: hide geometry above the player's head
         float roofCutHeight       = 200.0f; // units above the player's feet
         float roofCutRadius       = 4000.0f;
