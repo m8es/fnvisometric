@@ -303,7 +303,16 @@ namespace fnviso::autotest
             _MESSAGE("AutoTest:   aimed panel on %08X -> %s", foe ? foe->refID : 0u,
                      aimed::Open(foe) ? "open" : "refused");
         }
-        void AimHead() { aimed::TestClickPart(0); }
+        void AimHead()
+        {
+            attack::TestForceChance(100);   // make sure the head shot lands, to see the limb hit
+            aimed::TestClickPart(0);
+        }
+        void AimAfter()
+        {
+            attack::TestForceChance(-1);
+            CombatLog();
+        }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -382,7 +391,7 @@ namespace fnviso::autotest
             { "08i_after_r2",      CombatLog, 1500 },
             { "08i2_aim_open",     AimOpen, 1500 },
             { "08i3_aim_head",     AimHead, 4500 },
-            { "08i4_after_aim",    CombatLog, 1500 },
+            { "08i4_after_aim",    AimAfter, 1500 },
             { "08j_arm_melee",     ArmMelee, 1500 },
             { "08k_spawn_melee",   SpawnHostile, 4000 },
             { "08l_combat",        CombatLog, 3000 },
