@@ -10,6 +10,7 @@
 #include "Config.h"
 #include "Picking.h"
 #include "AutoTest.h"
+#include "Move.h"
 
 #include <cmath>
 #include "nvse/GameObjects.h"
@@ -146,8 +147,11 @@ namespace fnviso::cursor
                 CALL_MEMBER_FN(target, Activate)(player, 0, 0, 1);
                 return;
             }
-            _MESSAGE("Click: %08X is %.0f units away (reach %.0f); move-then-activate comes with click-to-move",
+            _MESSAGE("Click: %08X is %.0f units away (reach %.0f): walking there first",
                      target->refID, dist, GetConfig().activateReach);
+            const float p[3] = { target->posX, target->posY, target->posZ };
+            move::Start(p, target);
+            return;
         }
         if (g_hoverHit)
         {
@@ -155,6 +159,7 @@ namespace fnviso::cursor
             g_clickPointValid = true;
             _MESSAGE("Click: point (%.0f, %.0f, %.0f)%s", g_clickPoint[0], g_clickPoint[1], g_clickPoint[2],
                      target ? " on a static" : " on ground");
+            move::Start(g_clickPoint);
         }
     }
 

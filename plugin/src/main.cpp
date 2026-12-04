@@ -11,6 +11,7 @@
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Cursor.h"
+#include "Move.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -50,7 +51,10 @@ namespace
             // player update the camera still holds a narrower FOV than the one rendered,
             // which skews screen rays away from the centre.
             if (fnviso::camera::IsActive())
+            {
                 fnviso::cursor::Update();
+                fnviso::move::Update();
+            }
             fnviso::autotest::OnMainLoop();
             break;
         default:
