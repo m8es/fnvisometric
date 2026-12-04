@@ -43,6 +43,9 @@ Enable **FNV Isometric** in MO2's left pane. To deploy somewhere else, pass `/p:
 | = and -, mouse wheel | Zoom in and out |
 | W A S D | Move up, left, down and right on screen (works alongside click-to-move) |
 | Left click | Move, talk, open, pick up; attack in combat |
+| Space, or END TURN on the bar | End your turn in combat |
+| V or right-click (combat, your turn) | Aimed shot panel: pick a body part |
+| M | Travel map: click a visited location to travel there along the roads, no loading screen |
 
 All keys and camera values are in `NVSE\Plugins\FNVIsometric.ini`.
 
@@ -68,7 +71,7 @@ windowed.
 | M3 | Full turn-based combat | Done (0.11.6): click-to-attack (melee and ranged), VATS AP costs, Fallout-style hit roll for ranged and melee (a lost melee roll swings at nothing), hover odds, AP-driven NPC turns, HUD AP meter, turn-order panel, weapon stays drawn between turns. Navmesh pathfinding across navmesh pieces and exterior cell borders |
 | M4 | Talking-head dialogue | Done (0.10.13): conversations hand the camera to the game's lip-synced close-up, framed Fallout-style (black surround, amber border, name under the head, replies and topics below) |
 | M5 | FO1/FO2-style interface | In progress (0.12.8): bottom bar with combat message log, HP, AP pips, weapon and attack cost, PIP-BOY / END TURN / WAIT buttons; replaces the vanilla HP/AP gauges in the iso view |
-| M6 | Fallout-style world travel map (overworld, discovered locations only) | Planned |
+| M6 | Fallout-style world travel map (overworld, discovered locations only) | In progress (0.15.x): full-screen travel map of discovered locations; journeys ride the road network under the map with no loading screen (road network and approach from Immersive Travel). Fog of war next |
 | M7 | Seamless-feeling interiors (animated doors, minimal load fade) | Planned |
 | M8 | Beta | Not started |
 

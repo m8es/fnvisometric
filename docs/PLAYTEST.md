@@ -1,0 +1,50 @@
+# FNV Isometric: playtest guide (early alpha)
+
+This build turns New Vegas into an isometric, turn-based game. It is an early alpha: expect rough
+edges, and play on a new save or a backed-up one.
+
+## Starting
+
+1. Start the game from MO2 with the NVSE shortcut, as usual.
+2. Load a save. The isometric view comes on by itself (F10 turns it off and on again).
+3. The console (~) shows "FNV Isometric <version> loaded" when the plugin is running.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| F10 | Isometric view on or off |
+| [ and ] | Rotate the view 45 degrees |
+| Mouse wheel, = and - | Zoom in and out |
+| Left click | Walk there; on a person, door or item: talk, open, pick up |
+| W A S D | Walk, relative to the screen |
+| Left click on an enemy (combat) | Attack (the odds show when you hover) |
+| V or right-click on an enemy (combat) | Aimed shot: pick head, torso, arms or legs |
+| Space, or END TURN on the bar | End your turn |
+| M | Travel map |
+| Tab, or PIP-BOY on the bar | Pip-Boy |
+
+## What to try
+
+- **Combat.** Every fight is turn-based. Moving costs AP in combat and is free outside it.
+  The bottom bar shows the log, HP, AP and your weapon.
+- **Aimed shots.** On your turn, V or right-click an enemy, then pick a body part. Aimed shots
+  cost more AP (25% more).
+- **Dialogue.** Talking to someone switches to a framed talking head, Fallout style.
+- **Travel map.** Press M outside combat. Visited places are bright, places you only know about
+  are dim. Click a bright one: your marker walks the roads to it while the clock runs, then you
+  are there, with no loading screen. Destinations inside walled cities (the Strip, Freeside)
+  finish with the game's normal fast travel for the last step.
+
+## Known rough edges
+
+- No fog of war on the travel map yet (coming next, from Immersive Travel).
+- Doors into interiors still show the normal loading screen (seamless interiors are a later milestone).
+- VATS perks don't apply to aimed shots yet.
+- The first trip out of Goodsprings shows the game's own "revise your character" prompt.
+- If something misbehaves, F10 returns to the normal view.
+
+## Reporting a problem
+
+Say what you did and what happened, and send `FNVIsometric.log` (in the game folder, next to
+`FalloutNV.exe`) and a screenshot if you can.

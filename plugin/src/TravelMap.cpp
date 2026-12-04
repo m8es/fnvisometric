@@ -280,6 +280,10 @@ namespace fnviso::travelmap
             g_imgT = kFrameT + (kFrameH - g_imgH) * 0.5f;
             const char* tex = reinterpret_cast<TexFn>(kGetWorldMapTexture)(world);
             SetS(g_image, Tile::kTileValue_filename, tex && *tex ? tex : "interface\\shared\\solid.dds");
+            // As MapMenu::UpdateWorldMap does: the texture's logical size is the world map
+            // size, not the DDS's own aspect.
+            SetF(g_image, Tile::kTileValue_filewidth, static_cast<float>(md->w));
+            SetF(g_image, Tile::kTileValue_fileheight, static_cast<float>(md->h));
             Place(g_image, g_imgL, g_imgT);
             SetF(g_image, Tile::kTileValue_width, g_imgW);
             SetF(g_image, Tile::kTileValue_height, g_imgH);
