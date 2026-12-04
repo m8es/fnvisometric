@@ -689,10 +689,11 @@ namespace fnviso::turns
                 why = "can't afford another attack";
             else if (now - g_lastActivity >= kNpcIdleMs)
             {
-                // An NPC standing next to its target without swinging (seen with geckos that
-                // spawned on top of the player): restart its fight once before giving up.
+                // An NPC standing next to its target without swinging (geckos that spawned on
+                // top of the player, or that swung once and then waited out the AI's own attack
+                // cooldown with AP to spare): restart its fight once before giving up.
                 Actor* t = CombatTarget(active);
-                if (!g_nudged && g_attacksThisTurn == 0 && t)
+                if (!g_nudged && t && AV(t, kAV_Health) > 0.0f)
                 {
                     g_nudged = true;
                     g_lastActivity = now;

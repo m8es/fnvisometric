@@ -315,6 +315,31 @@ namespace fnviso::attack
         UInt32 g_lobRef = 0;
         DWORD g_lobAt = 0, g_lobNext = 0;
         float g_lobAim[3] = {};
+        // Thrown weapons leave the hand slower than the projectile's speed says (measured
+        // about 0.4x for dynamite). Learned from each throw's first moments, per projectile.
+        const void* g_lobForm = nullptr;
+        float g_lobScale = 1.0f, g_lobExpect = 0.0f;   // horizontal speed we asked for
+        float g_lobFirst[3] = {};
+        DWORD g_lobFirstAt = 0;
+        struct ThrowScale { const void* form; float scale; };
+        ThrowScale g_throwScales[8] = {};
+        float LearnedScale(const void* form)
+        {
+            for (auto& t : g_throwScales)
+                if (t.form == form)
+                    return t.scale;
+            return 1.0f;
+        }
+        void Learn(const void* form, float scale)
+        {
+            for (auto& t : g_throwScales)
+                if (t.form == form || !t.form)
+                {
+                    t.form = form;
+                    t.scale = scale;
+                    return;
+                }
+        }
 
         using LaunchFn = void*(__cdecl*)(void*, void*, void*, void*, float, float, float, float, float, void*, void*,
                                          int, int, float, float, void*);
@@ -362,6 +387,10 @@ namespace fnviso::attack
                                     theta = kMinLob;
                                 }
                             }
+                            g_lobExpect = (lobSpeed > 0.0f ? lobSpeed : pf->speed) * std::cos(theta);
+                            g_lobScale = LearnedScale(pf);
+                            if (lobSpeed > 0.0f)
+                                lobSpeed /= g_lobScale;   // ask for more so what comes out is right
                             xAngle = -theta + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
                             lobProj = const_cast<BGSProjectile*>(pf);
                             if (g_aimedShots == 0)
@@ -399,6 +428,8 @@ namespace fnviso::attack
                 g_lobRef = r ? r->refID : 0;
                 g_lobAt = GetTickCount();
                 g_lobNext = g_lobAt;
+                g_lobForm = lobProj;
+                g_lobFirstAt = 0;
             }
             return out;
         }
@@ -411,7 +442,6 @@ namespace fnviso::attack
             const DWORD now = GetTickCount();
             if (now < g_lobNext)
                 return;
-            g_lobNext = now + 250;
             auto* r = static_cast<TESObjectREFR*>(LookupFormByID(g_lobRef));
             const unsigned ms = now - g_lobAt;
             if (!r || r->parentCell == nullptr || (r->flags & 0x820))
@@ -423,10 +453,45 @@ namespace fnviso::attack
             float p[3] = { r->posX, r->posY, r->posZ };
             if (NiNode* n = r->GetNiNode())
             {
+                // World translate is at +0x88 on most nodes; the thrown dynamite's root read one
+                // float later (x came out as 0/1). Take whichever lines up with the reference.
                 const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88);
-                if (std::isfinite(t[0]) && std::isfinite(t[2]))
-                    p[0] = t[0], p[1] = t[1], p[2] = t[2];
+                for (int k = 0; k < 2; ++k, ++t)
+                    if (std::isfinite(t[0]) && std::isfinite(t[2]) && std::fabs(t[0] - r->posX) < 3000.0f &&
+                        std::fabs(t[1] - r->posY) < 3000.0f)
+                    {
+                        p[0] = t[0], p[1] = t[1], p[2] = t[2];
+                        break;
+                    }
             }
+            // The first ~150 ms (still in the air): measure how fast it really left the hand.
+            if (!g_lobFirstAt)
+            {
+                g_lobFirst[0] = p[0], g_lobFirst[1] = p[1], g_lobFirst[2] = p[2];
+                g_lobFirstAt = now;
+                g_lobNext = now;   // next frame
+                return;
+            }
+            if (g_lobFirstAt != 1 && now - g_lobFirstAt >= 120)
+            {
+                const float hx = p[0] - g_lobFirst[0], hy = p[1] - g_lobFirst[1];
+                const float v = std::sqrt(hx * hx + hy * hy) * 1000.0f / static_cast<float>(now - g_lobFirstAt);
+                if (g_lobExpect > 1.0f && v > 1.0f)
+                {
+                    const float actual = v / (g_lobExpect / g_lobScale);   // relative to the speed we set
+                    _MESSAGE("Attack: thrown %08X left the hand at %.0f units/s across (wanted %.0f): scale %.2f",
+                             g_lobRef, v, g_lobExpect, actual);
+                    if (actual > 0.1f && actual < 1.5f)
+                        Learn(g_lobForm, actual);
+                }
+                g_lobFirstAt = 1;
+            }
+            if (g_lobFirstAt != 1)
+            {
+                g_lobNext = now;
+                return;
+            }
+            g_lobNext = now + 250;
             const float ex = p[0] - g_lobAim[0], ey = p[1] - g_lobAim[1];
             _MESSAGE("Attack: thrown %08X at %u ms: (%.0f, %.0f, %.0f), %.0f units from the aim point", g_lobRef, ms, p[0],
                      p[1], p[2], std::sqrt(ex * ex + ey * ey));
