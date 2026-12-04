@@ -172,21 +172,29 @@ def stamp_stones(size, count, rmin, rmax, seed, palette, img, height, elong=0.35
 
 
 def stamp_tufts(size, count, seed, img, height, colors):
-    """Sparse dry grass tufts: short strokes fanning out, dark base."""
+    """Dry grass tufts: a dark soft shadow, then 2 px blades fanning up and out, lit at the tips."""
     r = rng(seed)
+    yy, xx = np.mgrid[-14:15, -14:15].astype(np.float32)
     for _ in range(count):
         cy, cx = r.random(2) * size
-        blades = r.integers(6, 14)
+        ys = (np.arange(-14, 15) + int(cy)) % size
+        xs = (np.arange(-14, 15) + int(cx)) % size
+        sh = np.clip(1 - ((xx - 3) ** 2 + ((yy - 2) * 1.6) ** 2) / 90.0, 0, 1) * 0.45
+        sub = img[np.ix_(ys, xs)]
+        sub *= (1 - sh[..., None])
+        img[np.ix_(ys, xs)] = sub
+        blades = r.integers(10, 22)
         for _ in range(blades):
-            ang = r.uniform(-math.pi, math.pi)
-            ln = r.uniform(4, 11)
-            col = colors[r.integers(len(colors))] * r.uniform(0.8, 1.15)
-            for s in np.linspace(0, 1, int(ln * 2)):
-                y = int(cy + math.sin(ang) * ln * s) % size
-                x = int(cx + math.cos(ang) * ln * s) % size
-                img[y, x] = col * (0.7 + 0.3 * s)
-                height[y, x] = max(height[y, x], 0.5 * s)
-        img[int(cy) % size, int(cx) % size] *= 0.5
+            ang = r.uniform(-math.pi * 0.95, -math.pi * 0.05)   # mostly upward on the texture
+            ln = r.uniform(6, 14)
+            col = colors[r.integers(len(colors))] * r.uniform(0.8, 1.2)
+            for s_ in np.linspace(0, 1, int(ln * 2.5)):
+                y = int(cy + math.sin(ang) * ln * s_) % size
+                x = int(cx + math.cos(ang) * ln * s_) % size
+                c = col * (0.55 + 0.6 * s_)
+                img[y, x] = c
+                img[y, (x + 1) % size] = c * 0.85
+                height[y, x] = max(height[y, x], 0.5 * s_)
 
 
 def cracks(size, count, width, seed, warp_amt=12, patchy=0.45):
@@ -223,7 +231,8 @@ DIRT = [(0.0, rgb(78, 68, 56)), (0.3, rgb(110, 97, 78)), (0.6, rgb(136, 122, 99)
 DIRT_GREY = [(0.0, rgb(84, 78, 68)), (0.4, rgb(118, 108, 92)), (0.7, rgb(140, 129, 110)), (1.0, rgb(164, 152, 130))]
 STONES = [rgb(150, 140, 122), rgb(128, 116, 98), rgb(170, 158, 136), rgb(112, 104, 94), rgb(140, 120, 96)]
 STONES_GREY = [rgb(138, 134, 126), rgb(112, 108, 102), rgb(160, 154, 142), rgb(96, 92, 88)]
-TUFTS = [rgb(120, 104, 70), rgb(98, 88, 58), rgb(140, 124, 84)]
+MUD = [(0.0, rgb(70, 62, 54)), (0.4, rgb(98, 88, 76)), (0.7, rgb(120, 110, 96)), (1.0, rgb(142, 132, 116))]
+TUFTS = [rgb(150, 128, 78), rgb(118, 102, 62), rgb(170, 148, 96), rgb(128, 118, 74)]
 
 
 def ground(size, seed, ramp_stops, mottling=4, stones=(0, 0, 0), stone_pal=STONES, tufts=0,
@@ -373,7 +382,14 @@ def write_dds(path, rgba):
             f.write(bgra.tobytes())
 
 
+# In game the desert sun brightens and warms everything a lot (vanilla's dark grey road reads
+# pale tan at noon), so the painted colours are pulled darker and slightly cooler on output.
+EXPOSURE = 0.82
+COOL = np.array([0.97, 1.0, 1.05], np.float32)
+
+
 def save(out_dir, rel, img, height, preview_dir, normal_strength=6.0, spec=0.08):
+    img = np.clip(img * EXPOSURE * COOL, 0, 1)
     path = os.path.join(out_dir, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     rgba = np.concatenate([img, np.ones(img.shape[:2] + (1,), np.float32)], -1) * 255
@@ -401,6 +417,24 @@ TEXTURES = {
     'crackeddirtwastes01': ('textures/landscape/crackeddirtwastes01.dds',
                             lambda: ground(512, 6, DIRT, mottling=5, stones=(20, 2, 5), crack=(60, 2.4))),
     'roadwasteland01': ('textures/landscape/roads/roadwasteland01.dds', lambda: road_atlas(1024, 7)),
+    # second batch: the rest of the Goodsprings ground (see textures-ref/list.txt)
+    'rubblerockwasteland01': ('textures/landscape/rubblerockwasteland01.dds',
+                              lambda: ground(512, 8, DIRT_GREY, mottling=6, stones=(200, 3.5, 11), stone_pal=STONES_GREY, tufts=4)),
+    'dirtpebblescanyon01': ('textures/landscape/dirtpebblescanyon01.dds',
+                            lambda: ground(512, 9, DIRT, stones=(120, 2.5, 6), tufts=24)),
+    'scrubdirtcanyon01': ('textures/landscape/scrubdirtcanyon01.dds',
+                          lambda: ground(512, 10, DIRT, stones=(50, 2.5, 6), tufts=70, crack=(20, 1.4))),
+    'pebblesdirtwasteland01': ('textures/landscape/pebblesdirtwasteland01.dds',
+                               lambda: ground(512, 11, DIRT_GREY, stones=(160, 2, 5.5), stone_pal=STONES)),
+    'scrubwastes01': ('textures/landscape/scrubwastes01.dds',
+                      lambda: ground(512, 12, DIRT, mottling=5, stones=(40, 2.5, 6), tufts=90)),
+    'dirtpathwasteland01': ('textures/landscape/dirtpathwasteland01.dds',
+                            lambda: ground(512, 13, DIRT, mottling=6, stones=(25, 2, 4.5), crack=(30, 1.2))),
+    'muddirtwasteland01': ('textures/landscape/muddirtwasteland01.dds',
+                           lambda: ground(512, 14, MUD, mottling=5, stones=(30, 2, 5), crack=(70, 2.2))),
+    'dirt01': ('textures/landscape/dirt01.dds', lambda: ground(512, 15, DIRT, mottling=5, stones=(40, 2.5, 6))),
+    'asphaltwasteland02': ('textures/landscape/asphaltwasteland02.dds', lambda: asphalt(512, 16, sand=0.45)),
+    'asphaltwasteland03': ('textures/landscape/asphaltwasteland03.dds', lambda: asphalt(512, 17, sand=0.3, plates=60)),
 }
 
 
