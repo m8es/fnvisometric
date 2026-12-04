@@ -290,10 +290,10 @@ namespace fnviso::autotest
                 *reinterpret_cast<int*>(menu + 0x28) = 4;
             }
         }
-        // End the turn with the bar's END TURN button (HUD rect 150..256 x 864..898).
+        // End the turn with the bar's END TURN button (HUD rect 148..282 x 864..898).
         void ClickEndTurnButton()
         {
-            cursor::SetPos(203.0f / 1280.0f, 881.0f / 960.0f);
+            cursor::SetPos(215.0f / 1280.0f, 881.0f / 960.0f);
             cursor::Click();
         }
         void CombatHover()

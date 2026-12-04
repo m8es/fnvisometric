@@ -28,7 +28,7 @@ namespace fnviso::bar
         constexpr std::uintptr_t kTileSetString = 0x00A01350;  // thiscall(id, const char*, propagate)
         const char* const kPath = "Data\\Menus\\FNVIsometric\\bottom_bar.xml";
         constexpr int kLogLines = 4, kPips = 10, kLineLen = 64;
-        constexpr int kLogChars = 38;   // one line of the log column at font 1 (no wrapping)
+        constexpr int kLogChars = 36;   // one line of the log column at font 1 (no wrapping)
         constexpr UInt32 kAV_ActionPoints = 12, kAV_Health = 16;
 
         // Bar and button rectangles in HUD space (1280x960), as laid out by
@@ -36,7 +36,7 @@ namespace fnviso::bar
         constexpr float kBarL = 140.0f, kBarT = 812.0f, kBarR = 1040.0f, kBarB = 948.0f;
         constexpr int kButtons = 3;
         struct Btn { float l, t, r, b; };
-        constexpr Btn kBtn[kButtons] = { { 150, 822, 256, 856 }, { 150, 864, 256, 898 }, { 150, 906, 256, 940 } };
+        constexpr Btn kBtn[kButtons] = { { 148, 822, 282, 856 }, { 148, 864, 282, 898 }, { 148, 906, 282, 940 } };
         Tile* g_btnBg[kButtons] = {};
         Tile* g_btnText[kButtons] = {};
         float g_btnBgAlpha[kButtons] = { -1, -1, -1 };

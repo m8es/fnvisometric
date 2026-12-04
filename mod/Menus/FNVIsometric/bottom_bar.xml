@@ -57,7 +57,7 @@
 	</image>
 	<image name="FNVIsoBarLineD">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>376</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>350</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>140</sub></y>
 		<width>2</width>
 		<height>120</height>
@@ -76,7 +76,7 @@
 		<alpha>230</alpha>
 	</image>
 	<text name="FNVIsoLog0">
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>362</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>336</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>142</sub></y>
 		<font>1</font>
 		<depth>55</depth>
@@ -84,7 +84,7 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoLog1">
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>362</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>336</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>111</sub></y>
 		<font>1</font>
 		<depth>55</depth>
@@ -92,7 +92,7 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoLog2">
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>362</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>336</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>80</sub></y>
 		<font>1</font>
 		<depth>55</depth>
@@ -100,7 +100,7 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoLog3">
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>362</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>336</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>49</sub></y>
 		<font>1</font>
 		<depth>55</depth>
@@ -241,16 +241,16 @@
 	</text>
 	<image name="FNVIsoBtnBg0">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>490</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>492</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>138</sub></y>
-		<width>106</width>
+		<width>134</width>
 		<height>34</height>
 		<zoom>-1</zoom>
 		<depth>51</depth>
 		<alpha>45</alpha>
 	</image>
 	<text name="FNVIsoBtn0">
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>437</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>425</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>136</sub></y>
 		<font>1</font>
 		<justify>2</justify>
@@ -260,35 +260,35 @@
 	</text>
 	<image name="FNVIsoBtnBg1">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>490</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>492</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>96</sub></y>
-		<width>106</width>
+		<width>134</width>
 		<height>34</height>
 		<zoom>-1</zoom>
 		<depth>51</depth>
 		<alpha>45</alpha>
 	</image>
 	<text name="FNVIsoBtn1">
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>437</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>425</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>94</sub></y>
 		<font>1</font>
 		<justify>2</justify>
 		<depth>55</depth>
 		<alpha>255</alpha>
-		<string>END</string>
+		<string>END TURN</string>
 	</text>
 	<image name="FNVIsoBtnBg2">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>490</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>492</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>54</sub></y>
-		<width>106</width>
+		<width>134</width>
 		<height>34</height>
 		<zoom>-1</zoom>
 		<depth>51</depth>
 		<alpha>45</alpha>
 	</image>
 	<text name="FNVIsoBtn2">
-		<x><copy src="screen()" trait="width"/><div>2</div><sub>437</sub></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>425</sub></x>
 		<y><copy src="screen()" trait="height"/><sub>52</sub></y>
 		<font>1</font>
 		<justify>2</justify>

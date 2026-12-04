@@ -35,10 +35,10 @@ def text(name, dx, dy, s=' ', font=1, wrap=None, justify=None):
 \t\t<string>{s}</string>
 \t</text>''')
 image('FNVIsoBarBg', 0, 0, BW, BH, alpha=215)
-for n, dx, dy, w, h in [('T', 0, 0, BW, 2), ('B', 0, BH - 2, BW, 2), ('L', 0, 0, 2, BH), ('R', BW - 2, 0, 2, BH), ('D', 124, 8, 2, BH - 16), ('E', 584, 8, 2, BH - 16)]:
+for n, dx, dy, w, h in [('T', 0, 0, BW, 2), ('B', 0, BH - 2, BW, 2), ('L', 0, 0, 2, BH), ('R', BW - 2, 0, 2, BH), ('D', 150, 8, 2, BH - 16), ('E', 584, 8, 2, BH - 16)]:
     image('FNVIsoBarLine' + n, dx, dy, w, h, tex='solid', alpha=230, depth=52)
 for i in range(4):
-    text(f'FNVIsoLog{i}', 138, 6 + 31 * i)
+    text(f'FNVIsoLog{i}', 164, 6 + 31 * i)
 text('FNVIsoHP', 600, 6)
 text('FNVIsoAPLabel', 600, 37, 'AP')
 for i in range(10):
@@ -46,10 +46,10 @@ for i in range(10):
 text('FNVIsoWeapon', 600, 68)
 text('FNVIsoWeapInfo', 600, 99)
 # Buttons (left column): background (HUD-tinted, alpha set by the plugin for hover) + centred label.
-# Rects are mirrored in BottomBar.cpp (kButtons) for click hit-testing. END = end turn.
-for i, label in enumerate(['PIP-BOY', 'END', 'WAIT']):
-    image(f'FNVIsoBtnBg{i}', 10, 10 + 42 * i, 106, 34, tex='solid', alpha=45, depth=51)
-    text(f'FNVIsoBtn{i}', 63, 12 + 42 * i, label, justify=2)
+# Rects are mirrored in BottomBar.cpp (kButtons) for click hit-testing.
+for i, label in enumerate(['PIP-BOY', 'END TURN', 'WAIT']):
+    image(f'FNVIsoBtnBg{i}', 8, 10 + 42 * i, 134, 34, tex='solid', alpha=45, depth=51)
+    text(f'FNVIsoBtn{i}', 75, 12 + 42 * i, label, justify=2)
 out.append('</rect>\n')
 import sys
 open(sys.argv[1], 'w').write('\n'.join(out))
