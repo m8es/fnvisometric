@@ -56,6 +56,8 @@ namespace fnviso
         c.travelHeight        = rf("Travel", "fTravelHeight", c.travelHeight);
         c.fogStyle            = ri("Travel", "iFogStyle", c.fogStyle);
         c.fogRevealRadius     = rf("Travel", "fFogRevealRadius", c.fogRevealRadius);
+        c.hudPixelAspect      = rf("Interface", "fHudPixelAspect", c.hudPixelAspect);
+        if (c.hudPixelAspect < 0.5f || c.hudPixelAspect > 3.0f) c.hudPixelAspect = 1.3333f;
         if (c.fogStyle < 0 || c.fogStyle > 3) c.fogStyle = 1;
         if (c.travelSpeed < 500.0f) c.travelSpeed = 500.0f;
         if (c.walkSpeed < 50.0f) c.walkSpeed = 50.0f;

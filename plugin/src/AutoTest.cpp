@@ -363,14 +363,20 @@ namespace fnviso::autotest
                     continue;
                 const char* name = GetFullName(f);
                 auto* w = static_cast<TESObjectWEAP*>(f);
-                if (name && !std::strcmp(name, "Varmint Rifle") && w->ammo.ammo && w->ammo.ammo->typeID == kFormType_TESAmmo)
-                {
+                (void)w;
+                if (name && !std::strcmp(name, "Varmint Rifle"))
                     rifle = id;
-                    ammo = w->ammo.ammo->refID;
-                }
             }
-            if (!rifle)
+            for (UInt32 id = 0x800; id < 0x00200000 && rifle && !ammo; ++id)
             {
+                TESForm* f = LookupFormByID(id);
+                const char* name = f && f->typeID == kFormType_TESAmmo ? GetFullName(f) : nullptr;
+                if (name && !std::strcmp(name, "5.56mm Round"))
+                    ammo = id;
+            }
+            if (!rifle || !ammo)
+            {
+                _MESSAGE("AutoTest:   no Varmint Rifle (%08X) or 5.56mm ammo (%08X), using a pistol", rifle, ammo);
                 ArmPistol();
                 return;
             }
@@ -423,15 +429,8 @@ namespace fnviso::autotest
             _MESSAGE("AutoTest:   bottle %08X at (%.0f, %.0f, %.0f), %.0f units away; shooting", g_bottle->refID,
                      g_bottle->posX, g_bottle->posY, g_bottle->posZ,
                      std::hypot(g_bottle->posX - p->posX, g_bottle->posY - p->posY));
-            float pt[3] = { g_bottle->posX, g_bottle->posY, g_bottle->posZ + 8.0f };
-            if (NiNode* n = g_bottle->GetNiNode())
-            {
-                const float* c = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x20);
-                const float r = *reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x2C);
-                _MESSAGE("AutoTest:   bottle bound centre (%.0f, %.0f, %.0f) radius %.1f", c[0], c[1], c[2], r);
-                if (std::isfinite(c[0]) && std::fabs(c[0] - g_bottle->posX) < 100.0f && std::fabs(c[2] - g_bottle->posZ) < 100.0f)
-                    { pt[0] = c[0]; pt[1] = c[1]; pt[2] = c[2]; }
-            }
+            float pt[3] = { g_bottle->posX, g_bottle->posY, g_bottle->posZ + 2.0f };
+            cursor::ShotPoint(g_bottle, pt);
             _MESSAGE("AutoTest:   free shot -> %s", attack::StartAtPoint(pt, g_bottle) ? "started" : "refused");
         }
         void BottleAfter()

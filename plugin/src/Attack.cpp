@@ -207,8 +207,8 @@ namespace fnviso::attack
                         zAngle = std::atan2(dx, dy) + spreadHeading + (g_willHit ? 0.0f : g_missYaw);
                         xAngle = -std::asin(dz / len) + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
                         if (g_aimedShots++ == 0)
-                            _MESSAGE("Attack: shot aimed at %08X, %.0f units, spread %.2f/%.2f deg, %s (%d%%)", g_targetId,
-                                     len, spreadHeading * 57.2958f, spreadLooking * 57.2958f,
+                            _MESSAGE("Attack: shot aimed at %08X from (%.0f, %.0f, %.0f) to (%.0f, %.0f, %.0f), %.0f units, spread %.2f/%.2f deg, %s (%d%%)", g_targetId,
+                                     ox, oy, oz, c[0], c[1], c[2], len, spreadHeading * 57.2958f, spreadLooking * 57.2958f,
                                      g_willHit ? "hit roll" : "MISS roll", g_lastChance);
                     }
                 }

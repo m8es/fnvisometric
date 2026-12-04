@@ -29,6 +29,8 @@ namespace fnviso::cursor
     // Interactive target in reach -> activate it as the player.
     // Otherwise remembers the clicked world point (click-to-move target).
     void Click();
+    // Where a free shot at ref goes (AutoTest uses the same aim). False if nothing to aim at.
+    bool ShotPoint(TESObjectREFR* ref, float out[3]);
     // Let the game see left mouse (attack) while we press it for the player.
     void PassAttackKey(bool pass);
 

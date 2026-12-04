@@ -16,7 +16,6 @@
 #include "nvse/GameTiles.h"
 #include "nvse/GameTypes.h"
 #include "nvse/GameUI.h"
-#include "nvse/GameOSDepend.h"
 #include "nvse/NiPoint.h"
 
 #include "Addresses.h"
@@ -289,22 +288,11 @@ namespace fnviso::travelmap
             g_nwY = static_cast<float>(md->nwY * 4096 + 4096);
             g_seX = static_cast<float>(md->seX * 4096 + 4096);
             g_seY = static_cast<float>(md->seY * 4096);
-            // HUD space is 1280 x 960 whatever the screen shape, so on a wide screen one HUD
-            // unit is wider than it is tall: g_pixelAspect = width / height of a HUD unit on
-            // screen. Keep the map square in pixels.
-            {
-                // The game's window, not GetRealScreenWidth/Height: those report 1920 x 1440 for a
-                // 1920 x 1080 window (the HUD is laid out 4:3 and stretched over the real window).
-                float sw = 0.0f, sh = 0.0f;
-                RECT rc;
-                if (g_osGlobals && *g_osGlobals && (*g_osGlobals)->window && GetClientRect((*g_osGlobals)->window, &rc))
-                {
-                    sw = static_cast<float>(rc.right - rc.left);
-                    sh = static_cast<float>(rc.bottom - rc.top);
-                }
-                g_pixelAspect = (sw > 0.0f && sh > 0.0f) ? (sw / 1280.0f) / (sh / 960.0f) : 1.0f;
-                _MESSAGE("Map: screen %.0f x %.0f, HUD unit aspect %.3f", sw, sh, g_pixelAspect);
-            }
+            // HUD space is 1280 x 960 whatever the screen shape, and the game fits it to the
+            // widescreen picture, so on a 16:9 screen one HUD unit is a third wider than it is
+            // tall (seen on both 1920x1080 and 4K). The screen-size calls report the 4:3 HUD
+            // canvas, not the picture, so this comes from the ini (fHudPixelAspect).
+            g_pixelAspect = GetConfig().hudPixelAspect;
             const float hPerW = static_cast<float>(md->h) / md->w * g_pixelAspect;   // HUD height per HUD width
             g_imgW = (std::min)(kFrameW, kFrameH / hPerW);
             g_imgH = g_imgW * hPerW;

@@ -33,7 +33,8 @@ namespace fnviso
         float travelSpeed         = 6000.0f;// journey speed, game units per real second
         float walkSpeed           = 280.0f; // on-foot pace that sets how much game time a journey costs
         int   fogStyle            = 1;      // travel map fog of war: 0 off, 1 cloud, 2 static, 3 burnt map
-        float fogRevealRadius     = 6000.0f;// exploring clears the fog this far around you
+        float fogRevealRadius     = 6000.0f;
+        float hudPixelAspect      = 1.3333f;// screen width/height of a HUD unit: 1.333 for 16:9, 1.2 for 16:10, 1 for 4:3// exploring clears the fog this far around you
         float travelHeight        = 800.0f; // ride this high above the ground (clear of mines and traps)
         float npcTurnSeconds      = 12.0f;  // safety cap on an NPC turn (normally ends on AP)
         int   keyEndTurn          = 0x20;   // Space

@@ -17,6 +17,7 @@
 #include "Attack.h"
 #include "Turns.h"
 
+#include <algorithm>
 #include <cmath>
 #include "nvse/GameObjects.h"
 #include "nvse/GameForms.h"
@@ -138,6 +139,7 @@ namespace fnviso::cursor
     // With the weapon drawn outside combat, a click on one of these shoots at it instead of
     // picking it up or using it: bottles and cans on a fence (Back in the Saddle), barrels,
     // targets. Alt+click shoots at whatever is under the cursor.
+    bool ShotPoint(TESObjectREFR* ref, float out[3]);
     bool IsShootable(TESObjectREFR* ref)
     {
         if (!ref || !ref->baseForm)
@@ -151,20 +153,29 @@ namespace fnviso::cursor
         }
     }
 
-    // Point to shoot at: the middle of a small object (its world bound), else the clicked point.
+    // Point to shoot at: just above a small object's origin (its rendered position), else the
+    // clicked point. Bottles and cans sit on their origin, and one lying on its side is only a
+    // few units tall, so aiming at its middle by its upright size flies over it.
     bool ShotPoint(TESObjectREFR* ref, float out[3])
     {
-        if (ref)
-            if (NiNode* n = ref->GetNiNode())
+        if (ref && ref->baseForm)
+        {
+            const auto* b = static_cast<TESBoundObject*>(ref->baseForm);
+            const float height = static_cast<float>(b->bounds[5] - b->bounds[2]);
+            if (height > 0.0f && height < 80.0f)
             {
-                const float* c = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x20);
-                const float r = *reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x2C);
-                if (std::isfinite(c[0]) && std::isfinite(c[1]) && std::isfinite(c[2]) && r > 0.0f && r < 80.0f)
+                float o[3] = { ref->posX, ref->posY, ref->posZ };
+                if (NiNode* n = ref->GetNiNode())
                 {
-                    out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
-                    return true;
+                    const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88);
+                    if (std::isfinite(t[0]) && std::fabs(t[0] - ref->posX) < 200.0f && std::fabs(t[2] - ref->posZ) < 200.0f)
+                        { o[0] = t[0]; o[1] = t[1]; o[2] = t[2]; }
                 }
+                out[0] = o[0]; out[1] = o[1];
+                out[2] = o[2] + (std::min)(4.0f, height * 0.4f);
+                return true;
             }
+        }
         if (!g_hoverHit)
             return false;
         for (int i = 0; i < 3; ++i) out[i] = g_hoverPoint[i];
