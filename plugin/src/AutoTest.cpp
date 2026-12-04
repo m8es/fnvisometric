@@ -402,30 +402,73 @@ namespace fnviso::autotest
                 _MESSAGE("AutoTest:   script %04X: %s", i, hex);
             }
         }
-        // One of Sunny's real fence bottles, enabled for the test (never saved).
+        // Sunny's fence bottle (base 0010A1F6, scripted): a copy placed in front of the player,
+        // with Back in the Saddle (0010A214) marked running in memory only (never saved), so its
+        // hit block can count. Logs the quest's variables before and after the shot.
         TESObjectREFR* g_fenceBottle = nullptr;
         float g_fenceWas[3] = {};
+        UInt8 g_questFlagsWas = 0;
+        bool g_questTouched = false;
+        void QuestVars(const char* when)
+        {
+            auto* q = static_cast<TESQuest*>(LookupFormByID(0x0010A214));
+            if (!q || q->typeID != kFormType_TESQuest)
+            {
+                _MESSAGE("AutoTest:   quest 0010A214 not found");
+                return;
+            }
+            char buf[400];
+            int k = std::snprintf(buf, sizeof(buf), "quest \"%s\" flags %02X stage %u vars:", q->editorName.CStr(),
+                                  q->flags, static_cast<unsigned>(q->currentStage));
+            if (q->scriptEventList && q->scriptEventList->m_vars)
+                for (auto* v = q->scriptEventList->m_vars->Head(); v && k < 360; v = v->next)
+                    if (v->data)
+                        k += std::snprintf(buf + k, sizeof(buf) - k, " %u=%g", v->data->id, v->data->data);
+            _MESSAGE("AutoTest:   %s: %s", when, buf);
+        }
         void FenceBottleGo()
         {
             g_fenceBottle = nullptr;
-            TESForm* f = LookupFormByID(0x0010A204);
-            if (!f || f->typeID != kFormType_TESObjectREFR)
+            PlayerCharacter* p = *g_thePlayer;
+            DumpScript(LookupFormByID(0x0010A1F6));
+            if (!p)
+                return;
+            RunConsole("player.placeatme 0010A1F6 1");
+            if (auto* q = static_cast<TESQuest*>(LookupFormByID(0x0010A214)))
+                if (q->typeID == kFormType_TESQuest)
+                {
+                    g_questFlagsWas = q->flags;
+                    q->flags |= 1;
+                    g_questTouched = true;
+                }
+            QuestVars("before");
+        }
+        void FenceBottlePlace()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            TESObjectCELL* cell = p ? p->parentCell : nullptr;
+            float best = 1e9f;
+            if (cell)
+                for (auto* node = cell->objectList.Head(); node; node = node->next)
+                {
+                    TESObjectREFR* r = node->data;
+                    if (!r || !r->baseForm || r->baseForm->refID != 0x0010A1F6 || r->refID < 0xFF000000)
+                        continue;
+                    const float d = std::hypot(r->posX - p->posX, r->posY - p->posY);
+                    if (d < best) { best = d; g_fenceBottle = r; }
+                }
+            if (!g_fenceBottle)
             {
-                _MESSAGE("AutoTest:   fence bottle 0010A204 not found");
+                _MESSAGE("AutoTest:   placed fence bottle not found");
                 return;
             }
-            g_fenceBottle = static_cast<TESObjectREFR*>(f);
-            DumpScript(g_fenceBottle->baseForm);
-            RunConsole("0010A204.enable");
-            // Stand 400 units south of the fence, facing it (Sunny's spot is about there).
-            char line[96];
-            std::snprintf(line, sizeof(line), "player.setpos x %.0f", g_fenceBottle->posX);
-            RunConsole(line);
-            std::snprintf(line, sizeof(line), "player.setpos y %.0f", g_fenceBottle->posY - 400.0f);
-            RunConsole(line);
-            std::snprintf(line, sizeof(line), "player.setpos z %.0f", g_fenceBottle->posZ);
-            RunConsole(line);
-            RunConsole("player.setangle z 0");
+            const float h = p->rotZ;
+            const float x = p->posX + 300.0f * std::sin(h), y = p->posY + 300.0f * std::cos(h);
+            using SetPosFn = void(__cdecl*)(TESObjectREFR*, char, float);
+            reinterpret_cast<SetPosFn>(0x005C0740)(g_fenceBottle, 'X', x);
+            reinterpret_cast<SetPosFn>(0x005C0740)(g_fenceBottle, 'Y', y);
+            reinterpret_cast<SetPosFn>(0x005C0740)(g_fenceBottle, 'Z', p->posZ + 40.0f);
+            _MESSAGE("AutoTest:   fence bottle copy %08X moved to (%.0f, %.0f, %.0f)", g_fenceBottle->refID, x, y, p->posZ + 40.0f);
         }
         void FenceBottleShoot()
         {
@@ -433,22 +476,28 @@ namespace fnviso::autotest
             if (!g_fenceBottle || !p)
                 return;
             g_fenceWas[0] = g_fenceBottle->posX; g_fenceWas[1] = g_fenceBottle->posY; g_fenceWas[2] = g_fenceBottle->posZ;
-            _MESSAGE("AutoTest:   fence bottle at (%.0f, %.0f, %.0f), disabled %d, 3D %p, player at (%.0f, %.0f, %.0f)",
+            _MESSAGE("AutoTest:   fence bottle at (%.0f, %.0f, %.0f), disabled %d, 3D %p, weapon out %d",
                      g_fenceBottle->posX, g_fenceBottle->posY, g_fenceBottle->posZ, (g_fenceBottle->flags & 0x800) ? 1 : 0,
-                     static_cast<void*>(g_fenceBottle->GetNiNode()), p->posX, p->posY, p->posZ);
+                     static_cast<void*>(g_fenceBottle->GetNiNode()), p->IsWeaponOut() ? 1 : 0);
             float pt[3] = { g_fenceBottle->posX, g_fenceBottle->posY, g_fenceBottle->posZ + 2.0f };
             cursor::ShotPoint(g_fenceBottle, pt);
             _MESSAGE("AutoTest:   free shot at the fence bottle -> %s", attack::StartAtPoint(pt, g_fenceBottle) ? "started" : "refused");
         }
         void FenceBottleAfter()
         {
-            if (!g_fenceBottle)
-                return;
-            const float dx = g_fenceBottle->posX - g_fenceWas[0], dy = g_fenceBottle->posY - g_fenceWas[1],
-                        dz = g_fenceBottle->posZ - g_fenceWas[2];
-            _MESSAGE("AutoTest:   fence bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p",
-                     std::sqrt(dx * dx + dy * dy + dz * dz), dx, dy, dz, (g_fenceBottle->flags & 0x800) ? 1 : 0,
-                     static_cast<void*>(g_fenceBottle->GetNiNode()));
+            if (g_fenceBottle)
+            {
+                const float dx = g_fenceBottle->posX - g_fenceWas[0], dy = g_fenceBottle->posY - g_fenceWas[1],
+                            dz = g_fenceBottle->posZ - g_fenceWas[2];
+                _MESSAGE("AutoTest:   fence bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p",
+                         std::sqrt(dx * dx + dy * dy + dz * dz), dx, dy, dz, (g_fenceBottle->flags & 0x800) ? 1 : 0,
+                         static_cast<void*>(g_fenceBottle->GetNiNode()));
+            }
+            QuestVars("after");
+            if (g_questTouched)
+                if (auto* q = static_cast<TESQuest*>(LookupFormByID(0x0010A214)))
+                    q->flags = g_questFlagsWas;
+            g_questTouched = false;
         }
 
         void BottleSpawn()
@@ -721,9 +770,10 @@ namespace fnviso::autotest
             { "10c_bottle_after",  BottleAfter, 1000 },
             { "10d_bottle_shoot2", BottleShoot, 2500 },
             { "10e_bottle_after2", BottleAfter, 1000 },
-            { "10f_fence_go",      FenceBottleGo, 3000 },
+            { "10f_fence_go",      FenceBottleGo, 2000 },
+            { "10f2_fence_place",  FenceBottlePlace, 2000 },
             { "10g_fence_shoot",   FenceBottleShoot, 2500 },
-            { "10h_fence_after",   FenceBottleAfter, 1500 },
+            { "10h_fence_after",   FenceBottleAfter, 2000 },
             { "09a_clear_foes",    ClearFoes, 4000 },
             { "09b_map_open",      MapOpen, 1500 },
             { "09c_map_hover",     MapHover, 800 },

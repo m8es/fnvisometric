@@ -85,10 +85,19 @@ namespace fnviso::attack
                 _MESSAGE("Attack: %08X was hit (moved %.0f units)", ref->refID, moved);
                 return;
             }
+            // Tell the object's script it was hit, as the engine does when a bullet connects
+            // (Sunny's bottles count in an OnHit block), then damage it (breakable ones break).
+            using MarkFn = bool(__cdecl*)(TESForm* target, BaseExtraList* extra, UInt32 eventMask);
+            constexpr std::uintptr_t kMarkScriptEvent = 0x005AC750;   // MarkBaseExtraListScriptEvent
+            PlayerCharacter* player = Player();
+            TESObjectWEAP* w = player ? player->GetEquippedWeapon() : nullptr;
+            const bool onHit = reinterpret_cast<MarkFn>(kMarkScriptEvent)(player, &ref->extraDataList, 0x80);
+            const bool onHitWith = w && reinterpret_cast<MarkFn>(kMarkScriptEvent)(w, &ref->extraDataList, 0x100);
             char line[64];
             std::snprintf(line, sizeof(line), "%08X.DamageObject 1000", ref->refID);
             autotest::RunConsoleLine(line);
-            _MESSAGE("Attack: %08X still in place after the shot: applied the hit (%s)", ref->refID, line);
+            _MESSAGE("Attack: %08X still in place after the shot: applied the hit (OnHit %d, OnHitWith %d, %s)", ref->refID,
+                     onHit ? 1 : 0, onHitWith ? 1 : 0, line);
         }
         bool HasTarget() { return g_target != nullptr || g_free; }
 
