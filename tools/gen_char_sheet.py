@@ -6,13 +6,13 @@
 import sys
 
 # mirrored: layout
-SP_L, SP_T, SP_ROW, SP_W = 70, 150, 50, 380          # SPECIAL rows
-SP_MINUS_X, SP_PLUS_X, BTN_W, BTN_H = 330, 380, 40, 34
-SK_L, SK_T, SK_ROW, SK_W = 850, 150, 34, 360         # skills
+SP_L, SP_T, SP_ROW, SP_W = 70, 150, 50, 390          # SPECIAL rows
+SP_MINUS_X, SP_PLUS_X, BTN_W, BTN_H = 375, 420, 38, 34
+SK_L, SK_T, SK_ROW, SK_W = 880, 150, 34, 350         # skills
 TR_L, TR_T, TR_ROW, TR_COLW, TR_ROWS = 70, 640, 30, 360, 8   # traits, two columns
-DS_L, DS_T = 480, 150                                # derived stats
-DESC_L, DESC_T, DESC_W = 850, 712, 360               # description box
-RESET_X, DONE_X, BTN_Y, BIG_W, BIG_H = 850, 1050, 902, 160, 40
+DS_L, DS_T = 530, 150                                # derived stats
+DESC_L, DESC_T, DESC_W = 880, 712, 350               # description box
+RESET_X, DONE_X, BTN_Y, BIG_W, BIG_H = 880, 1070, 902, 160, 40
 SPECIAL = 7
 SKILLS = 13
 TRAITS = 16
@@ -59,20 +59,20 @@ for i in range(SPECIAL):
     y = SP_T + i * SP_ROW
     image(f'FNVIsoSheetSpHi{i}', SP_L - 6, y - 4, SP_W + 12, SP_ROW - 6, 'solid', 0, 101)
     text(f'FNVIsoSheetSpName{i}', SP_L, y)
-    text(f'FNVIsoSheetSpVal{i}', SP_L + 180, y)
-    text(f'FNVIsoSheetSpWord{i}', SP_L + 180, y + 22, ' ', 1, 106, 140)
+    text(f'FNVIsoSheetSpVal{i}', SP_L + 160, y)
+    text(f'FNVIsoSheetSpWord{i}', SP_L + 200, y, ' ', 1, 106, 120)
     image(f'FNVIsoSheetSpMinusBg{i}', SP_MINUS_X, y, BTN_W, BTN_H, 'solid', 40, 102)
-    text(f'FNVIsoSheetSpMinus{i}', SP_MINUS_X + BTN_W // 2, y + 2, '-', 1, 106, 0, 2)
+    text(f'FNVIsoSheetSpMinus{i}', SP_MINUS_X + BTN_W // 2, y + 2, '&lt;', 1, 106, 0, 2)
     image(f'FNVIsoSheetSpPlusBg{i}', SP_PLUS_X, y, BTN_W, BTN_H, 'solid', 40, 102)
-    text(f'FNVIsoSheetSpPlus{i}', SP_PLUS_X + BTN_W // 2, y + 2, '+', 1, 106, 0, 2)
+    text(f'FNVIsoSheetSpPlus{i}', SP_PLUS_X + BTN_W // 2, y + 2, '&gt;', 1, 106, 0, 2)
 text('FNVIsoSheetPoints', SP_L, SP_T + SPECIAL * SP_ROW + 14, ' ', 1)
 
 # Derived stats
-frame('FNVIsoSheetDsF', DS_L - 14, DS_T - 50, 340, DERIVED * 40 + 70)
+frame('FNVIsoSheetDsF', DS_L - 14, DS_T - 50, 330, DERIVED * 40 + 70)
 text('FNVIsoSheetDsHead', DS_L, DS_T - 40, 'DERIVED STATS', 1)
 for i in range(DERIVED):
     text(f'FNVIsoSheetDsName{i}', DS_L, DS_T + i * 40)
-    text(f'FNVIsoSheetDsVal{i}', DS_L + 300, DS_T + i * 40, ' ', 1, 106, 0, 1)
+    text(f'FNVIsoSheetDsVal{i}', DS_L + 300, DS_T + i * 40, ' ', 1, 106, 0, 4)
 
 # Skills
 frame('FNVIsoSheetSkF', SK_L - 14, SK_T - 50, SK_W + 28, SKILLS * SK_ROW + 100)
@@ -82,7 +82,7 @@ for i in range(SKILLS):
     image(f'FNVIsoSheetSkHi{i}', SK_L - 6, y - 2, SK_W + 12, SK_ROW - 2, 'solid', 0, 101)
     image(f'FNVIsoSheetSkTag{i}', SK_L, y + 8, 14, 14, 'solid', 0, 104)
     text(f'FNVIsoSheetSkName{i}', SK_L + 26, y)
-    text(f'FNVIsoSheetSkVal{i}', SK_L + SK_W - 10, y, ' ', 1, 106, 0, 1)
+    text(f'FNVIsoSheetSkVal{i}', SK_L + SK_W - 6, y, ' ', 1, 106, 0, 4)
 text('FNVIsoSheetTags', SK_L, SK_T + SKILLS * SK_ROW + 12, ' ', 1)
 
 # Traits

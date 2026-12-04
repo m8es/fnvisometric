@@ -30,12 +30,12 @@ namespace fnviso::charsheet
         const char* const kPath = "Data\\Menus\\FNVIsometric\\char_sheet.xml";
 
         // Mirrors tools/gen_char_sheet.py.
-        constexpr float kSpL = 70, kSpT = 150, kSpRow = 50, kSpW = 380;
-        constexpr float kSpMinusX = 330, kSpPlusX = 380, kBtnW = 40, kBtnH = 34;
-        constexpr float kSkL = 850, kSkT = 150, kSkRow = 34, kSkW = 360;
+        constexpr float kSpL = 70, kSpT = 150, kSpRow = 50, kSpW = 390;
+        constexpr float kSpMinusX = 375, kSpPlusX = 420, kBtnW = 38, kBtnH = 34;
+        constexpr float kSkL = 880, kSkT = 150, kSkRow = 34, kSkW = 350;
         constexpr float kTrL = 70, kTrT = 640, kTrRow = 30, kTrColW = 360;
         constexpr int kTrRows = 8;
-        constexpr float kResetX = 850, kDoneX = 1050, kBtnY = 902, kBigW = 160, kBigH = 40;
+        constexpr float kResetX = 880, kDoneX = 1070, kBtnY = 902, kBigW = 160, kBigH = 40;
         constexpr int kSpecial = 7, kSkills = 13, kTraits = 16, kDerived = 9;
         constexpr int kPointsTotal = 40, kTagsNeeded = 3, kTraitsMax = 2;
         constexpr int kMenuLoveTester = 1074, kMenuTagSkills = 1048, kMenuTraitSelect = 1076;
@@ -121,6 +121,7 @@ namespace fnviso::charsheet
 
         // Tag check: after SetPlayerTagSkill, add the +15 ourselves if the game didn't.
         int g_tagCheckFrames = 0;
+        int g_tagPhase = 0;               // 1: waiting to tag, 2: waiting to check the bonus
         float g_tagBefore[kSkills] = {};
         bool g_tagChanged[kSkills] = {};
 
@@ -319,7 +320,7 @@ namespace fnviso::charsheet
                 Text(g_skVal[i], buf);
                 SetF(g_skTag[i], Tile::kTileValue_alpha, g_tag[i] ? 255.0f : 0.0f);
             }
-            std::snprintf(buf, sizeof(buf), "TAG SKILLS: %d of %d (click a skill)", TagCount(), kTagsNeeded);
+            std::snprintf(buf, sizeof(buf), "TAGGED: %d of %d", TagCount(), kTagsNeeded);
             Text(g_tags, buf);
             for (int i = 0; i < kTraits; ++i)
             {
@@ -480,16 +481,11 @@ namespace fnviso::charsheet
                 std::snprintf(line, sizeof(line), "player.SetAV %s %d", kSpecialList[i].av, g_sp[i]);
                 autotest::RunConsoleLine(line);
             }
-            for (int i = 0; i < kSkills; ++i)
-            {
-                g_tagChanged[i] = g_tag[i] != g_appliedTag[i];
-                if (!g_tagChanged[i])
-                    continue;
-                g_tagBefore[i] = p ? p->avOwner.Fn_01(kSkillList[i].avCode) : 0.0f;
-                std::snprintf(line, sizeof(line), "SetPlayerTagSkill %s %d", kSkillList[i].av, g_tag[i] ? 1 : 0);
-                autotest::RunConsoleLine(line);
-            }
-            g_tagCheckFrames = 3;
+            (void)p;
+            // Tags go in a few frames later, once the new SPECIAL and traits have settled into
+            // the skills, so the tag's own +15 can be measured (TickTagCheck).
+            g_tagPhase = 1;
+            g_tagCheckFrames = 5;
             // Traits: drop ones no longer picked, add new ones.
             std::vector<UInt32> want;
             for (int i = 0; i < static_cast<int>(g_traits.size()); ++i)
@@ -518,12 +514,31 @@ namespace fnviso::charsheet
         // only set the flag, add (or take back) the 15 ourselves.
         void TickTagCheck()
         {
-            if (g_tagCheckFrames <= 0 || --g_tagCheckFrames > 0)
+            if (g_tagPhase == 0 || --g_tagCheckFrames > 0)
                 return;
             PlayerCharacter* p = *g_thePlayer;
             if (!p)
+            {
+                g_tagPhase = 0;
                 return;
+            }
             char line[96];
+            if (g_tagPhase == 1)
+            {
+                for (int i = 0; i < kSkills; ++i)
+                {
+                    g_tagChanged[i] = g_tag[i] != g_appliedTag[i];
+                    if (!g_tagChanged[i])
+                        continue;
+                    g_tagBefore[i] = p->avOwner.Fn_01(kSkillList[i].avCode);
+                    std::snprintf(line, sizeof(line), "SetPlayerTagSkill %s %d", kSkillList[i].av, g_tag[i] ? 1 : 0);
+                    autotest::RunConsoleLine(line);
+                }
+                g_tagPhase = 2;
+                g_tagCheckFrames = 5;
+                return;
+            }
+            g_tagPhase = 0;
             for (int i = 0; i < kSkills; ++i)
             {
                 if (!g_tagChanged[i])
@@ -606,6 +621,7 @@ namespace fnviso::charsheet
         g_controlsHeld = false;
         g_have = false;
         g_tagCheckFrames = 0;
+        g_tagPhase = 0;
         for (int& v : g_sp) v = 5;
         for (int i = 0; i < kSkills; ++i) g_tag[i] = g_appliedTag[i] = false;
         for (bool& t : g_trait) t = false;
