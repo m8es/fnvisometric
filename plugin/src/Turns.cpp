@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 #include "common/IDebugLog.h"
@@ -61,6 +62,13 @@ namespace fnviso::turns
         constexpr float kNpcFallbackAP = 60.0f;
         constexpr DWORD kNpcIdleMs = 3000;      // NPC that neither moves nor attacks for this long is done
         constexpr DWORD kAfterAttackMs = 400;   // let the hit land before the next turn
+
+        // Actor::GetCombatTarget (0x008A0360), thiscall: the actor's combat controller target.
+        Actor* CombatTarget(Actor* a)
+        {
+            using Fn = Actor*(__thiscall*)(Actor*);
+            return reinterpret_cast<Fn>(0x008A0360)(a);
+        }
 
         float AV(Actor* a, UInt32 code) { return a->avOwner.Fn_03(code); }
         float BaseAV(Actor* a, UInt32 code) { return a->avOwner.Fn_01(code); }
@@ -139,13 +147,35 @@ namespace fnviso::turns
                 return;
             g_lastPanel = now;
             hud::Row rows[8];
+            static char names[8][48];
             int n = 0;
             for (size_t i = 0; i < g_order.size() && n < 8; ++i)
             {
                 Actor* a = g_order[i].actor;
                 const bool isPlayer = a == reinterpret_cast<Actor*>(player);
-                rows[n++] = { isPlayer ? "You" : GetFullName(a->baseForm), AV(a, kAV_Health),
-                              BaseAV(a, kAV_Health), i == g_turn, isPlayer };
+                const char* base = isPlayer ? "You" : GetFullName(a->baseForm);
+                // Same-named foes get a number (Gecko 1, Gecko 2); allies are tagged.
+                int same = 0, index = 0;
+                for (size_t j = 0; j < g_order.size(); ++j)
+                    if (g_order[j].actor != reinterpret_cast<Actor*>(player) &&
+                        !std::strcmp(GetFullName(g_order[j].actor->baseForm), base))
+                    {
+                        ++same;
+                        if (j < i) ++index;
+                    }
+                bool ally = false;
+                if (!isPlayer)
+                {
+                    Actor* t = CombatTarget(a);
+                    ally = t && t != reinterpret_cast<Actor*>(player) &&
+                           CombatTarget(t) == reinterpret_cast<Actor*>(player);
+                }
+                if (same > 1)
+                    std::snprintf(names[n], sizeof(names[n]), "%s %d%s", base, index + 1, ally ? " (ally)" : "");
+                else
+                    std::snprintf(names[n], sizeof(names[n]), "%s%s", base, ally ? " (ally)" : "");
+                rows[n] = { names[n], AV(a, kAV_Health), BaseAV(a, kAV_Health), i == g_turn, isPlayer };
+                ++n;
             }
             char title[96];
             const bool mine = !g_order.empty() && g_order[g_turn].actor == reinterpret_cast<Actor*>(player);
@@ -169,12 +199,6 @@ namespace fnviso::turns
         }
 
 
-        // Actor::GetCombatTarget (0x008A0360), thiscall: the actor's combat controller target.
-        Actor* CombatTarget(Actor* a)
-        {
-            using Fn = Actor*(__thiscall*)(Actor*);
-            return reinterpret_cast<Fn>(0x008A0360)(a);
-        }
 
         bool IsDead(Actor* a) { return AV(a, kAV_Health) <= 0.0f; }
 

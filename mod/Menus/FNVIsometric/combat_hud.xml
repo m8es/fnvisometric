@@ -2,8 +2,9 @@
      Injected into HUDMainMenu by the plugin (Tile::ReadFile); values are set from code. -->
 <rect name="FNVIsoCombat">
 	<visible>0</visible>
-	<x>40</x>
-	<y>120</y>
+	<!-- Top right: the vanilla message box owns the top left. -->
+	<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+	<y>60</y>
 	<depth>60</depth>
 	<width>420</width>
 	<height>260</height>

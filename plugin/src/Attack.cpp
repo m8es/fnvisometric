@@ -32,7 +32,8 @@ namespace fnviso::attack
         constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
-        constexpr DWORD kSwingTimeoutMs = 2500;
+        constexpr DWORD kSwingTimeoutMs = 3000;
+        constexpr DWORD kRetryAfterMs = 1500;       // the swing can start ~1 s after the press
 
         enum class Phase { Idle, Approach, Face, Draw, Press, Swing };
 
@@ -294,7 +295,7 @@ namespace fnviso::attack
         case Phase::Swing:
             if (IsAttacking(player))
                 g_sawAttack = true;
-            else if (!g_sawAttack && inPhase >= 600 && !g_retried)
+            else if (!g_sawAttack && inPhase >= kRetryAfterMs && !g_retried)
             {
                 // The press was swallowed (still in a draw/stance transition): one more try.
                 g_retried = true;
@@ -303,7 +304,7 @@ namespace fnviso::attack
                 SetPhase(Phase::Press);
                 break;
             }
-            else if (g_sawAttack || inPhase >= 600)
+            else if (g_sawAttack || inPhase >= kRetryAfterMs)
             {
                 _MESSAGE("Attack: done (%s, %d shots aimed)", g_sawAttack ? "attack seen" : "no attack anim",
                          g_aimedShots);

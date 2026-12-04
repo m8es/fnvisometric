@@ -130,13 +130,13 @@ namespace fnviso::hud
             std::snprintf(line, sizeof(line), "%s %s  %.0f/%.0f HP", r.active ? ">" : "  ", r.name, r.hp, r.hpMax);
             SetS(t, Tile::kTileValue_string, line);
             SetF(t, Tile::kTileValue_visible, 1.0f);
-            // Active: bright; player: green; others: amber.
-            const float red = r.player ? 120.0f : 255.0f, green = r.player ? 255.0f : 182.0f,
-                        blue = r.player ? 120.0f : 66.0f;
-            const float k = r.active ? 1.0f : 0.6f;
-            SetF(t, Tile::kTileValue_red, red * k);
-            SetF(t, Tile::kTileValue_green, green * k);
-            SetF(t, Tile::kTileValue_blue, blue * k);
+            // Active row white; the player green; everyone else amber.
+            const float red = r.active ? 255.0f : r.player ? 120.0f : 255.0f;
+            const float green = r.active ? 255.0f : r.player ? 255.0f : 182.0f;
+            const float blue = r.active ? 255.0f : r.player ? 120.0f : 66.0f;
+            SetF(t, Tile::kTileValue_red, red);
+            SetF(t, Tile::kTileValue_green, green);
+            SetF(t, Tile::kTileValue_blue, blue);
         }
     }
 
