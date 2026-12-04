@@ -89,7 +89,7 @@ namespace fnviso::attack
             // (Sunny's bottles count in an OnHit block), then damage it (breakable ones break).
             using MarkFn = bool(__cdecl*)(TESForm* target, BaseExtraList* extra, UInt32 eventMask);
             constexpr std::uintptr_t kMarkScriptEvent = 0x005AC750;   // MarkBaseExtraListScriptEvent
-            PlayerCharacter* player = Player();
+            PlayerCharacter* player = *g_thePlayer;
             TESObjectWEAP* w = player ? player->GetEquippedWeapon() : nullptr;
             const bool onHit = reinterpret_cast<MarkFn>(kMarkScriptEvent)(player, &ref->extraDataList, 0x80);
             const bool onHitWith = w && reinterpret_cast<MarkFn>(kMarkScriptEvent)(w, &ref->extraDataList, 0x100);
