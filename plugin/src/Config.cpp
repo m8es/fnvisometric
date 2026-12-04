@@ -1,0 +1,54 @@
+#include "Config.h"
+
+#include <Windows.h>
+#include <cstdlib>
+
+#include "common/IDebugLog.h"
+
+namespace fnviso
+{
+    namespace
+    {
+        Config g_config;
+        constexpr const char* kIniPath = "Data\\NVSE\\Plugins\\FNVIsometric.ini";
+
+    }
+
+    const Config& GetConfig() { return g_config; }
+
+    void LoadConfig()
+    {
+        Config c;
+        // GetPrivateProfile* resolves relative paths against the Windows folder, so build an absolute path.
+        char full[MAX_PATH] = {};
+        GetFullPathNameA(kIniPath, MAX_PATH, full, nullptr);
+
+        auto rf = [&](const char* s, const char* k, float d) {
+            char buf[64] = {};
+            GetPrivateProfileStringA(s, k, "", buf, sizeof(buf), full);
+            return buf[0] ? static_cast<float>(std::atof(buf)) : d;
+        };
+        auto ri = [&](const char* s, const char* k, int d) {
+            return static_cast<int>(GetPrivateProfileIntA(s, k, d, full));
+        };
+
+        c.cameraEnabledOnLoad = ri("Camera", "bEnabledOnLoad", c.cameraEnabledOnLoad) != 0;
+        c.pitchDegrees        = rf("Camera", "fPitch", c.pitchDegrees);
+        c.startYawDegrees     = rf("Camera", "fStartYaw", c.startYawDegrees);
+        c.distance            = rf("Camera", "fDistance", c.distance);
+        c.minDistance         = rf("Camera", "fMinDistance", c.minDistance);
+        c.maxDistance         = rf("Camera", "fMaxDistance", c.maxDistance);
+        c.zoomStep            = rf("Camera", "fZoomStep", c.zoomStep);
+        c.focusHeight         = rf("Camera", "fFocusHeight", c.focusHeight);
+        c.rotateSpeed         = rf("Camera", "fRotateSpeed", c.rotateSpeed);
+        c.keyToggle           = ri("Keys", "iToggleCamera", c.keyToggle);
+        c.keyRotateLeft       = ri("Keys", "iRotateLeft", c.keyRotateLeft);
+        c.keyRotateRight      = ri("Keys", "iRotateRight", c.keyRotateRight);
+        c.keyZoomIn           = ri("Keys", "iZoomIn", c.keyZoomIn);
+        c.keyZoomOut          = ri("Keys", "iZoomOut", c.keyZoomOut);
+        g_config = c;
+
+        _MESSAGE("Config from %s: pitch %.1f, yaw %.1f, distance %.0f (%.0f to %.0f)",
+                 full, c.pitchDegrees, c.startYawDegrees, c.distance, c.minDistance, c.maxDistance);
+    }
+}

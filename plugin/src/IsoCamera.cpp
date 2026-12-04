@@ -1,0 +1,181 @@
+#include "IsoCamera.h"
+
+#include <Windows.h>
+#include <cmath>
+#include <cstdint>
+
+#include "common/IDebugLog.h"
+#include "nvse/GameObjects.h"
+
+#include "Addresses.h"
+#include "Config.h"
+#include "Detour.h"
+
+namespace fnviso::camera
+{
+    namespace
+    {
+        constexpr float kPi = 3.14159265358979f;
+        constexpr float kDeg = kPi / 180.0f;
+
+        // ---- Engine access, all for Steam 1.4.0.525 ------------------------
+        struct Vec3 { float x, y, z; };
+        struct Mat33 { float m[3][3]; };            // NiMatrix3, row major
+        struct NiUpdateDataStub { float time; std::uint32_t flags; std::uint32_t pad[2]; };
+
+        // NiAVObject local transform: rotate at +0x34, translate at +0x58 (xNVSE NiObjects.h).
+        constexpr std::size_t kLocalRotate    = 0x34;
+        constexpr std::size_t kLocalTranslate = 0x58;
+
+        using UpdateCameraFn  = void(__thiscall*)(void* player, bool force, bool skip);
+        using GetCameraRootFn = void*(__fastcall*)(void* sceneGraph);
+        using NiUpdateFn      = void(__thiscall*)(void* avObject, NiUpdateDataStub& data);
+
+        void* WorldSceneGraph()
+        {
+            return *reinterpret_cast<void**>(addr::g_WorldSceneGraph);
+        }
+
+        // ---- State ---------------------------------------------------------
+        Detour g_detour;
+        bool   g_active = false;
+        float  g_yaw = 45.0f * kDeg;         // current (eased) yaw
+        float  g_targetYaw = 45.0f * kDeg;   // snapped target yaw
+        float  g_distance = 1600.0f;
+        DWORD  g_lastTick = 0;
+        bool   g_keyDown[256] = {};
+
+        bool GameHasFocus()
+        {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+            return pid == GetCurrentProcessId();
+        }
+
+        // True once per key press (edge-triggered).
+        bool Pressed(int vk)
+        {
+            if (vk <= 0 || vk > 255)
+                return false;
+            const bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
+            const bool edge = down && !g_keyDown[vk];
+            g_keyDown[vk] = down;
+            return edge;
+        }
+
+        void HandleInput()
+        {
+            if (!GameHasFocus())
+                return;
+            const Config& c = GetConfig();
+            if (Pressed(c.keyToggle))
+            {
+                SetActive(!g_active);
+                _MESSAGE("Isometric camera %s by hotkey.", g_active ? "on" : "off");
+            }
+            if (!g_active)
+                return;
+            if (Pressed(c.keyRotateLeft))  g_targetYaw -= 45.0f * kDeg;
+            if (Pressed(c.keyRotateRight)) g_targetYaw += 45.0f * kDeg;
+            if (Pressed(c.keyZoomIn))  g_distance = (std::max)(c.minDistance, g_distance - c.zoomStep);
+            if (Pressed(c.keyZoomOut)) g_distance = (std::min)(c.maxDistance, g_distance + c.zoomStep);
+        }
+
+        Vec3 Cross(const Vec3& a, const Vec3& b)
+        {
+            return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x };
+        }
+
+        Vec3 Normalize(const Vec3& v)
+        {
+            const float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+            return len > 1e-6f ? Vec3{ v.x / len, v.y / len, v.z / len } : Vec3{ 0, 0, 1 };
+        }
+
+        void ApplyRig()
+        {
+            PlayerCharacter* player = *g_thePlayer;
+            void* sceneGraph = WorldSceneGraph();
+            if (!player || !sceneGraph)
+                return;
+            auto getRoot = reinterpret_cast<GetCameraRootFn>(addr::BSSceneGraph_GetCameraRoot);
+            void* root = getRoot(sceneGraph);
+            if (!root)
+                return;
+
+            const Config& c = GetConfig();
+
+            // Ease yaw toward the snapped target so rotation reads as a smooth turn.
+            const DWORD now = GetTickCount();
+            const float dt = g_lastTick ? (std::min)(0.1f, (now - g_lastTick) / 1000.0f) : 0.0f;
+            g_lastTick = now;
+            const float blend = 1.0f - std::exp(-c.rotateSpeed * dt);
+            g_yaw += (g_targetYaw - g_yaw) * (dt > 0 ? blend : 1.0f);
+
+            const float pitch = c.pitchDegrees * kDeg;
+            // Direction the camera looks: Bethesda yaw 0 = +Y (north), clockwise.
+            const Vec3 dir = Normalize({ std::cos(pitch) * std::sin(g_yaw),
+                                         std::cos(pitch) * std::cos(g_yaw),
+                                         -std::sin(pitch) });
+            const Vec3 focus = { player->posX, player->posY, player->posZ + c.focusHeight };
+            const Vec3 pos = { focus.x - dir.x * g_distance,
+                               focus.y - dir.y * g_distance,
+                               focus.z - dir.z * g_distance };
+
+            // Gamebryo cameras look down local +X, with +Y up and +Z right.
+            const Vec3 right = Normalize(Cross(dir, { 0, 0, 1 }));
+            const Vec3 up = Cross(right, dir);
+            Mat33 rot{};
+            rot.m[0][0] = dir.x; rot.m[0][1] = up.x; rot.m[0][2] = right.x;
+            rot.m[1][0] = dir.y; rot.m[1][1] = up.y; rot.m[1][2] = right.y;
+            rot.m[2][0] = dir.z; rot.m[2][1] = up.z; rot.m[2][2] = right.z;
+
+            auto* base = static_cast<std::uint8_t*>(root);
+            *reinterpret_cast<Mat33*>(base + kLocalRotate) = rot;
+            *reinterpret_cast<Vec3*>(base + kLocalTranslate) = pos;
+
+            NiUpdateDataStub data{};
+            reinterpret_cast<NiUpdateFn>(addr::NiAVObject_Update)(root, data);
+        }
+
+        void __fastcall Hook_UpdateCamera(void* player, void* /*edx*/, bool force, bool skip)
+        {
+            reinterpret_cast<UpdateCameraFn>(g_detour.trampoline)(player, force, skip);
+            HandleInput();
+            if (g_active)
+                ApplyRig();
+        }
+    }
+
+    bool Install()
+    {
+        LogBytes("PlayerCharacter::UpdateCamera", addr::PlayerCharacter_UpdateCamera, 16);
+        return InstallDetour(g_detour, addr::PlayerCharacter_UpdateCamera,
+                             reinterpret_cast<void*>(&Hook_UpdateCamera), "PlayerCharacter::UpdateCamera");
+    }
+
+    void OnGameLoaded()
+    {
+        const Config& c = GetConfig();
+        g_yaw = g_targetYaw = c.startYawDegrees * kDeg;
+        g_distance = c.distance;
+        g_lastTick = 0;
+        SetActive(c.cameraEnabledOnLoad);
+    }
+
+    bool IsActive() { return g_active; }
+
+    void SetActive(bool on)
+    {
+        if (on && !g_detour.installed)
+            return;
+        g_active = on;
+        // The isometric view needs the player's body drawn, so force third person.
+        PlayerCharacter* player = *g_thePlayer;
+        if (on && player && !player->bThirdPerson)
+        {
+            using SetFirstPersonFn = bool(__thiscall*)(void*, bool);
+            reinterpret_cast<SetFirstPersonFn>(addr::PlayerCharacter_SetFirstPerson)(player, false);
+        }
+    }
+}

@@ -2,7 +2,7 @@
 // Engine addresses for Fallout: New Vegas, Steam 1.4.0.525 ONLY.
 // Source: momusdigital/fnv_decomp (byte-matching decompilation), names from the
 // Xbox 360 development PDBs. Each entry gives the decomp file it was read from.
-// Nothing here is hooked yet in M0; the camera milestone (M1) starts using them.
+// M1 hooks PlayerCharacter_UpdateCamera; the rest are used by later milestones.
 
 #include <cstdint>
 
@@ -15,6 +15,15 @@ namespace fnviso::addr
     // PlayerCharacter::UpdateChaseCamera. src/fallout/ai/playercharacter_gf_variant.cpp
     // Pulls the 3rd-person camera in on collision; bypassed by the iso rig.
     constexpr std::uintptr_t PlayerCharacter_UpdateChaseCamera = 0x0094A0C0;
+    // PlayerCharacter::SetFirstPerson(bool abFirst). src/fallout/ai/playercharacter.cpp
+    constexpr std::uintptr_t PlayerCharacter_SetFirstPerson    = 0x00950110;
+    // Main::GetWorldSceneGraph() returns this global. src/fallout_shared/tes.cpp
+    constexpr std::uintptr_t g_WorldSceneGraph                 = 0x011DEB7C;
+    // BSSceneGraph::GetCameraRoot (__fastcall, child 0 of the scene graph).
+    // src/fallout_shared/tesobjectcell.cpp
+    constexpr std::uintptr_t BSSceneGraph_GetCameraRoot        = 0x00558310;
+    // NiAVObject::Update(NiUpdateData&). src/gamebryo2.2/corelibs/nimain/niavobject.cpp
+    constexpr std::uintptr_t NiAVObject_Update                 = 0x00A59C90;
 
     // --- Picking / mouse (M1) ---------------------------------------------
     // NiPick::PickObjects. src/gamebryo2.2/corelibs/nicollision/nipick.cpp

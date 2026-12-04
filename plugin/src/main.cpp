@@ -1,7 +1,6 @@
 // FNV Isometric: xNVSE plugin entry point.
-// M0 goal: prove the toolchain. The plugin loads, checks the game version,
-// writes FNVIsometric.log next to FalloutNV.exe, and prints a line to the
-// in-game console once a save is loaded.
+// Loads on Steam 1.4.0.525 only, writes FNVIsometric.log next to FalloutNV.exe,
+// installs the isometric camera (M1) and prints its state in the console.
 
 #include "nvse/PluginAPI.h"
 #include "nvse/GameAPI.h"
@@ -9,6 +8,8 @@
 
 #include "Version.h"
 #include "Addresses.h"
+#include "Config.h"
+#include "IsoCamera.h"
 
 IDebugLog     gLog("FNVIsometric.log");
 PluginHandle  g_pluginHandle = kPluginHandle_Invalid;
@@ -23,7 +24,8 @@ namespace
         if (g_announced)
             return;
         g_announced = true;
-        Console_Print("FNV Isometric %s loaded (M0 toolchain check).", FNVISO_VERSION_STRING);
+        Console_Print("FNV Isometric %s loaded. Isometric camera: %s (F10 toggles).",
+                      FNVISO_VERSION_STRING, fnviso::camera::IsActive() ? "on" : "off");
         _MESSAGE("Announced in console.");
     }
 
@@ -36,6 +38,7 @@ namespace
             break;
         case NVSEMessagingInterface::kMessage_PostLoadGame:
         case NVSEMessagingInterface::kMessage_NewGame:
+            fnviso::camera::OnGameLoaded();
             g_announced = false;
             Announce();
             break;
@@ -90,7 +93,9 @@ bool NVSEPlugin_Load(NVSEInterface* nvse)
         return false;
     }
 
-    _MESSAGE("Camera hook target (not hooked in M0): %08X", fnviso::addr::PlayerCharacter_UpdateCamera);
+    fnviso::LoadConfig();
+    if (!fnviso::camera::Install())
+        _ERROR("Isometric camera disabled: could not hook PlayerCharacter::UpdateCamera.");
     return true;
 }
 
