@@ -17,6 +17,7 @@
 #include "Move.h"
 #include "Freeze.h"
 #include "Attack.h"
+#include "CombatHud.h"
 #include "nvse/GameAPI.h"
 
 namespace fnviso::turns
@@ -62,6 +63,7 @@ namespace fnviso::turns
         constexpr DWORD kAfterAttackMs = 400;   // let the hit land before the next turn
 
         float AV(Actor* a, UInt32 code) { return a->avOwner.Fn_03(code); }
+        float BaseAV(Actor* a, UInt32 code) { return a->avOwner.Fn_01(code); }
 
         // The vanilla HUD AP meter shows the player's ActionPoints actor value. In
         // combat we keep that value equal to the turn's AP, so the meter is the
@@ -129,6 +131,33 @@ namespace fnviso::turns
             return g_playerMaxAP;
         }
 
+        DWORD g_lastPanel = 0;
+        void UpdatePanel(PlayerCharacter* player, bool force)
+        {
+            const DWORD now = GetTickCount();
+            if (!force && now - g_lastPanel < 150)
+                return;
+            g_lastPanel = now;
+            hud::Row rows[8];
+            int n = 0;
+            for (size_t i = 0; i < g_order.size() && n < 8; ++i)
+            {
+                Actor* a = g_order[i].actor;
+                const bool isPlayer = a == reinterpret_cast<Actor*>(player);
+                rows[n++] = { isPlayer ? "You" : GetFullName(a->baseForm), AV(a, kAV_Health),
+                              BaseAV(a, kAV_Health), i == g_turn, isPlayer };
+            }
+            char title[96];
+            const bool mine = !g_order.empty() && g_order[g_turn].actor == reinterpret_cast<Actor*>(player);
+            if (mine)
+                std::snprintf(title, sizeof(title), "ROUND %d - YOUR TURN   %.0f / %.0f AP", g_round,
+                              g_ap < 0 ? 0.0f : g_ap, g_playerMaxAP);
+            else
+                std::snprintf(title, sizeof(title), "ROUND %d - %s", g_round,
+                              g_order.empty() ? "" : GetFullName(g_order[g_turn].actor->baseForm));
+            hud::Show(title, rows, n);
+        }
+
         void Hud(const char* fmt, ...)
         {
             char buf[128];
@@ -148,7 +177,6 @@ namespace fnviso::turns
         }
 
         bool IsDead(Actor* a) { return AV(a, kAV_Health) <= 0.0f; }
-        float BaseAV(Actor* a, UInt32 code) { return a->avOwner.Fn_01(code); }
 
         bool ManualMove()
         {
@@ -334,6 +362,7 @@ namespace fnviso::turns
             g_inCombat = false;
             g_order.clear();
             g_playerMaxAP = 0.0f;
+            hud::Hide();
         }
     }
 
@@ -486,6 +515,7 @@ namespace fnviso::turns
         Actor* active = g_order[g_turn].actor;
         // While others act, the meter shows empty (as in Fallout, AP is spent until your turn).
         SyncPlayerAPMeter(player, IsPlayerTurn() ? g_ap : 0.0f, false);
+        UpdatePanel(player, false);
         // Attacks cost AP: charged once when the attack animation starts.
         const bool attacking = attack::IsAttacking(active);
         if (attacking && !g_activeWasAttacking)

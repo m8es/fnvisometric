@@ -89,6 +89,7 @@
     <ClCompile Include="src\Turns.cpp" />
     <ClCompile Include="src\Freeze.cpp" />
     <ClCompile Include="src\Attack.cpp" />
+    <ClCompile Include="src\CombatHud.cpp" />
     <ClCompile Include="src\Detour.cpp" />
     <ClCompile Include="src\IsoCamera.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\containers.cpp" />
@@ -125,6 +126,7 @@
     <ClInclude Include="src\Turns.h" />
     <ClInclude Include="src\Freeze.h" />
     <ClInclude Include="src\Attack.h" />
+    <ClInclude Include="src\CombatHud.h" />
     <ClInclude Include="src\Detour.h" />
     <ClInclude Include="src\IsoCamera.h" />
   </ItemGroup>
@@ -145,6 +147,7 @@
     <MakeDir Directories="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(OutDir)$(TargetName).pdb" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="Exists('$(OutDir)$(TargetName).pdb')" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\combat_hud.xml" DestinationFolder="$(FNVIsoModDir)Menus\FNVIsometric" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\NVSE\Plugins\FNVIsometric.ini" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="!Exists('$(FNVIsoModDir)NVSE\Plugins\FNVIsometric.ini')" />
     <Message Importance="high" Text="FNV Isometric deployed to $(FNVIsoModDir)NVSE\Plugins" />
   </Target>

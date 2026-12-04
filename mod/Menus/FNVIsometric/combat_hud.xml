@@ -1,0 +1,90 @@
+<!-- FNV Isometric: turn-based combat panel (turn order, whose turn, AP).
+     Injected into HUDMainMenu by the plugin (Tile::ReadFile); values are set from code. -->
+<rect name="FNVIsoCombat">
+	<visible>0</visible>
+	<x>40</x>
+	<y>120</y>
+	<depth>60</depth>
+	<width>420</width>
+	<height>260</height>
+	<text name="FNVIsoTitle">
+		<x>0</x>
+		<y>0</y>
+		<font>3</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string>COMBAT</string>
+	</text>
+	<text name="FNVIsoRow0">
+		<visible>0</visible>
+		<x>0</x>
+		<y>34</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoRow1">
+		<visible>0</visible>
+		<x>0</x>
+		<y>60</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoRow2">
+		<visible>0</visible>
+		<x>0</x>
+		<y>86</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoRow3">
+		<visible>0</visible>
+		<x>0</x>
+		<y>112</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoRow4">
+		<visible>0</visible>
+		<x>0</x>
+		<y>138</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoRow5">
+		<visible>0</visible>
+		<x>0</x>
+		<y>164</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoRow6">
+		<visible>0</visible>
+		<x>0</x>
+		<y>190</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoRow7">
+		<visible>0</visible>
+		<x>0</x>
+		<y>216</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
+</rect>
