@@ -41,13 +41,20 @@ namespace fnviso::autotest
         {
             const float pts[][2] = { {0.5f, 0.5f}, {0.5f, 0.35f}, {0.5f, 0.65f}, {0.3f, 0.5f}, {0.7f, 0.5f},
                                      {0.2f, 0.2f}, {0.8f, 0.2f}, {0.2f, 0.8f}, {0.8f, 0.8f} };
+            float f[6];
+            if (camera::GetFrustum(f))
+                _MESSAGE("AutoTest:   frustum l %.4f r %.4f t %.4f b %.4f near %.1f far %.1f", f[0], f[1], f[2], f[3], f[4], f[5]);
             for (const auto& p : pts)
             {
+                float o[3], d[3], ro[3], rd[3];
+                if (camera::ScreenRay(p[0], p[1], o, d) && camera::RigRay(p[0], p[1], ro, rd))
+                    _MESSAGE("AutoTest:   ray (%.2f, %.2f) cam o(%.0f %.0f %.0f) d(%.3f %.3f %.3f) | rig o(%.0f %.0f %.0f) d(%.3f %.3f %.3f)",
+                             p[0], p[1], o[0], o[1], o[2], d[0], d[1], d[2], ro[0], ro[1], ro[2], rd[0], rd[1], rd[2]);
                 picking::Hit hit;
                 const DWORD t0 = GetTickCount();
                 picking::PickAt(p[0], p[1], hit);
                 const DWORD ms = GetTickCount() - t0;
-                char desc[192];
+                char desc[256];
                 picking::Describe(hit, desc, sizeof(desc));
                 TESObjectREFR* act = picking::PickActivateCaster(p[0], p[1], 8000.0f);
                 _MESSAGE("AutoTest:   pick (%.2f, %.2f) -> %s [%lu ms]; caster: %08X", p[0], p[1], desc,

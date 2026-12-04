@@ -13,6 +13,7 @@ namespace fnviso::picking
         float distance = 0.0f;        // game units from the camera
         float point[3] = {};          // world intersection point
         bool ground = false;          // true if point came from terrain only (no ref)
+        float groundDistance = -1.0f; // terrain hit distance, -1 if none (diagnostics)
     };
 
     // sx, sy in [0,1], (0,0) = top-left of the screen.

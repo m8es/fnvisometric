@@ -42,6 +42,8 @@ namespace fnviso::addr
     // TESObjectREFR::FindReferenceFor3D(NiAVObject*), cdecl.
     constexpr std::uintptr_t TESObjectREFR_FindReferenceFor3D  = 0x0056F930;
     // TES* g_TES. TES+0xC = pObjRoot, TES+0x10 = land root (console pick uses +0xC).
+    // NiCamera::ViewPointToRay(float vx, float vy, NiPoint3& origin, NiPoint3& dir), thiscall.
+    constexpr std::uintptr_t NiCamera_ViewPointToRay           = 0x00A703A0;
     constexpr std::uintptr_t g_TES                             = 0x011DEA10;
 
     // --- Turn-based combat (M2/M3) ----------------------------------------

@@ -206,24 +206,62 @@ namespace fnviso::camera
 
     bool IsActive() { return g_active; }
 
+    namespace
+    {
+        std::uint8_t* WorldCamera()
+        {
+            void* sceneGraph = WorldSceneGraph();
+            return sceneGraph ? *reinterpret_cast<std::uint8_t**>(static_cast<std::uint8_t*>(sceneGraph) + 0xDC)
+                              : nullptr;
+        }
+        // NiAVObject is 0x9C, then m_aafWorldToCam[4][4] (0x40), so NiFrustum
+        // (left, right, top, bottom, near, far, ortho) starts at +0xDC.
+        constexpr std::size_t kFrustumOffset = 0xDC;
+        struct NiPoint3Raw { float x, y, z; };
+        using ViewPointToRayFn = void(__thiscall*)(void* cam, float vx, float vy, NiPoint3Raw* origin,
+                                                   NiPoint3Raw* dir);
+    }
+
+    bool GetFrustum(float out[6])
+    {
+        auto* camera = WorldCamera();
+        if (!camera)
+            return false;
+        const float* f = reinterpret_cast<const float*>(camera + kFrustumOffset);
+        for (int i = 0; i < 6; ++i) out[i] = f[i];
+        return true;
+    }
+
     bool ScreenRay(float sx, float sy, float origin[3], float dirOut[3])
     {
         if (!g_active || !g_rigValid)
             return false;
-        void* sceneGraph = WorldSceneGraph();
-        if (!sceneGraph)
-            return false;
-        // SceneGraph::camera at +0xDC; NiCamera::m_kViewFrustum (l, r, t, b at unit distance) at +0xEC.
-        auto* camera = *reinterpret_cast<std::uint8_t**>(static_cast<std::uint8_t*>(sceneGraph) + 0xDC);
+        auto* camera = WorldCamera();
         if (!camera)
             return false;
-        const float* frustum = reinterpret_cast<const float*>(camera + 0xEC);
+        const float* frustum = reinterpret_cast<const float*>(camera + kFrustumOffset);
         const float l = frustum[0], r = frustum[1], t = frustum[2], b = frustum[3];
-        const float cx = l + (r - l) * sx;          // left to right
-        const float cy = t - (t - b) * sy;          // top to bottom
-        const Vec3 d = Normalize({ g_rigDir.x + g_rigRight.x * cx + g_rigUp.x * cy,
-                                   g_rigDir.y + g_rigRight.y * cx + g_rigUp.y * cy,
-                                   g_rigDir.z + g_rigRight.z * cx + g_rigUp.z * cy });
+        const float vx = l + (r - l) * sx;          // left to right
+        const float vy = t - (t - b) * sy;          // top to bottom
+        // Let the camera build the ray from its own world transform, the way
+        // NiCamera::WindowPointToRay does.
+        NiPoint3Raw o{}, d{};
+        reinterpret_cast<ViewPointToRayFn>(addr::NiCamera_ViewPointToRay)(camera, vx, vy, &o, &d);
+        origin[0] = o.x; origin[1] = o.y; origin[2] = o.z;
+        dirOut[0] = d.x; dirOut[1] = d.y; dirOut[2] = d.z;
+        return true;
+    }
+
+    bool RigRay(float sx, float sy, float origin[3], float dirOut[3])
+    {
+        float f[6];
+        if (!g_active || !g_rigValid || !GetFrustum(f))
+            return false;
+        const float vx = f[0] + (f[1] - f[0]) * sx;
+        const float vy = f[2] - (f[2] - f[3]) * sy;
+        const Vec3 d = Normalize({ g_rigDir.x + g_rigRight.x * vx + g_rigUp.x * vy,
+                                   g_rigDir.y + g_rigRight.y * vx + g_rigUp.y * vy,
+                                   g_rigDir.z + g_rigRight.z * vx + g_rigUp.z * vy });
         origin[0] = g_rigPos.x; origin[1] = g_rigPos.y; origin[2] = g_rigPos.z;
         dirOut[0] = d.x; dirOut[1] = d.y; dirOut[2] = d.z;
         return true;

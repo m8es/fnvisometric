@@ -17,4 +17,8 @@ namespace fnviso::camera
     // World-space ray through a screen point. sx, sy in [0,1], (0,0) = top-left.
     // Valid only while the iso view is active (uses the last rig transform).
     bool ScreenRay(float sx, float sy, float origin[3], float dir[3]);
+    // Same ray built from our stored rig basis (diagnostics).
+    bool RigRay(float sx, float sy, float origin[3], float dir[3]);
+    // World camera frustum: left, right, top, bottom, near, far.
+    bool GetFrustum(float out[6]);
 }

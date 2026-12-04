@@ -1,6 +1,7 @@
 #include "Picking.h"
 
 #include <cstdio>
+#include <cstring>
 #include <cstdint>
 #include <Windows.h>
 
@@ -114,6 +115,7 @@ namespace fnviso::picking
             for (int i = 0; i < 3; ++i) gpt[i] = pt[i];
             return true;
         });
+        out.groundDistance = ground ? gdist : -1.0f;
         if (ground && (!out.ref || gdist < out.distance))
         {
             out.ref = nullptr;
@@ -158,5 +160,8 @@ namespace fnviso::picking
                       hit.ref->refID, name && *name ? name : "<unnamed>",
                       base ? static_cast<unsigned>(base->typeID) : 0u,
                       hit.point[0], hit.point[1], hit.point[2], hit.distance);
+        const std::size_t n = std::strlen(buf);
+        if (n + 1 < size)
+            std::snprintf(buf + n, size - n, "; terrain %.0f", hit.groundDistance);
     }
 }
