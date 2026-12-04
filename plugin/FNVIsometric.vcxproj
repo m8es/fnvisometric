@@ -152,6 +152,7 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(OutDir)$(TargetName).pdb" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="Exists('$(OutDir)$(TargetName).pdb')" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\combat_hud.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\talking_head.xml" DestinationFolder="$(FNVIsoModDir)Menus\FNVIsometric" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\black.dds" DestinationFolder="$(FNVIsoModDir)Textures\Interface\FNVIsometric" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\NVSE\Plugins\FNVIsometric.ini" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="!Exists('$(FNVIsoModDir)NVSE\Plugins\FNVIsometric.ini')" />
     <Message Importance="high" Text="FNV Isometric deployed to $(FNVIsoModDir)NVSE\Plugins" />
   </Target>
