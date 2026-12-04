@@ -1036,11 +1036,14 @@ namespace fnviso::travelmap
             if (!m.travel || m.u < 0.02f || m.u > 0.98f || m.v < 0.02f || m.v > 0.98f)
                 continue;
             const float d = std::sqrt((m.wx - g_lastExtX) * (m.wx - g_lastExtX) + (m.wy - g_lastExtY) * (m.wy - g_lastExtY));
-            // The nearest visited location that is clearly somewhere else.
-            if (d > 8000.0f && (best < 0 || d < bestD))
+            // The nearest visited location that is clearly somewhere else. North of here first:
+            // going south out of Goodsprings sets off the game's one-time "revise your
+            // character" box, which then refuses the next journeys.
+            const float score = d + (m.wy < g_lastExtY ? 200000.0f : 0.0f);
+            if (d > 8000.0f && (best < 0 || score < bestD))
             {
                 best = i;
-                bestD = d;
+                bestD = score;
             }
         }
         return best;
