@@ -24,6 +24,7 @@
 #include "BottomBar.h"
 #include "AimedShot.h"
 #include "TravelMap.h"
+#include "CharSheet.h"
 #include "Fog.h"
 #include "AutoTest.h"
 
@@ -59,6 +60,7 @@ namespace
             fnviso::occlusion::RestoreAll();
             fnviso::turns::Reset();
             fnviso::travelmap::OnGameLoaded();
+            fnviso::charsheet::OnGameLoaded();
             fnviso::camera::OnGameLoaded();
             g_announced = false;
             Announce();
@@ -93,6 +95,7 @@ namespace
                 fnviso::talkinghead::Update();
                 fnviso::bar::Update();
                 fnviso::travelmap::Update();
+                fnviso::charsheet::Update();
                 fnviso::aimed::Update();
             }
             else

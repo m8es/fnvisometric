@@ -49,6 +49,7 @@ namespace fnviso
         c.talkingHeadFrame    = ri("Dialogue", "bTalkingHeadFrame", c.talkingHeadFrame) != 0;
         c.bottomBar           = ri("Interface", "bBottomBar", c.bottomBar) != 0;
         c.travelMap           = ri("Interface", "bTravelMap", c.travelMap) != 0;
+        c.charSheet           = ri("Interface", "bCharSheet", c.charSheet) != 0;
         c.keyTravelMap        = ri("Keys", "iTravelMap", c.keyTravelMap);
         c.seamlessTravel      = ri("Travel", "bSeamless", c.seamlessTravel) != 0;
         c.travelSpeed         = rf("Travel", "fTravelSpeed", c.travelSpeed);

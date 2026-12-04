@@ -95,6 +95,7 @@
     <ClCompile Include="src\BottomBar.cpp" />
     <ClCompile Include="src\AimedShot.cpp" />
     <ClCompile Include="src\TravelMap.cpp" />
+    <ClCompile Include="src\CharSheet.cpp" />
     <ClCompile Include="src\Roads.cpp" />
     <ClCompile Include="src\Fog.cpp" />
     <ClCompile Include="src\Detour.cpp" />
@@ -156,7 +157,7 @@
     <MakeDir Directories="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(OutDir)$(TargetName).pdb" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="Exists('$(OutDir)$(TargetName).pdb')" />
-    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\combat_hud.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\talking_head.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\bottom_bar.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\aimed_shot.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\travel_map.xml" DestinationFolder="$(FNVIsoModDir)Menus\FNVIsometric" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\combat_hud.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\talking_head.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\bottom_bar.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\aimed_shot.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\travel_map.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\char_sheet.xml" DestinationFolder="$(FNVIsoModDir)Menus\FNVIsometric" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_nodes.tsv;$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_adj.tsv;$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_edges.tsv;$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_points.tsv" DestinationFolder="$(FNVIsoModDir)config\FNVIsometric" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\black.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s1_v0.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s1_v1.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s1_v2.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s1_v3.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s2_v0.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s2_v1.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s2_v2.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s2_v3.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s3_v0.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s3_v1.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s3_v2.dds;$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\fog_s3_v3.dds" DestinationFolder="$(FNVIsoModDir)Textures\Interface\FNVIsometric" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\NVSE\Plugins\FNVIsometric.ini" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="!Exists('$(FNVIsoModDir)NVSE\Plugins\FNVIsometric.ini')" />

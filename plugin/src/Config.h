@@ -28,6 +28,7 @@ namespace fnviso
         bool  bottomBar           = true;
         bool  wheelZoom           = true;   // mouse wheel zooms the iso camera
         bool  travelMap           = true;   // Fallout-style overworld travel map
+        bool  charSheet           = true;   // Fallout 1/2 style character sheet at the Vit-o-matic
         int   keyTravelMap        = 0x4D;   // M
         bool  seamlessTravel      = true;   // ride the roads under the map instead of a loading screen
         float travelSpeed         = 6000.0f;// journey speed, game units per real second

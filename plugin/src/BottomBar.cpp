@@ -4,6 +4,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <cstdint>
 
 #include "common/IDebugLog.h"
 #include "nvse/GameAPI.h"
@@ -19,6 +20,7 @@
 #include "IsoCamera.h"
 #include "Turns.h"
 #include "TravelMap.h"
+#include "CharSheet.h"
 
 namespace fnviso::bar
 {
@@ -422,7 +424,9 @@ namespace fnviso::bar
             Hide();
             return;
         }
-        if (camera::InDialogue() || travelmap::IsOpen())
+        auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+        const bool menuMode = im && im[0x0C] != 1;   // a game menu (Pip-Boy, chargen, message box) is up
+        if (camera::InDialogue() || travelmap::IsOpen() || charsheet::IsOpen() || menuMode)
         {
             // Bar off, but the vanilla gauges stay hidden (they would dim in behind the menu).
             if (g_root && g_visible && HudTile() == g_hudSeen)
