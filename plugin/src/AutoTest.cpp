@@ -332,11 +332,53 @@ namespace fnviso::autotest
         TESObjectREFR* g_bottle = nullptr;
         float g_bottleWas[3] = {};
         UInt32 g_bottleBase = 0;
+        bool Breakable(TESForm* f)
+        {
+            auto* d = f ? DYNAMIC_CAST(f, TESForm, BGSDestructibleObjectForm) : nullptr;
+            return d && d->data;
+        }
+        // Survey: bottles placed in the cells around the player (Sunny's fence bottles in
+        // Goodsprings), with their base type and whether they break. Returns a breakable base.
+        UInt32 SurveyNearbyBottles()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            TESObjectCELL* here = p ? p->parentCell : nullptr;
+            TESWorldSpace* ws = here ? here->worldSpace : nullptr;
+            if (!ws)
+                return 0;
+            using CellAtFn = TESObjectCELL*(__thiscall*)(TESWorldSpace*, SInt32, SInt32);
+            const SInt32 cx = static_cast<SInt32>(std::floor(p->posX / 4096.0f)), cy = static_cast<SInt32>(std::floor(p->posY / 4096.0f));
+            UInt32 found = 0, breakable = 0;
+            for (SInt32 gx = cx - 3; gx <= cx + 3; ++gx)
+                for (SInt32 gy = cy - 3; gy <= cy + 3; ++gy)
+                {
+                    TESObjectCELL* c = reinterpret_cast<CellAtFn>(0x005875A0)(ws, gx, gy);
+                    if (!c)
+                        continue;
+                    for (auto* node = c->objectList.Head(); node; node = node->next)
+                    {
+                        TESObjectREFR* r = node->data;
+                        TESForm* b = r ? r->baseForm : nullptr;
+                        const char* name = b ? GetFullName(b) : nullptr;
+                        if (!name || !(std::strstr(name, "Bottle") || std::strstr(name, "Sarsaparilla") || std::strstr(name, "Can")))
+                            continue;
+                        const bool br = Breakable(b);
+                        if (found++ < 24)
+                            _MESSAGE("AutoTest:   nearby \"%s\" ref %08X base %08X type %u at (%.0f, %.0f, %.0f) disabled %d breakable %d",
+                                     name, r->refID, b->refID, static_cast<unsigned>(b->typeID), r->posX, r->posY, r->posZ,
+                                     (r->flags & 0x800) ? 1 : 0, br ? 1 : 0);
+                        if (br && !breakable)
+                            breakable = b->refID;
+                    }
+                }
+            _MESSAGE("AutoTest:   %u bottles/cans in the cells around the player, breakable base %08X", found, breakable);
+            return breakable;
+        }
         void BottleSpawn()
         {
             RunConsole("killall");
             g_bottle = nullptr;
-            g_bottleBase = 0;
+            g_bottleBase = SurveyNearbyBottles();
             UInt32 anyBottle = 0;
             for (UInt32 id = 0x800; id < 0x00200000 && !g_bottleBase; ++id)
             {
@@ -347,8 +389,7 @@ namespace fnviso::autotest
                 if (name && std::strstr(name, "Bottle"))
                 {
                     // Prefer one that breaks when shot (has destruction data), like Sunny's.
-                    auto* d = DYNAMIC_CAST(f, TESForm, BGSDestructibleObjectForm);
-                    const bool breaks = d && d->data;
+                    const bool breaks = Breakable(f);
                     if (!anyBottle)
                         anyBottle = id;
                     if (breaks)

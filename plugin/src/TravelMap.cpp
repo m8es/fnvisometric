@@ -147,17 +147,11 @@ namespace fnviso::travelmap
         // containers, barter, sleep/wait, the main menu) is open: journeys hold until it closes.
         bool ModalMenuOpen()
         {
-            TileMenu*** arr = reinterpret_cast<TileMenu***>(0x011F350C);
-            if (!*arr)
-                return false;
-            static const UInt32 kModal[] = {kMenuType_Message, kMenuType_Inventory, kMenuType_Stats, kMenuType_Loading,
-                                            kMenuType_Container, kMenuType_Dialog, kMenuType_SleepWait, kMenuType_Start,
-                                            kMenuType_LockPick, kMenuType_Map, kMenuType_Book, kMenuType_LevelUp,
-                                            kMenuType_RaceSex, kMenuType_Barter};
-            for (UInt32 t : kModal)
-                if ((*arr)[t - kMenuType_Min])
-                    return true;
-            return false;
+            // InterfaceManager byte +0x0C: 1 = gameplay, 2 = menu mode (some menu pauses the
+            // game). The travel map itself is a HUD panel and keeps gameplay mode. (The menu
+            // array keeps closed menus around, so it can't tell.)
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+            return im && im[0x0C] != 1;
         }
         Tile* ReadFile(Tile* parent, const char* path)
         {
