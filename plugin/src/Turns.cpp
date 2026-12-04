@@ -327,6 +327,8 @@ namespace fnviso::turns
         }
         if (!g_inCombat || g_order.empty())
             return;
+        if (freeze::Available())
+            freeze::PinFrozen();
 
         if (IsPlayerTurn())
         {

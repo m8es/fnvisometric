@@ -3,6 +3,10 @@
 #include <Windows.h>
 #include <algorithm>
 #include <vector>
+#include <cmath>
+#include <cstdint>
+
+#include "nvse/GameObjects.h"
 
 #include "common/IDebugLog.h"
 
@@ -22,6 +26,11 @@ namespace fnviso::freeze
         bool g_ok = false;
         // Small list; lookups happen per actor per frame, linear is fine for a fight.
         std::vector<Actor*> g_frozen;
+        struct Pin { Actor* actor; float pos[3]; int corrections; };
+        std::vector<Pin> g_pins;
+        constexpr std::size_t kActorMoverOffset = 0x190;              // Actor::pActorMover
+        constexpr std::uintptr_t kMoveActorToLocation = 0x009DF010;   // ActorMover::MoveActorToLocation(const NiPoint3&)
+        constexpr float kPinTolerance = 6.0f;
 
         bool Frozen(void* a)
         {
@@ -82,14 +91,49 @@ namespace fnviso::freeze
         if (frozen && it == g_frozen.end())
         {
             g_frozen.push_back(actor);
+            auto* r = reinterpret_cast<TESObjectREFR*>(actor);
+            g_pins.push_back({ actor, { r->posX, r->posY, r->posZ }, 0 });
             // Drop any path/velocity in progress so it doesn't coast on while stopped.
             using Fn = void(__thiscall*)(Actor*);
             reinterpret_cast<Fn>(kActorClearMoveModeAll)(actor);
         }
         else if (!frozen && it != g_frozen.end())
+        {
             g_frozen.erase(it);
+            g_pins.erase(std::remove_if(g_pins.begin(), g_pins.end(), [actor](const Pin& p) { return p.actor == actor; }),
+                         g_pins.end());
+        }
     }
 
     bool IsFrozen(Actor* actor) { return Frozen(actor); }
-    void ReleaseAll() { g_frozen.clear(); }
+    void ReleaseAll()
+    {
+        for (const Pin& p : g_pins)
+            if (p.corrections)
+                _MESSAGE("Freeze: %08X was pulled back %d times", reinterpret_cast<TESObjectREFR*>(p.actor)->refID,
+                         p.corrections);
+        g_frozen.clear();
+        g_pins.clear();
+    }
+
+    void PinFrozen()
+    {
+        // Anything still carrying the actor (character-controller velocity, the
+        // lower process levels) gets undone: frozen means frozen in place.
+        for (Pin& p : g_pins)
+        {
+            auto* r = reinterpret_cast<TESObjectREFR*>(p.actor);
+            const float dx = r->posX - p.pos[0], dy = r->posY - p.pos[1], dz = r->posZ - p.pos[2];
+            if (dx * dx + dy * dy + dz * dz <= kPinTolerance * kPinTolerance)
+                continue;
+            void* mover = *reinterpret_cast<void**>(reinterpret_cast<std::uint8_t*>(p.actor) + kActorMoverOffset);
+            if (!mover)
+                continue;
+            using Fn = bool(__thiscall*)(void*, const float*);
+            reinterpret_cast<Fn>(kMoveActorToLocation)(mover, p.pos);
+            if (p.corrections++ == 0)
+                _MESSAGE("Freeze: %08X slid %.0f units after freezing, pulling it back", r->refID,
+                         std::sqrt(dx * dx + dy * dy));
+        }
+    }
 }
