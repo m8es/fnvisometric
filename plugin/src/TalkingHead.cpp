@@ -29,14 +29,15 @@ namespace fnviso::talkinghead
                 if (!name)
                     return;
                 Tile::Value* w = name->GetValue(Tile::kTileValue_width);
-                float x = 640.0f - (w && w->num > 0 ? w->num : 0.0f) * 0.5f;
+                // The label is right-justified: x is where the text ends.
+                float x = 640.0f + (w && w->num > 0 ? w->num : 0.0f) * 0.5f;
                 using Fn = void(__thiscall*)(Tile*, UInt32, float, bool);
                 Tile::Value* cx = name->GetValue(Tile::kTileValue_x);
                 Tile::Value* cy = name->GetValue(Tile::kTileValue_y);
                 if (!cx || cx->num != x)
                     reinterpret_cast<Fn>(kTileSetFloat)(name, Tile::kTileValue_x, x, true);
-                if (!cy || cy->num != 557.0f)
-                    reinterpret_cast<Fn>(kTileSetFloat)(name, Tile::kTileValue_y, 557.0f, true);
+                if (!cy || cy->num != 560.0f)
+                    reinterpret_cast<Fn>(kTileSetFloat)(name, Tile::kTileValue_y, 560.0f, true);
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
             {
