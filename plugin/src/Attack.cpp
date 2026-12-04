@@ -68,6 +68,7 @@ namespace fnviso::attack
         bool g_free = false;
         float g_point[3] = {};
         TESObjectREFR* g_freeRef = nullptr;
+        TESObjectCELL* g_freeCell = nullptr;
         bool HasTarget() { return g_target != nullptr || g_free; }
 
         struct Part { const char* name; int modifier; const char* nodes[3]; };
@@ -380,6 +381,7 @@ namespace fnviso::attack
         g_targetId = ref ? ref->refID : 0;
         g_free = true;
         g_freeRef = ref;
+        g_freeCell = player->parentCell;
         for (int i = 0; i < 3; ++i)
             g_point[i] = point[i];
         g_sawAttack = false;
@@ -505,6 +507,11 @@ namespace fnviso::attack
         if (!player || !HasTarget())
         {
             Cancel("no player/target");
+            return;
+        }
+        if (g_free && player->parentCell != g_freeCell)
+        {
+            Cancel("changed cell");
             return;
         }
         const DWORD now = GetTickCount();

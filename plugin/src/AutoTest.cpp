@@ -379,9 +379,24 @@ namespace fnviso::autotest
                 _MESSAGE("AutoTest:   placed bottle not found in the cell");
                 return;
             }
+            // Put it on the ground 300 units in front of the player (placeatme drops it on the player).
+            const float h = p->rotZ;
+            const float x = p->posX + 300.0f * std::sin(h), y = p->posY + 300.0f * std::cos(h);
+            using SetPosFn = void(__cdecl*)(TESObjectREFR*, char, float);
+            reinterpret_cast<SetPosFn>(0x005C0740)(g_bottle, 'X', x);
+            reinterpret_cast<SetPosFn>(0x005C0740)(g_bottle, 'Y', y);
+            reinterpret_cast<SetPosFn>(0x005C0740)(g_bottle, 'Z', p->posZ + 40.0f);
+            _MESSAGE("AutoTest:   bottle %08X moved to (%.0f, %.0f, %.0f), 300 units in front", g_bottle->refID, x, y, p->posZ + 40.0f);
+        }
+        void BottleShoot()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!g_bottle || !p)
+                return;
             g_bottleWas[0] = g_bottle->posX; g_bottleWas[1] = g_bottle->posY; g_bottleWas[2] = g_bottle->posZ;
             _MESSAGE("AutoTest:   bottle %08X at (%.0f, %.0f, %.0f), %.0f units away; shooting", g_bottle->refID,
-                     g_bottle->posX, g_bottle->posY, g_bottle->posZ, best);
+                     g_bottle->posX, g_bottle->posY, g_bottle->posZ,
+                     std::hypot(g_bottle->posX - p->posX, g_bottle->posY - p->posY));
             float pt[3] = { g_bottle->posX, g_bottle->posY, g_bottle->posZ + 8.0f };
             if (NiNode* n = g_bottle->GetNiNode())
             {
@@ -530,15 +545,16 @@ namespace fnviso::autotest
             { "08n_after_miss",    CombatLog, 1500 },
             { "08o_melee_hit",     MeleeNormal, 5000 },
             { "08p_after_hit",     CombatLog, 1500 },
+            { "10a_bottle_spawn",  BottleSpawn, 2000 },
+            { "10a2_bottle_place", BottleFind, 2000 },
+            { "10b_bottle_shoot",  BottleShoot, 2500 },
+            { "10c_bottle_after",  BottleAfter, 1000 },
             { "09a_clear_foes",    ClearFoes, 4000 },
             { "09b_map_open",      MapOpen, 1500 },
             { "09c_map_hover",     MapHover, 800 },
             { "09d_map_walk",      MapClick, 2500 },
             { "09e_travelled",     LogPlace, 15000 },
             { "09f_travelled2",    LogPlace, 3000 },
-            { "10a_bottle_spawn",  BottleSpawn, 2500 },
-            { "10b_bottle_shoot",  BottleFind, 2500 },
-            { "10c_bottle_after",  BottleAfter, 1000 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },

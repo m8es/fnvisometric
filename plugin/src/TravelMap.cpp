@@ -73,7 +73,9 @@ namespace fnviso::travelmap
         Tile* g_image = nullptr;
         Tile* g_m[kMarkers] = {};
         Tile* g_trail[kTrail] = {};
-        constexpr int kFog = fog::kGrid * fog::kGrid;
+        constexpr int kFogPad = 3;   // squares of permanent fog round the playable Mojave (the map's margin)
+        constexpr int kFogSide = fog::kGrid + 2 * kFogPad;
+        constexpr int kFog = kFogSide * kFogSide;
         Tile* g_fog[kFog] = {};
         int g_fogStyleShown = -1;
         DWORD g_fogNext = 0;
@@ -294,6 +296,7 @@ namespace fnviso::travelmap
                 const float sw = reinterpret_cast<ScreenFn>(addr::InterfaceManager_GetRealScreenWidth)();
                 const float sh = reinterpret_cast<ScreenFn>(addr::InterfaceManager_GetRealScreenHeight)();
                 g_pixelAspect = (sw > 0.0f && sh > 0.0f) ? (sw / 1280.0f) / (sh / 960.0f) : 1.0f;
+                _MESSAGE("Map: screen %.0f x %.0f, HUD unit aspect %.3f", sw, sh, g_pixelAspect);
             }
             const float hPerW = static_cast<float>(md->h) / md->w * g_pixelAspect;   // HUD height per HUD width
             g_imgW = (std::min)(kFrameW, kFrameH / hPerW);
@@ -363,10 +366,11 @@ namespace fnviso::travelmap
             const int style = GetConfig().fogStyle;
             const bool mojave = g_world && g_world->refID == kWastelandNV;
             const float size = fog::SquareSizeUV() * 1.88f * g_imgW;
-            for (int r = 0; r < fog::kGrid; ++r)
-                for (int c = 0; c < fog::kGrid; ++c)
+            for (int r = -kFogPad; r < fog::kGrid + kFogPad; ++r)
+                for (int c = -kFogPad; c < fog::kGrid + kFogPad; ++c)
                 {
-                    const int i = r * fog::kGrid + c;
+                    const int i = (r + kFogPad) * kFogSide + (c + kFogPad);
+                    const bool border = r < 0 || c < 0 || r >= fog::kGrid || c >= fog::kGrid;
                     Tile* t = g_fog[i];
                     if (!t)
                         continue;
@@ -375,7 +379,7 @@ namespace fnviso::travelmap
                         if (style > 0 && style != g_fogStyleShown)
                         {
                             char path[64];
-                            std::snprintf(path, sizeof(path), "interface\\FNVIsometric\\fog_s%d_v%d.dds", style, (c * 7 + r * 13) % 4);
+                            std::snprintf(path, sizeof(path), "interface\\FNVIsometric\\fog_s%d_v%d.dds", style, ((c + 8) * 7 + (r + 8) * 13) % 4);
                             SetS(t, Tile::kTileValue_filename, path);
                         }
                         float u, v;
@@ -386,9 +390,9 @@ namespace fnviso::travelmap
                         Place(t, HudX(u) - size * 0.5f, HudY(v) - sizeH * 0.5f);
                         SetF(t, Tile::kTileValue_rotateaxisx, size * 0.5f);
                         SetF(t, Tile::kTileValue_rotateaxisy, sizeH * 0.5f);
-                        SetF(t, Tile::kTileValue_rotateangle, static_cast<float>((c * 97 + r * 61) % 360));
+                        SetF(t, Tile::kTileValue_rotateangle, static_cast<float>(((c + 8) * 97 + (r + 8) * 61) % 360));
                     }
-                    SetF(t, Tile::kTileValue_alpha, style > 0 && mojave && !fog::Explored(c, r) ? 255.0f : 0.0f);
+                    SetF(t, Tile::kTileValue_alpha, style > 0 && mojave && (border || !fog::Explored(c, r)) ? 255.0f : 0.0f);
                 }
             if (layout && style > 0)
                 g_fogStyleShown = style;

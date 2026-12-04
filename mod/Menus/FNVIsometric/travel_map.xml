@@ -2040,6 +2040,1386 @@
 		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
 		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
 	</image>
+	<image name="FNVIsoMapF400">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF401">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF402">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF403">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF404">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF405">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF406">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF407">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF408">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF409">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF410">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF411">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF412">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF413">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF414">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF415">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF416">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF417">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF418">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF419">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF420">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF421">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF422">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF423">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF424">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF425">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF426">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF427">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF428">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF429">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF430">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF431">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF432">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF433">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF434">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF435">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF436">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF437">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF438">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF439">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF440">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF441">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF442">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF443">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF444">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF445">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF446">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF447">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF448">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF449">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF450">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF451">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF452">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF453">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF454">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF455">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF456">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF457">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF458">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF459">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF460">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF461">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF462">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF463">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF464">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF465">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF466">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF467">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF468">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF469">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF470">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF471">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF472">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF473">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF474">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF475">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF476">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF477">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF478">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF479">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF480">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF481">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF482">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF483">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF484">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF485">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF486">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF487">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF488">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF489">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF490">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF491">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF492">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF493">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF494">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF495">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF496">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF497">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF498">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF499">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF500">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF501">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF502">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF503">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF504">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF505">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF506">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF507">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF508">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF509">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF510">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF511">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF512">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF513">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF514">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF515">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF516">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF517">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF518">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF519">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF520">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF521">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF522">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF523">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF524">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF525">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF526">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF527">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF528">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF529">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF530">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF531">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF532">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF533">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF534">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF535">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF536">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF537">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF538">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF539">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF540">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF541">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF542">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF543">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF544">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF545">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF546">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF547">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF548">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF549">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF550">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF551">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF552">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF553">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF554">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF555">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF556">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF557">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF558">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF559">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF560">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF561">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF562">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF563">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF564">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF565">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF566">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF567">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF568">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF569">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF570">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF571">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF572">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF573">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF574">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF575">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF576">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF577">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF578">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF579">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF580">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF581">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF582">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF583">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF584">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF585">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF586">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF587">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF588">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF589">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF590">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF591">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF592">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF593">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF594">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF595">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF596">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF597">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF598">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF599">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF600">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF601">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF602">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF603">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF604">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF605">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF606">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF607">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF608">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF609">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF610">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF611">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF612">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF613">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF614">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF615">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF616">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF617">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF618">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF619">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF620">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF621">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF622">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF623">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF624">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF625">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF626">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF627">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF628">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF629">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF630">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF631">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF632">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF633">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF634">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF635">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF636">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF637">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF638">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF639">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF640">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF641">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF642">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF643">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF644">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF645">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF646">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF647">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF648">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF649">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF650">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF651">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF652">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF653">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF654">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF655">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF656">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF657">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF658">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF659">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF660">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF661">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF662">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF663">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF664">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF665">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF666">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF667">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF668">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF669">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF670">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF671">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF672">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF673">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF674">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
+	<image name="FNVIsoMapF675">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x> <y>0</y> <width>10</width> <height>10</height>
+		<zoom>-1</zoom> <depth>92</depth> <alpha>0</alpha>
+	</image>
 	<image name="FNVIsoMapTrail0">
 		<filename>interface\shared\solid.dds</filename>
 		<x>0</x> <y>0</y> <width>5</width> <height>5</height>
