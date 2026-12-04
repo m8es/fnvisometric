@@ -114,6 +114,7 @@ namespace fnviso::travelmap
         int g_seg = 0;
         LARGE_INTEGER g_freq = {};
         double g_lastNow = 0;
+        double g_journeyStart = 0;
         double g_holdUntil = 0;
         float g_savedTimescale = 0;
         int g_fallGuardFrames = 0;
@@ -589,7 +590,9 @@ namespace fnviso::travelmap
             using HFn = bool(__thiscall*)(TESObjectCELL*, const NiPoint3*, float*);
             TESObjectCELL* c = reinterpret_cast<CellFn>(kCellAtGrid)(
                 w, static_cast<int>(std::floor(x / 4096.0f)), static_cast<int>(std::floor(y / 4096.0f)));
-            if (!c)
+            // Only cells the game has finished attaching: a cell still loading on the loader
+            // thread can't be read safely (an earlier build hung mid-journey doing that).
+            if (!c || c->cellState != TESObjectCELL::kCellLoadState_Attached || !c->land)
                 return false;
             NiPoint3 pt;
             pt.x = x;
@@ -718,6 +721,7 @@ namespace fnviso::travelmap
             g_lastZ = p->posZ;
             g_holdUntil = 0;
             g_lastNow = 0;
+            g_journeyStart = Now();
             g_avgDt = 0.016f;
             if (TESGlobal* ts = TimeScaleGlobal())
             {
@@ -753,6 +757,11 @@ namespace fnviso::travelmap
             if (turns::InCombat())
             {
                 EndJourney("trouble on the road", false);
+                return;
+            }
+            if (now - g_journeyStart > g_total / GetConfig().travelSpeed + 60.0)
+            {
+                EndJourney("took too long, stopping here", false);
                 return;
             }
             float done = g_done + GetConfig().travelSpeed * dt;
