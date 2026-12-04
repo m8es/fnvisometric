@@ -87,6 +87,13 @@ namespace fnviso::move
         const float dx = point[0] - player->posX, dy = point[1] - player->posY;
         if (GetConfig().pathfinding && dx * dx + dy * dy > 64.0f * 64.0f && !pathing::FindPath(point, g_path))
             g_path.clear();
+        if (!g_path.empty() && !target)
+        {
+            // The goal may have been snapped onto the navmesh (clicked inside furniture).
+            g_target[0] = g_path.back().x;
+            g_target[1] = g_path.back().y;
+            g_target[2] = g_path.back().z;
+        }
         _MESSAGE("Move: to (%.0f, %.0f, %.0f) from (%.0f, %.0f)%s, %s", point[0], point[1], point[2],
                  player->posX, player->posY, target ? ", then activate" : "",
                  g_path.size() > 1 ? "following the navmesh" : "straight line");

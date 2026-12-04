@@ -155,6 +155,33 @@ namespace fnviso::pathing
             return best;
         }
 
+        V3 Centroid(const Mesh& m, unsigned t);
+
+        // Off the mesh (inside furniture, a wall, a click on a table): the triangle whose
+        // centroid is nearest in XY within kSnapDist and kZTolerance.
+        constexpr float kSnapDist = 250.0f;
+        int NearestTri(const Mesh& m, const float p[3], float& dist)
+        {
+            int best = -1;
+            dist = kSnapDist;
+            for (unsigned t = 0; t < m.nTris; ++t)
+            {
+                const Tri& tr = m.tris[t];
+                if (tr.v[0] >= m.nVerts || tr.v[1] >= m.nVerts || tr.v[2] >= m.nVerts)
+                    continue;
+                const V3 c = Centroid(m, t);
+                if (std::fabs(c.z - p[2]) > kZTolerance)
+                    continue;
+                const float d = std::sqrt((c.x - p[0]) * (c.x - p[0]) + (c.y - p[1]) * (c.y - p[1]));
+                if (d < dist)
+                {
+                    dist = d;
+                    best = static_cast<int>(t);
+                }
+            }
+            return best;
+        }
+
         V3 Centroid(const Mesh& m, unsigned t)
         {
             const Tri& tr = m.tris[t];
@@ -299,12 +326,23 @@ namespace fnviso::pathing
     namespace
     {
         // SEH wrappers: no objects with destructors may live in a function using __try.
-        bool SafeFindTris(const Mesh& m, const float* start, const float* goal, int& s, int& g)
+        // snapped: bit 0 = start snapped, bit 1 = goal snapped (goal moves to that centroid).
+        bool SafeFindTris(const Mesh& m, const float* start, float* goal, int& s, int& g, int& snapped)
         {
             __try
             {
+                float d;
+                snapped = 0;
                 s = FindTri(m, start);
-                g = s >= 0 ? FindTri(m, goal) : -1;
+                if (s < 0 && (s = NearestTri(m, start, d)) >= 0)
+                    snapped |= 1;
+                g = FindTri(m, goal);
+                if (g < 0 && (g = NearestTri(m, goal, d)) >= 0)
+                {
+                    snapped |= 2;
+                    const V3 c = Centroid(m, static_cast<unsigned>(g));
+                    goal[0] = c.x; goal[1] = c.y; goal[2] = c.z;
+                }
                 return true;
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
@@ -360,16 +398,22 @@ namespace fnviso::pathing
         for (size_t mi = 0; mi < meshes.size(); ++mi)
         {
             const Mesh& m = meshes[mi];
-            int s = -1, g = -1;
-            if (!SafeFindTris(m, start, goal, s, g))
+            int s = -1, g = -1, snapped = 0;
+            float goalOnMesh[3] = { goal[0], goal[1], goal[2] };
+            if (!SafeFindTris(m, start, goalOnMesh, s, g, snapped))
             {
                 _MESSAGE("Path: fault reading navmesh %u", static_cast<unsigned>(mi));
                 continue;
             }
             if (s < 0 || g < 0)
+            {
+                _MESSAGE("Path: mesh %u (%u tris): start tri %d, goal tri %d", static_cast<unsigned>(mi), m.nTris, s, g);
                 continue;
+            }
+            if (snapped)
+                _MESSAGE("Path: snapped %s%s to the navmesh", snapped & 1 ? "start " : "", snapped & 2 ? "goal" : "");
             std::vector<unsigned> corridor;
-            const V3 goalPt = { goal[0], goal[1], goal[2] };
+            const V3 goalPt = { goalOnMesh[0], goalOnMesh[1], goalOnMesh[2] };
             const int found = SafeAStar(m, static_cast<unsigned>(s), static_cast<unsigned>(g), goalPt, corridor);
             if (found != 1)
             {
