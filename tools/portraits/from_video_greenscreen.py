@@ -30,6 +30,35 @@ def despill(rgb):
     return out
 
 
+def paint_lids(src, eyes, rx, ry):
+    """Closed eyelids: each eye ellipse filled with the skin tone of the ring around it, a little skin
+    texture borrowed from the forehead, shading toward the lash line, and a soft dark lash curve."""
+    out = src.copy()
+    H, W = src.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    for ex, ey in eyes:
+        d = ((xx - ex) / rx) ** 2 + ((yy - ey) / ry) ** 2
+        ring = (d > 1.6) & (d < 2.6) & (src.mean(-1) > np.percentile(src.mean(-1)[(d > 1.6) & (d < 2.6)], 35))
+        tone = src[ring].mean(0)
+        # forehead texture (high-pass), taken from well above the brow
+        fy, fx = int(ey - ry * 5.5), int(ex)
+        patch = src[fy - int(ry * 1.6):fy + int(ry * 1.6), fx - int(rx * 1.3):fx + int(rx * 1.3)]
+        pm = patch.mean((0, 1))
+        tex = np.zeros_like(src)
+        y0, x0 = int(ey - ry * 1.6), int(ex - rx * 1.3)
+        tex[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = (patch - pm) * 0.6
+        t = np.clip((yy - (ey - ry)) / (2 * ry), 0, 1)        # 0 at top of lid, 1 at bottom
+        shade = 1.04 - 0.16 * t
+        lash_y = ey + ry * 0.45 - ((xx - ex) / rx) ** 2 * ry * 0.25
+        lash = np.exp(-((yy - lash_y) / 1.8) ** 2) * np.clip(1 - ((xx - ex) / rx) ** 2, 0, 1)
+        crease_y = ey - ry * 0.55 + ((xx - ex) / rx) ** 2 * ry * 0.2
+        crease = np.exp(-((yy - crease_y) / 2.2) ** 2) * np.clip(1 - ((xx - ex) / (rx * 0.9)) ** 2, 0, 1)
+        c = (tone * shade[..., None] + tex) * (1 - 0.6 * lash[..., None]) * (1 - 0.12 * crease[..., None])
+        soft = np.clip((1 - d) * 3, 0, 1)[..., None]
+        out = out * (1 - soft) + c * soft
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('work'); ap.add_argument('out_dir')
@@ -37,6 +66,9 @@ def main():
     ap.add_argument('--mouth', required=True, help='cx,cy,rx,ry of the mouth ellipse in base-frame pixels')
     ap.add_argument('--eyes', required=True)
     ap.add_argument('--blink', type=int, default=0)
+    ap.add_argument('--lid', type=float, default=0.75, help='painted eyelid size relative to the eye spacing')
+    ap.add_argument('--lidsize', default='', help='rx,ry: paint flat eyelids of this size instead')
+    ap.add_argument('--base', type=int, default=0, help='frame for everything outside the mouth (default: picks[0])')
     ap.add_argument('--width', type=int, default=720)
     ap.add_argument('--preview')
     a = ap.parse_args()
@@ -45,7 +77,7 @@ def main():
     e = [float(x) for x in a.eyes.split(',')]
     eyes = [(e[0], e[1]), (e[2], e[3])]
     load = lambda i: np.asarray(Image.open(os.path.join(a.work, 'al', 'a%03d.png' % i)).convert('RGB')).astype(np.float32)
-    base = load(picks[0])
+    base = load(a.base or picks[0])
     H, W = base.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     d = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
@@ -66,10 +98,13 @@ def main():
     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         s += np.roll(a2, (dy, dx), (0, 1))
     alpha = np.clip(s / 5, 0, 1) * 255
-    if a.blink:
+    if a.lidsize:
+        lrx, lry = [float(v) for v in a.lidsize.split(',')]
+        bl = paint_lids(base, eyes, lrx, lry)
+    elif a.blink:
         bl = load(a.blink)
     else:
-        mw = abs(e[2] - e[0]) * 0.75
+        mw = abs(e[2] - e[0]) * a.lid
         bl = mp.eyes_closed(base, eyes, mw)
     em = np.zeros((H, W), np.float32)
     mw = abs(e[2] - e[0])
