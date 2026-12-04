@@ -52,6 +52,33 @@ namespace fnviso
     {
         const auto* code = reinterpret_cast<const std::uint8_t*>(target);
         std::size_t len = 0;
+        // Someone hooked it already (Steam overlay, ReShade, ENB...): the function starts
+        // with their jmp. Chain: our trampoline jumps where theirs went, so both hooks run.
+        if (code[0] == 0xE9)
+        {
+            const std::uintptr_t dest = target + 5 + *reinterpret_cast<const std::int32_t*>(code + 1);
+            auto* tramp = static_cast<std::uint8_t*>(
+                VirtualAlloc(nullptr, 5, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+            if (!tramp)
+                return false;
+            tramp[0] = 0xE9;
+            *reinterpret_cast<std::int32_t*>(tramp + 1) =
+                static_cast<std::int32_t>(dest - (reinterpret_cast<std::uintptr_t>(tramp) + 5));
+            DWORD old = 0;
+            if (!VirtualProtect(reinterpret_cast<void*>(target), 5, PAGE_EXECUTE_READWRITE, &old))
+                return false;
+            auto* patch = reinterpret_cast<std::uint8_t*>(target);
+            *reinterpret_cast<std::int32_t*>(patch + 1) =
+                static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(replacement) - (target + 5));
+            VirtualProtect(reinterpret_cast<void*>(target), 5, old, &old);
+            FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void*>(target), 5);
+            d.target = target;
+            d.trampoline = tramp;
+            d.stolen = 5;
+            d.installed = true;
+            _MESSAGE("Detour %s installed, chained behind an existing jmp to %08X.", name, static_cast<unsigned>(dest));
+            return true;
+        }
         while (len < 5)
         {
             std::size_t n = PrologueInstrLength(code + len);

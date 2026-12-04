@@ -1032,9 +1032,10 @@ namespace fnviso::autotest
             auto* r = static_cast<TESObjectREFR*>(LookupFormByID(id));
             const char* name = r && r->baseForm ? GetFullName(r->baseForm) : "?";
             _MESSAGE("AutoTest:   visiting %08X \"%s\"", id, name);
-            RunConsole("CloseAllMenus");   // a leftover message box (revise character) blocks the next talk
+            // Bring the speaker to the player (test only, never saved): moving the player into
+            // other buildings left every conversation but Sunny's unopened.
             char line[64];
-            std::snprintf(line, sizeof(line), "player.moveto %08X", id);
+            std::snprintf(line, sizeof(line), "%08X.moveto player", id);
             RunConsole(line);
         }
         void HeadTalk()
@@ -1056,7 +1057,7 @@ namespace fnviso::autotest
         // moment the player landed in a freshly loaded cell. Try again, then have the NPC start it.
         void HeadRetry()
         {
-            if (*reinterpret_cast<void* const*>(0x011D9510) || g_headNext == 0)
+            if (*reinterpret_cast<void* const*>(0x011D9510) || g_headNext == 0 || !g_shotName[0])
                 return;
             const UInt32 id = g_heads[g_headNext - 1];
             static int attempt = 0;
@@ -1079,6 +1080,8 @@ namespace fnviso::autotest
         void HeadClose()
         {
             headfilter::Suspend(false);
+            if (g_headNext >= g_heads.size() && !g_shotName[0])
+                return;   // past the last speaker
             LogDialogue();
             _MESSAGE("AutoTest:   talking head %s: dialogue menu %s", g_shotName,
                      *reinterpret_cast<void* const*>(0x011D9510) ? "open" : "NOT open");

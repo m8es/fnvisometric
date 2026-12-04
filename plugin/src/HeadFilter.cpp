@@ -325,7 +325,10 @@ float4 main(float2 px : TEXCOORD0) : COLOR
         LogBytes("IDirect3DDevice9::Present", present, 16);
         const bool okReset = InstallDetour(g_reset, reset, reinterpret_cast<void*>(&Hook_Reset), "IDirect3DDevice9::Reset");
         if (!okReset)
+        {
+            _MESSAGE("HeadFilter: could not hook Reset, filter off");
             return false;   // without Reset we'd hold default-pool textures across a reset: stay off
+        }
         g_ok = InstallDetour(g_present, present, reinterpret_cast<void*>(&Hook_Present), "IDirect3DDevice9::Present");
         _MESSAGE("HeadFilter: hooks %s", g_ok ? "installed" : "FAILED");
         return g_ok;
