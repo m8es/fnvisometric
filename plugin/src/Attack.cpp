@@ -33,7 +33,8 @@ namespace fnviso::attack
         constexpr float kUnarmedCost = 20.0f;       // creature natural attacks, fallback
         constexpr float kMeleeRange = 150.0f;       // units, center to center
         constexpr DWORD kFaceMs = 200;              // turn toward the target before swinging
-        constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
+        constexpr DWORD kReadyMs = 450;             // after the weapon is out, before swinging
+        constexpr DWORD kDrawTapMs = 150;           // attack-key tap that draws a holstered weapon
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
         constexpr DWORD kRangedHoldMaxMs = 600;     // longest trigger hold waiting for a shot
@@ -58,6 +59,7 @@ namespace fnviso::attack
         int g_lastChance = 0;
         DWORD g_drawnAt = 0;
         int g_retries = 0;
+        bool g_drawKeyDown = false;
         DWORD g_startTick = 0;
 
         PlayerCharacter* Player() { return *g_thePlayer; }
@@ -261,8 +263,9 @@ namespace fnviso::attack
     {
         if (g_phase == Phase::Idle)
             return;
-        if (g_phase == Phase::Press)
+        if (g_phase == Phase::Press || g_drawKeyDown)
             PressAttack(false);
+        g_drawKeyDown = false;
         if (g_phase == Phase::Approach)
             move::Stop("attack cancelled");
         _MESSAGE("Attack: cancelled (%s)", why);
@@ -396,8 +399,11 @@ namespace fnviso::attack
             {
                 if (!player->IsWeaponOut())
                 {
+                    // SetAlert does not draw the player's weapon; the attack key does (the
+                    // game spends a press on a holstered weapon drawing it). Tap it to draw.
                     _MESSAGE("Attack: weapon holstered, drawing (%lu ms since start)", now - g_startTick);
-                    autotest::RunConsoleLine("player.SetAlert 1");
+                    PressAttack(true);
+                    g_drawKeyDown = true;
                     g_drawnAt = 0;
                     SetPhase(Phase::Draw);
                 }
@@ -410,12 +416,17 @@ namespace fnviso::attack
             break;
         case Phase::Draw:
             // Wait for the draw to finish (weapon out), then a beat for the ready pose.
+            if (g_drawKeyDown && inPhase >= kDrawTapMs)
+            {
+                autotest::RunConsoleLine("ReleaseKey 256");
+                g_drawKeyDown = false;
+            }
             if (player->IsWeaponOut() && !g_drawnAt)
             {
                 g_drawnAt = now;
                 _MESSAGE("Attack: weapon out after %lu ms of drawing", inPhase);
             }
-            if ((g_drawnAt && now - g_drawnAt >= kReadyMs) || inPhase >= kDrawMaxMs)
+            if (!g_drawKeyDown && ((g_drawnAt && now - g_drawnAt >= kReadyMs) || inPhase >= kDrawMaxMs))
             {
                 if (!g_drawnAt)
                     _MESSAGE("Attack: draw not seen after %lu ms, pressing anyway", inPhase);
