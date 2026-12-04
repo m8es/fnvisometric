@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <queue>
+#include <unordered_map>
 #include <vector>
 
 #include "common/IDebugLog.h"
@@ -23,6 +24,14 @@ namespace fnviso::pathing
         //                       edge e links through extra info (another mesh) - skipped)
         constexpr std::size_t kCellNavMeshes = 0x64;   // dump: TESTexture vtbl at +0x58, so +0x64 (xNVSE says 0x60)
         constexpr std::size_t kVertBuf = 0x2C, kVertSize = 0x30, kTriBuf = 0x3C, kTriSize = 0x40;
+        //   NavMesh+0x4C/+0x50  EdgeExtraInfo buffer/size (12 bytes: int type, portal[8]); type 1 = not walkable
+        constexpr std::size_t kExtraBuf = 0x4C, kExtraSize = 0x50;
+        // NavMesh::GetMatchingEdge (thiscall): the triangle across a flagged (cross-mesh) edge,
+        // in whichever navmesh owns it (another mesh of this cell or a neighbouring cell).
+        constexpr std::uintptr_t kMatchNavMesh = 0x0068F670;
+        struct EdgeRef { void* mesh; std::uint16_t tri; std::uint16_t pad; int edge; };
+        constexpr unsigned kMaxMeshes = 24;
+        constexpr int kMaxExpanded = 60000;
         constexpr std::uint16_t kNoLink = 0xFFFF;
         constexpr unsigned kMaxTris = 60000;
         constexpr float kZTolerance = 160.0f;
@@ -32,6 +41,9 @@ namespace fnviso::pathing
 
         struct Mesh
         {
+            void* nm = nullptr;             // the game's NavMesh
+            const std::uint8_t* extra = nullptr;   // EdgeExtraInfo buffer (12 bytes each)
+            unsigned nExtra = 0;
             const V3* verts = nullptr;
             unsigned nVerts = 0;
             const Tri* tris = nullptr;
@@ -84,6 +96,20 @@ namespace fnviso::pathing
             }
         }
 
+        bool LoadMesh(void* nm, Mesh& m)
+        {
+            m.nm = nm;
+            if (!Read(nm, kVertBuf, m.verts) || !Read(nm, kVertSize, m.nVerts) || !Read(nm, kTriBuf, m.tris) ||
+                !Read(nm, kTriSize, m.nTris))
+                return false;
+            if (!Read(nm, kExtraBuf, m.extra) || !Read(nm, kExtraSize, m.nExtra) || !m.extra || m.nExtra > 65535)
+            {
+                m.extra = nullptr;
+                m.nExtra = 0;
+            }
+            return m.verts && m.tris && m.nVerts && m.nTris && m.nTris <= kMaxTris && m.nVerts <= kMaxTris * 3;
+        }
+
         bool LoadMeshes(TESObjectCELL* cell, std::vector<Mesh>& out)
         {
             DumpCell(cell);
@@ -103,14 +129,8 @@ namespace fnviso::pathing
                 if (!Read(buf, i * 4, nm) || !nm)
                     continue;
                 Mesh m;
-                if (!Read(nm, kVertBuf, m.verts) || !Read(nm, kVertSize, m.nVerts) || !Read(nm, kTriBuf, m.tris) ||
-                    !Read(nm, kTriSize, m.nTris))
-                    continue;
-                _MESSAGE("Path: navmesh %u @%p: %u verts @%p, %u tris @%p", i, nm, m.nVerts,
-                         static_cast<const void*>(m.verts), m.nTris, static_cast<const void*>(m.tris));
-                if (!m.verts || !m.tris || m.nVerts == 0 || m.nTris == 0 || m.nTris > kMaxTris || m.nVerts > kMaxTris * 3)
-                    continue;
-                out.push_back(m);
+                if (LoadMesh(nm, m))
+                    out.push_back(m);
             }
             return !out.empty();
         }
@@ -155,7 +175,18 @@ namespace fnviso::pathing
             return best;
         }
 
-        V3 Centroid(const Mesh& m, unsigned t);
+        V3 Centroid(const Mesh& m, unsigned t)
+        {
+            const Tri& tr = m.tris[t];
+            const V3 &a = m.verts[tr.v[0]], &b = m.verts[tr.v[1]], &c = m.verts[tr.v[2]];
+            return { (a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3 };
+        }
+
+        float Dist(const V3& a, const V3& b)
+        {
+            const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+            return std::sqrt(dx * dx + dy * dy + dz * dz);
+        }
 
         // Off the mesh (inside furniture, a wall, a click on a table): the triangle whose
         // centroid is nearest in XY within kSnapDist and kZTolerance.
@@ -163,7 +194,6 @@ namespace fnviso::pathing
         int NearestTri(const Mesh& m, const float p[3], float& dist)
         {
             int best = -1;
-            dist = kSnapDist;
             for (unsigned t = 0; t < m.nTris; ++t)
             {
                 const Tri& tr = m.tris[t];
@@ -182,90 +212,183 @@ namespace fnviso::pathing
             return best;
         }
 
-        V3 Centroid(const Mesh& m, unsigned t)
-        {
-            const Tri& tr = m.tris[t];
-            const V3 &a = m.verts[tr.v[0]], &b = m.verts[tr.v[1]], &c = m.verts[tr.v[2]];
-            return { (a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3 };
-        }
+        // ---- The search graph: nodes are (mesh index, triangle), keyed (mi << 16) | tri.
+        // Meshes reached through cross-mesh edges are added on the fly.
+        using Key = std::uint32_t;
+        Key MakeKey(unsigned mi, unsigned t) { return (static_cast<Key>(mi) << 16) | t; }
+        unsigned KMesh(Key k) { return k >> 16; }
+        unsigned KTri(Key k) { return k & 0xFFFF; }
 
-        float Dist(const V3& a, const V3& b)
+        struct Graph
         {
-            const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-            return std::sqrt(dx * dx + dy * dy + dz * dz);
-        }
+            std::vector<Mesh> meshes;
+            int crossLinks = 0;   // cross-mesh edges followed (for the log)
 
-        bool Neighbour(const Mesh& m, unsigned t, int e, unsigned& n)
-        {
-            const Tri& tr = m.tris[t];
-            if (tr.flags & (1u << e))
-                return false;   // cross-mesh link (extra edge info), not followed in v1
-            const std::uint16_t l = tr.link[e];
-            if (l == kNoLink || l >= m.nTris)
-                return false;
-            n = l;
-            return true;
-        }
+            const Mesh& M(Key k) const { return meshes[KMesh(k)]; }
+            V3 C(Key k) const { return Centroid(M(k), KTri(k)); }
 
-        bool AStar(const Mesh& m, unsigned start, unsigned goal, const V3& goalPt, std::vector<unsigned>& corridor)
-        {
-            std::vector<float> g(m.nTris, 1e30f);
-            std::vector<int> parent(m.nTris, -1);
-            std::vector<V3> cent(m.nTris);
-            std::vector<bool> haveCent(m.nTris, false);
-            auto C = [&](unsigned t) -> const V3& {
-                if (!haveCent[t]) { cent[t] = Centroid(m, t); haveCent[t] = true; }
-                return cent[t];
-            };
-            using Item = std::pair<float, unsigned>;
-            std::priority_queue<Item, std::vector<Item>, std::greater<Item>> open;
-            g[start] = 0;
-            open.push({ Dist(C(start), goalPt), start });
-            int expanded = 0;
-            while (!open.empty())
+            int IndexOf(void* nm)
             {
-                const unsigned t = open.top().second;
-                open.pop();
-                if (t == goal)
-                    break;
-                if (++expanded > 40000)
+                for (size_t i = 0; i < meshes.size(); ++i)
+                    if (meshes[i].nm == nm)
+                        return static_cast<int>(i);
+                if (meshes.size() >= kMaxMeshes)
+                    return -1;
+                Mesh m;
+                if (!LoadMesh(nm, m))
+                    return -1;
+                meshes.push_back(m);
+                return static_cast<int>(meshes.size() - 1);
+            }
+
+            bool Cross(const Mesh& m, unsigned t, int e, Key& out)
+            {
+                const Tri& tr = m.tris[t];
+                const std::uint16_t xi = tr.link[e];
+                if (m.extra && xi < m.nExtra)
+                {
+                    int type = 0;
+                    if (Read(m.extra, xi * 12u, type) && type == 1)
+                        return false;
+                }
+                EdgeRef in{ m.nm, static_cast<std::uint16_t>(t), 0, e }, res{ nullptr, 0, 0, 0 };
+                using Fn = bool(__thiscall*)(void*, const EdgeRef*, EdgeRef*);
+                if (!reinterpret_cast<Fn>(kMatchNavMesh)(m.nm, &in, &res) || !res.mesh)
                     return false;
+                const int mi = IndexOf(res.mesh);
+                if (mi < 0 || res.tri >= meshes[mi].nTris)
+                    return false;
+                out = MakeKey(static_cast<unsigned>(mi), res.tri);
+                ++crossLinks;
+                return true;
+            }
+
+            // Neighbour across edge e (same mesh or, for a flagged edge, another mesh).
+            bool Neighbour(Key k, int e, Key& n)
+            {
+                const Mesh& m = M(k);
+                const unsigned t = KTri(k);
+                const Tri& tr = m.tris[t];
+                if (tr.flags & (1u << e))
+                    return Cross(m, t, e, n);
+                const std::uint16_t l = tr.link[e];
+                if (l == kNoLink || l >= m.nTris)
+                    return false;
+                n = MakeKey(KMesh(k), l);
+                return true;
+            }
+        };
+
+        bool InNode(const Graph& gr, Key k, float x, float y, float& z)
+        {
+            return InTri(gr.M(k), KTri(k), x, y, z);
+        }
+
+        // A* from start to the triangle containing goalPt (or, when goal is known, that
+        // node). If the goal triangle is never found, the nearest node reached within
+        // kSnapDist of the goal ends the path there.
+        struct NodeRec { float g; Key parent; bool closed; };
+        bool AStar(Graph& gr, Key start, Key goal, bool goalKnown, V3& goalPt, std::vector<Key>& corridor)
+        {
+            std::unordered_map<Key, NodeRec> rec;
+            using Item = std::pair<float, Key>;
+            std::priority_queue<Item, std::vector<Item>, std::greater<Item>> open;
+            rec[start] = { 0.0f, start, false };
+            open.push({ Dist(gr.C(start), goalPt), start });
+            int expanded = 0;
+            Key found = start, nearest = start;
+            bool reached = goalKnown ? start == goal : false;
+            float nearestD = 1e30f;
+            if (!goalKnown)
+            {
+                float z;
+                if (InNode(gr, start, goalPt.x, goalPt.y, z) && std::fabs(z - goalPt.z) < kZTolerance)
+                    reached = true;
+            }
+            while (!open.empty() && !reached)
+            {
+                const Key k = open.top().second;
+                open.pop();
+                float gk;
+                {
+                    NodeRec& r = rec[k];   // no reference kept: inserts below may rehash
+                    if (r.closed)
+                        continue;
+                    r.closed = true;
+                    gk = r.g;
+                }
+                const V3 ck = gr.C(k);
+                const float dGoal = std::sqrt((ck.x - goalPt.x) * (ck.x - goalPt.x) + (ck.y - goalPt.y) * (ck.y - goalPt.y));
+                if (dGoal < nearestD && std::fabs(ck.z - goalPt.z) < kZTolerance)
+                {
+                    nearestD = dGoal;
+                    nearest = k;
+                }
+                if (goalKnown ? k == goal : false)
+                {
+                    found = k;
+                    reached = true;
+                    break;
+                }
+                if (!goalKnown)
+                {
+                    float z;
+                    if (InNode(gr, k, goalPt.x, goalPt.y, z) && std::fabs(z - goalPt.z) < kZTolerance)
+                    {
+                        found = k;
+                        reached = true;
+                        break;
+                    }
+                }
+                if (++expanded > kMaxExpanded)
+                    break;
                 for (int e = 0; e < 3; ++e)
                 {
-                    unsigned n;
-                    if (!Neighbour(m, t, e, n))
+                    Key n;
+                    if (!gr.Neighbour(k, e, n))
                         continue;
-                    const float ng = g[t] + Dist(C(t), C(n));
-                    if (ng < g[n])
+                    const float ng = gk + Dist(ck, gr.C(n));
+                    auto it = rec.find(n);
+                    if (it == rec.end() || (!it->second.closed && ng < it->second.g))
                     {
-                        g[n] = ng;
-                        parent[n] = static_cast<int>(t);
-                        open.push({ ng + Dist(C(n), goalPt), n });
+                        rec[n] = { ng, k, false };
+                        open.push({ ng + Dist(gr.C(n), goalPt), n });
                     }
                 }
             }
-            if (parent[goal] < 0 && goal != start)
-                return false;
+            if (reached && goalKnown)
+                found = goal;
+            if (!reached)
+            {
+                if (nearestD > kSnapDist)
+                    return false;
+                found = nearest;          // goal off the reachable mesh: stop at the closest point
+                goalPt = gr.C(nearest);
+            }
             corridor.clear();
-            for (int t = static_cast<int>(goal); t >= 0; t = (static_cast<unsigned>(t) == start) ? -1 : parent[t])
-                corridor.push_back(static_cast<unsigned>(t));
+            for (Key k = found;; k = rec[k].parent)
+            {
+                corridor.push_back(k);
+                if (k == start || corridor.size() > 100000)
+                    break;
+            }
             std::reverse(corridor.begin(), corridor.end());
-            return true;
+            return corridor.front() == start;
         }
 
         // Shared edge of a and b as (left, right) seen walking from a into b.
-        bool Portal(const Mesh& m, unsigned a, unsigned b, V3& left, V3& right)
+        bool Portal(Graph& gr, Key a, Key b, V3& left, V3& right)
         {
-            const Tri& ta = m.tris[a];
+            const Mesh& m = gr.M(a);
+            const Tri& ta = m.tris[KTri(a)];
             for (int e = 0; e < 3; ++e)
             {
-                unsigned n;
-                if (!Neighbour(m, a, e, n) || n != b)
+                Key n;
+                if (!gr.Neighbour(a, e, n) || n != b)
                     continue;
                 const V3& p = m.verts[ta.v[e]];
                 const V3& q = m.verts[ta.v[(e + 1) % 3]];
-                const V3 ca = Centroid(m, a);
-                // Left of the travel direction has positive cross (x right, y forward).
+                const V3 ca = Centroid(m, KTri(a));
                 if (Cross2(p.x - ca.x, p.y - ca.y, q.x - ca.x, q.y - ca.y) > 0)
                     left = q, right = p;
                 else
@@ -276,7 +399,7 @@ namespace fnviso::pathing
         }
 
         // True if every sample along a->b lies on one of the corridor's triangles.
-        bool SegmentInCorridor(const Mesh& m, const std::vector<unsigned>& corridor, const V3& a, const V3& b)
+        bool SegmentInCorridor(const Graph& gr, const std::vector<Key>& corridor, const V3& a, const V3& b)
         {
             const float len = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
             const int steps = (std::max)(1, static_cast<int>(len / 16.0f));
@@ -286,12 +409,11 @@ namespace fnviso::pathing
                 const float f = static_cast<float>(k) / steps;
                 const float x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
                 bool inside = false;
-                // Samples move forward along the corridor: start looking near the last hit.
                 for (size_t n = 0; n < corridor.size() && !inside; ++n)
                 {
                     const size_t c = (hint + n) % corridor.size();
                     float z;
-                    if (InTri(m, corridor[c], x, y, z))
+                    if (InNode(gr, corridor[c], x, y, z))
                     {
                         inside = true;
                         hint = c;
@@ -305,14 +427,14 @@ namespace fnviso::pathing
 
         // Corridor -> waypoints: portal midpoints, then drop every point the walk can
         // skip in a straight line without leaving the corridor (greedy string pull).
-        void Smooth(const Mesh& m, const std::vector<unsigned>& corridor, const std::vector<V3>& pts, std::vector<Point>& out)
+        void Smooth(const Graph& gr, const std::vector<Key>& corridor, const std::vector<V3>& pts, std::vector<Point>& out)
         {
             size_t anchor = 0;
             while (anchor + 1 < pts.size())
             {
                 size_t next = anchor + 1;
                 for (size_t j = pts.size() - 1; j > anchor + 1; --j)
-                    if (SegmentInCorridor(m, corridor, pts[anchor], pts[j]))
+                    if (SegmentInCorridor(gr, corridor, pts[anchor], pts[j]))
                     {
                         next = j;
                         break;
@@ -326,27 +448,46 @@ namespace fnviso::pathing
     namespace
     {
         // SEH wrappers: no objects with destructors may live in a function using __try.
-        // snapped: bit 0 = start snapped, bit 1 = goal snapped (goal moves to that centroid).
-        bool SafeFindTris(const Mesh& m, const float* start, float* goal, int& s, int& g, int& snapped, bool snapStart)
+        // Start: the triangle under the player on any loaded mesh, else the nearest one.
+        // Goal: the same on the player's cell's meshes; -1 = search for it while expanding.
+        bool SafeFindEnds(const Graph& gr, const float* start, const float* goal, Key& s, Key& g, bool& goalKnown,
+                          bool& startSnapped)
         {
             __try
             {
-                float d;
-                snapped = 0;
-                s = FindTri(m, start);
-                if (s < 0 && snapStart && (s = NearestTri(m, start, d)) >= 0)
-                    snapped |= 1;
-                if (s < 0)
+                int si = -1, smi = -1;
+                for (size_t i = 0; i < gr.meshes.size() && si < 0; ++i)
+                    if ((si = FindTri(gr.meshes[i], start)) >= 0)
+                        smi = static_cast<int>(i);
+                startSnapped = false;
+                if (si < 0)
                 {
-                    g = -1;
-                    return true;   // not this mesh: the start decides which mesh we path on
+                    float best = kSnapDist;
+                    for (size_t i = 0; i < gr.meshes.size(); ++i)
+                    {
+                        float d = best;
+                        const int t = NearestTri(gr.meshes[i], start, d);
+                        if (t >= 0 && d < best)
+                        {
+                            best = d;
+                            si = t;
+                            smi = static_cast<int>(i);
+                        }
+                    }
+                    startSnapped = si >= 0;
                 }
-                g = FindTri(m, goal);
-                if (g < 0 && (g = NearestTri(m, goal, d)) >= 0)
+                if (si < 0)
+                    return false;
+                s = MakeKey(static_cast<unsigned>(smi), static_cast<unsigned>(si));
+                goalKnown = false;
+                for (size_t i = 0; i < gr.meshes.size() && !goalKnown; ++i)
                 {
-                    snapped |= 2;
-                    const V3 c = Centroid(m, static_cast<unsigned>(g));
-                    goal[0] = c.x; goal[1] = c.y; goal[2] = c.z;
+                    const int t = FindTri(gr.meshes[i], goal);
+                    if (t >= 0)
+                    {
+                        g = MakeKey(static_cast<unsigned>(i), static_cast<unsigned>(t));
+                        goalKnown = true;
+                    }
                 }
                 return true;
             }
@@ -355,28 +496,28 @@ namespace fnviso::pathing
                 return false;
             }
         }
-        int SafeAStar(const Mesh& m, unsigned s, unsigned g, const V3& goalPt, std::vector<unsigned>& corridor)
+        int SafeAStar(Graph& gr, Key s, Key g, bool goalKnown, V3& goalPt, std::vector<Key>& corridor)
         {
             __try
             {
-                return AStar(m, s, g, goalPt, corridor) ? 1 : 0;
+                return AStar(gr, s, g, goalKnown, goalPt, corridor) ? 1 : 0;
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
             {
                 return -1;
             }
         }
-        bool SafeBuild(const Mesh& m, const std::vector<unsigned>& corridor, std::vector<V3>& pts, std::vector<Point>& out)
+        bool SafeBuild(Graph& gr, const std::vector<Key>& corridor, std::vector<V3>& pts, std::vector<Point>& out)
         {
             __try
             {
                 for (size_t i = 0; i + 1 < corridor.size(); ++i)
                 {
                     V3 l, r;
-                    if (Portal(m, corridor[i], corridor[i + 1], l, r))
+                    if (Portal(gr, corridor[i], corridor[i + 1], l, r))
                         pts.insert(pts.end() - 1, V3{ (l.x + r.x) / 2, (l.y + r.y) / 2, (l.z + r.z) / 2 });
                 }
-                Smooth(m, corridor, pts, out);
+                Smooth(gr, corridor, pts, out);
                 return true;
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
@@ -393,57 +534,51 @@ namespace fnviso::pathing
         if (!player || !player->parentCell)
             return false;
         const DWORD t0 = GetTickCount();
-        std::vector<Mesh> meshes;
-        if (!LoadMeshes(player->parentCell, meshes))
+        Graph gr;
+        if (!LoadMeshes(player->parentCell, gr.meshes))
         {
             _MESSAGE("Path: no navmesh in the player's cell");
             return false;
         }
+        const unsigned cellMeshes = static_cast<unsigned>(gr.meshes.size());
         const float start[3] = { player->posX, player->posY, player->posZ };
-        // Pass 0: only a mesh the player stands on; pass 1: allow snapping the start.
-        for (size_t it = 0; it < meshes.size() * 2; ++it)
+        Key s = 0, g = 0;
+        bool goalKnown = false, startSnapped = false;
+        if (!SafeFindEnds(gr, start, goal, s, g, goalKnown, startSnapped))
         {
-            const size_t mi = it % meshes.size();
-            const bool snapStart = it >= meshes.size();
-            const Mesh& m = meshes[mi];
-            int s = -1, g = -1, snapped = 0;
-            float goalOnMesh[3] = { goal[0], goal[1], goal[2] };
-            if (!SafeFindTris(m, start, goalOnMesh, s, g, snapped, snapStart))
-            {
-                _MESSAGE("Path: fault reading navmesh %u", static_cast<unsigned>(mi));
-                continue;
-            }
-            if (s < 0 || g < 0)
-            {
-                _MESSAGE("Path: mesh %u (%u tris): start tri %d, goal tri %d", static_cast<unsigned>(mi), m.nTris, s, g);
-                continue;
-            }
-            if (snapped)
-                _MESSAGE("Path: snapped %s%s to the navmesh", snapped & 1 ? "start " : "", snapped & 2 ? "goal" : "");
-            std::vector<unsigned> corridor;
-            const V3 goalPt = { goalOnMesh[0], goalOnMesh[1], goalOnMesh[2] };
-            const int found = SafeAStar(m, static_cast<unsigned>(s), static_cast<unsigned>(g), goalPt, corridor);
-            if (found != 1)
-            {
-                _MESSAGE("Path: no route on navmesh %u (%u tris) from tri %d to %d", static_cast<unsigned>(mi),
-                         m.nTris, s, g);
-                return false;
-            }
-            std::vector<V3> pts;
-            pts.push_back({ start[0], start[1], start[2] });
-            pts.push_back(goalPt);
-            if (!SafeBuild(m, corridor, pts, out))
-            {
-                out.clear();
-                _MESSAGE("Path: fault building waypoints");
-                return false;
-            }
-            _MESSAGE("Path: %u triangles, %u waypoints, %lu ms (mesh %u of %u, %u tris)",
-                     static_cast<unsigned>(corridor.size()), static_cast<unsigned>(out.size()),
-                     GetTickCount() - t0, static_cast<unsigned>(mi), static_cast<unsigned>(meshes.size()), m.nTris);
-            return true;
+            _MESSAGE("Path: player is not on this cell's navmesh (%u meshes)", cellMeshes);
+            return false;
         }
-        _MESSAGE("Path: start or goal not on this cell's navmesh (%u meshes)", static_cast<unsigned>(meshes.size()));
-        return false;
+        V3 goalPt = { goal[0], goal[1], goal[2] };
+        std::vector<Key> corridor;
+        const int found = SafeAStar(gr, s, g, goalKnown, goalPt, corridor);
+        if (found != 1)
+        {
+            _MESSAGE("Path: no route (%s, %u meshes searched, %d cross-mesh links)%s",
+                     goalKnown ? "goal on this cell's navmesh" : "goal off this cell's navmesh",
+                     static_cast<unsigned>(gr.meshes.size()), gr.crossLinks, found < 0 ? " - FAULT" : "");
+            return false;
+        }
+        std::vector<V3> pts;
+        pts.push_back({ start[0], start[1], start[2] });
+        pts.push_back(goalPt);
+        if (!SafeBuild(gr, corridor, pts, out))
+        {
+            out.clear();
+            _MESSAGE("Path: fault building waypoints");
+            return false;
+        }
+        unsigned meshesOnPath = 0, prev = 0xFFFFFFFF;
+        for (Key k : corridor)
+            if (KMesh(k) != prev)
+            {
+                ++meshesOnPath;
+                prev = KMesh(k);
+            }
+        _MESSAGE("Path: %u triangles, %u waypoints, %lu ms (%u mesh segments, %u meshes loaded, %u in cell, %d cross links%s%s)",
+                 static_cast<unsigned>(corridor.size()), static_cast<unsigned>(out.size()), GetTickCount() - t0,
+                 meshesOnPath, static_cast<unsigned>(gr.meshes.size()), cellMeshes, gr.crossLinks,
+                 startSnapped ? ", start snapped" : "", goalKnown ? "" : ", goal found by search");
+        return true;
     }
 }

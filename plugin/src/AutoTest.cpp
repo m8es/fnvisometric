@@ -176,6 +176,28 @@ namespace fnviso::autotest
         void CombatEndTurn() { turns::EndPlayerTurn(); turns::LogState("after end turn"); }
         // Pathing test indoors: walk to a spot 600 units away diagonally; the log shows
         // whether the navmesh route was found and each waypoint reached.
+        // Cross-cell path: a point past the next exterior cell edge (cells are 4096 units).
+        void PathCrossCell()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p)
+                return;
+            const float cellX = std::floor(p->posX / 4096.0f);
+            const float edge = (cellX + 1.0f) * 4096.0f;
+            const float goal[3] = { edge + 500.0f, p->posY, p->posZ };
+            _MESSAGE("AutoTest:   cross-cell walk from (%.0f, %.0f) to (%.0f, %.0f), cell edge at x=%.0f", p->posX,
+                     p->posY, goal[0], goal[1], edge);
+            move::Start(goal);
+        }
+        void PathBack()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p)
+                return;
+            const float goal[3] = { p->posX - 1200.0f, p->posY - 600.0f, p->posZ };
+            _MESSAGE("AutoTest:   walk back to (%.0f, %.0f)", goal[0], goal[1]);
+            move::Start(goal);
+        }
         void PathInterior()
         {
             PlayerCharacter* p = *g_thePlayer;
@@ -319,6 +341,11 @@ namespace fnviso::autotest
             { "05f3_mid_walk",     ClickAndLog, 900 },
             { "05f4_far_arrived",  LogMove, 4000 },
             { "05g_arrived",       LogMove },
+            { "05h_cross_cell",    PathCrossCell, 1500 },
+            { "05h2_cross_mid",    LogMove, 6000 },
+            { "05h3_cross_end",    LogMove, 6000 },
+            { "05h4_back",         PathBack, 6000 },
+            { "05h5_back_end",     LogMove, 1000 },
             { "08a_arm_pistol",    ArmPistol, 1500 },
             { "08_spawn_hostile",  SpawnHostile, 4000 },
             { "08b_combat",        CombatLog, 3000 },
