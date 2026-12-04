@@ -66,7 +66,7 @@ windowed.
 | M2 | Turn-based prototype (go or no-go gate) | GO (0.7.5): per-actor freeze, turn order by Sequence, moving costs AP |
 | M3 | Full turn-based combat | Done (0.11.6): click-to-attack (melee and ranged), VATS AP costs, Fallout-style hit roll for ranged and melee (a lost melee roll swings at nothing), hover odds, AP-driven NPC turns, HUD AP meter, turn-order panel, weapon stays drawn between turns. Navmesh pathfinding across navmesh pieces and exterior cell borders |
 | M4 | Talking-head dialogue | Done (0.10.13): conversations hand the camera to the game's lip-synced close-up, framed Fallout-style (black surround, amber border, name under the head, replies and topics below) |
-| M5 | FO1/FO2-style interface | Not started |
+| M5 | FO1/FO2-style interface | In progress (0.12.8): bottom bar with combat message log, HP, AP pips, weapon and attack cost, PIP-BOY / END TURN / WAIT buttons; replaces the vanilla HP/AP gauges in the iso view |
 | M6 | Beta | Not started |
 
 ## Opcode range

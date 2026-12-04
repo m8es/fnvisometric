@@ -17,6 +17,7 @@
 #include "Freeze.h"
 #include "Attack.h"
 #include "TalkingHead.h"
+#include "BottomBar.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -66,7 +67,12 @@ namespace
                 fnviso::turns::Update();
             }
             if (fnviso::camera::IsActive())
+            {
                 fnviso::talkinghead::Update();
+                fnviso::bar::Update();
+            }
+            else
+                fnviso::bar::Hide();
             fnviso::autotest::OnMainLoop();
             break;
         default:

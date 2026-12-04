@@ -11,6 +11,7 @@
 #include "nvse/GameForms.h"
 
 #include "AutoTest.h"
+#include "BottomBar.h"
 #include "Cursor.h"
 #include "Detour.h"
 #include "Move.h"
@@ -60,6 +61,7 @@ namespace fnviso::attack
         DWORD g_drawnAt = 0;
         int g_retries = 0;
         bool g_drawKeyDown = false;
+        float g_targetHpBefore = 0.0f;
         DWORD g_startTick = 0;
 
         PlayerCharacter* Player() { return *g_thePlayer; }
@@ -318,6 +320,7 @@ namespace fnviso::attack
         g_retries = 0;
         g_meleeWhiffs = 0;
         g_startTick = GetTickCount();
+        g_targetHpBefore = target->avOwner.Fn_03(16);
         // Fallout-style to-hit roll for ranged attacks; a miss steers the shot
         // just wide of the target (enough to clear a man-sized body at range).
         g_lastChance = g_forceChance >= 0 ? g_forceChance : HitChance(player, target);
@@ -463,6 +466,19 @@ namespace fnviso::attack
             {
                 _MESSAGE("Attack: done (%s, %d shots aimed, %lu ms)", g_sawAttack ? "attack seen" : "no attack anim",
                          g_aimedShots, now - g_startTick);
+                if (g_sawAttack)
+                {
+                    const char* name = GetFullName(g_target->baseForm);
+                    if (!name || !*name)
+                        name = "the target";
+                    const float dmg = g_targetHpBefore - g_target->avOwner.Fn_03(16);
+                    if (dmg >= 0.5f)
+                        bar::Log("You hit %s: -%.0f HP", name, dmg);
+                    else if (!g_willHit)
+                        bar::Log("You missed %s (%d%%).", name, g_lastChance);
+                    else
+                        bar::Log("You hit %s: no damage", name);
+                }
                 Finish();
                 break;
             }
