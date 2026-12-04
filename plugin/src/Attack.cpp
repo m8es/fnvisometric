@@ -36,6 +36,7 @@ namespace fnviso::attack
         constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
+        constexpr DWORD kRangedHoldMaxMs = 900;     // longest trigger hold waiting for a shot
         constexpr DWORD kSwingTimeoutMs = 3000;
         constexpr DWORD kRetryAfterMs = 350;        // a swing shows up within a frame or two when the press lands
         constexpr int kMaxRetries = 2;              // the first press of a turn is often dropped (cause unknown)
@@ -379,7 +380,11 @@ namespace fnviso::attack
         case Phase::Press:
             if (IsAttacking(player))
                 g_sawAttack = true;
-            if (inPhase >= kPressMs)
+            // Ranged: keep the trigger held until the shot starts (the first press of a
+            // turn was being spent raising a lowered gun), released at once after that so
+            // automatics fire one burst. Melee: a short tap (a long hold is a power attack).
+            if (IsMelee(player->GetEquippedWeapon()) ? inPhase >= kPressMs
+                                                      : (g_sawAttack && inPhase >= 60) || inPhase >= kRangedHoldMaxMs)
             {
                 PressAttack(false);
                 SetPhase(Phase::Swing);
