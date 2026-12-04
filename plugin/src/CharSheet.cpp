@@ -30,12 +30,12 @@ namespace fnviso::charsheet
         const char* const kPath = "Data\\Menus\\FNVIsometric\\char_sheet.xml";
 
         // Mirrors tools/gen_char_sheet.py.
-        constexpr float kSpL = 70, kSpT = 150, kSpRow = 50, kSpW = 410;
-        constexpr float kSpMinusX = 395, kSpPlusX = 437, kBtnW = 38, kBtnH = 34;
-        constexpr float kSkL = 880, kSkT = 150, kSkRow = 34, kSkW = 350;
+        constexpr float kSpL = 70, kSpT = 150, kSpRow = 50, kSpW = 450;
+        constexpr float kSpMinusX = 432, kSpPlusX = 474, kBtnW = 38, kBtnH = 34;
+        constexpr float kSkL = 900, kSkT = 150, kSkRow = 34, kSkW = 350;
         constexpr float kTrL = 70, kTrT = 640, kTrRow = 30, kTrColW = 360;
         constexpr int kTrRows = 8;
-        constexpr float kResetX = 880, kDoneX = 1070, kBtnY = 902, kBigW = 160, kBigH = 40;
+        constexpr float kResetX = 900, kDoneX = 1090, kBtnY = 902, kBigW = 160, kBigH = 40;
         constexpr int kSpecial = 7, kSkills = 13, kTraits = 16, kDerived = 9;
         constexpr int kPointsTotal = 40, kTagsNeeded = 3, kTraitsMax = 2;
         constexpr int kMenuLoveTester = 1074, kMenuTagSkills = 1048, kMenuTraitSelect = 1076;
@@ -106,7 +106,7 @@ namespace fnviso::charsheet
         bool g_failed = false;
         Tile *g_name = nullptr, *g_points = nullptr, *g_tags = nullptr, *g_descHead = nullptr, *g_desc = nullptr, *g_hint = nullptr;
         Tile *g_spHi[kSpecial] = {}, *g_spName[kSpecial] = {}, *g_spVal[kSpecial] = {}, *g_spWord[kSpecial] = {};
-        Tile *g_spMinusBg[kSpecial] = {}, *g_spPlusBg[kSpecial] = {};
+        Tile *g_spMinusBg[kSpecial] = {}, *g_spPlusBg[kSpecial] = {}, *g_spMinus[kSpecial] = {}, *g_spPlus[kSpecial] = {};
         Tile *g_dsName[kDerived] = {}, *g_dsVal[kDerived] = {};
         Tile *g_skHi[kSkills] = {}, *g_skTag[kSkills] = {}, *g_skName[kSkills] = {}, *g_skVal[kSkills] = {};
         Tile *g_trHi[kTraits] = {}, *g_trBox[kTraits] = {}, *g_trBoxO[kTraits] = {}, *g_trName[kTraits] = {};
@@ -204,6 +204,8 @@ namespace fnviso::charsheet
                 g_spWord[i] = Child("FNVIsoSheetSpWord%d", i);
                 g_spMinusBg[i] = Child("FNVIsoSheetSpMinusBg%d", i);
                 g_spPlusBg[i] = Child("FNVIsoSheetSpPlusBg%d", i);
+                g_spMinus[i] = Child("FNVIsoSheetSpMinus%d", i);
+                g_spPlus[i] = Child("FNVIsoSheetSpPlus%d", i);
             }
             for (int i = 0; i < kDerived; ++i)
             {
@@ -289,8 +291,13 @@ namespace fnviso::charsheet
                 std::snprintf(buf, sizeof(buf), "%02d", g_sp[i]);
                 Text(g_spVal[i], buf);
                 Text(g_spWord[i], kWords[g_sp[i]]);
-                SetF(g_spMinusBg[i], Tile::kTileValue_alpha, g_sp[i] > 1 ? 70.0f : 15.0f);
-                SetF(g_spPlusBg[i], Tile::kTileValue_alpha, (g_sp[i] < 10 && PointsLeft() > 0) ? 70.0f : 15.0f);
+                // The panel tint is the HUD colour, the glyphs too: keep the button faint and dim
+                // the glyph when the button can't be used.
+                const bool canMinus = g_sp[i] > 1, canPlus = g_sp[i] < 10 && PointsLeft() > 0;
+                SetF(g_spMinusBg[i], Tile::kTileValue_alpha, canMinus ? 30.0f : 10.0f);
+                SetF(g_spPlusBg[i], Tile::kTileValue_alpha, canPlus ? 30.0f : 10.0f);
+                SetF(g_spMinus[i], Tile::kTileValue_alpha, canMinus ? 255.0f : 70.0f);
+                SetF(g_spPlus[i], Tile::kTileValue_alpha, canPlus ? 255.0f : 70.0f);
             }
             std::snprintf(buf, sizeof(buf), "POINTS LEFT: %d", PointsLeft());
             Text(g_points, buf);

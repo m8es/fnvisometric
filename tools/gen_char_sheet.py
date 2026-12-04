@@ -6,13 +6,13 @@
 import sys
 
 # mirrored: layout
-SP_L, SP_T, SP_ROW, SP_W = 70, 150, 50, 410          # SPECIAL rows
-SP_MINUS_X, SP_PLUS_X, BTN_W, BTN_H = 395, 437, 38, 34
-SK_L, SK_T, SK_ROW, SK_W = 880, 150, 34, 350         # skills
+SP_L, SP_T, SP_ROW, SP_W = 70, 150, 50, 450          # SPECIAL rows
+SP_MINUS_X, SP_PLUS_X, BTN_W, BTN_H = 432, 474, 38, 34
+SK_L, SK_T, SK_ROW, SK_W = 900, 150, 34, 350         # skills
 TR_L, TR_T, TR_ROW, TR_COLW, TR_ROWS = 70, 640, 30, 360, 8   # traits, two columns
-DS_L, DS_T = 530, 150                                # derived stats
-DESC_L, DESC_T, DESC_W = 880, 712, 350               # description box
-RESET_X, DONE_X, BTN_Y, BIG_W, BIG_H = 880, 1070, 902, 160, 40
+DS_L, DS_T = 560, 150                                # derived stats
+DESC_L, DESC_T, DESC_W = 900, 712, 350               # description box
+RESET_X, DONE_X, BTN_Y, BIG_W, BIG_H = 900, 1090, 902, 160, 40
 SPECIAL = 7
 SKILLS = 13
 TRAITS = 16
@@ -60,7 +60,7 @@ for i in range(SPECIAL):
     image(f'FNVIsoSheetSpHi{i}', SP_L - 6, y - 4, SP_W + 12, SP_ROW - 6, 'solid', 0, 101)
     text(f'FNVIsoSheetSpName{i}', SP_L, y)
     text(f'FNVIsoSheetSpVal{i}', SP_L + 182, y)
-    text(f'FNVIsoSheetSpWord{i}', SP_L + 220, y, ' ', 1, 106, 105)
+    text(f'FNVIsoSheetSpWord{i}', SP_L + 220, y)
     image(f'FNVIsoSheetSpMinusBg{i}', SP_MINUS_X, y, BTN_W, BTN_H, 'solid', 40, 102)
     text(f'FNVIsoSheetSpMinus{i}', SP_MINUS_X + BTN_W // 2, y + 2, '-', 1, 106, 0, 2)
     image(f'FNVIsoSheetSpPlusBg{i}', SP_PLUS_X, y, BTN_W, BTN_H, 'solid', 40, 102)
