@@ -1043,6 +1043,7 @@ namespace fnviso::autotest
             { "12g_dynamite_throw", TutDynamiteThrow, 4000 },
             { "12h_dynamite_after", CombatLog, 1500 },
             { "12h2_dynamite_later", CombatLog, 3000 },
+            { "12h3a_dynamite_rearm", TutDynamiteArm, 2500 },   // the throw leaves the hand empty
             { "12h3_dynamite_again", TutDynamiteThrow, 4000 },   // second throw uses the learned speed
             { "12h4_dynamite_after", CombatLog, 4500 },
             { "12i_fight_spawn",   TutFightSpawn, 3000 },

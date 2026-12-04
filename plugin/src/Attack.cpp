@@ -378,7 +378,12 @@ namespace fnviso::attack
                             // A flat (or downhill) low solution skims the ground and stops short when it
                             // first touches: throw it up at least kMinLob and slow it to match, so it drops
                             // onto the point instead of bouncing along.
-                            if (disc >= 0.0f && x > 1.0f && theta < kMinLob)
+                            // Only for things thrown by hand: a launcher's fast shell slowed to a lob
+                            // just pops at the muzzle (seen with the 40640-speed grenade round).
+                            const auto* wf = static_cast<const TESObjectWEAP*>(weap);
+                            const bool thrown = wf && (wf->eWeaponType == TESObjectWEAP::kWeapType_OneHandGrenade ||
+                                                       wf->eWeaponType == TESObjectWEAP::kWeapType_OneHandThrown);
+                            if (thrown && disc >= 0.0f && x > 1.0f && theta < kMinLob)
                             {
                                 const float ct = std::cos(kMinLob), h = x * std::tan(kMinLob) - dz;
                                 if (h > 1.0f)
@@ -387,10 +392,13 @@ namespace fnviso::attack
                                     theta = kMinLob;
                                 }
                             }
-                            g_lobExpect = (lobSpeed > 0.0f ? lobSpeed : pf->speed) * std::cos(theta);
-                            g_lobScale = LearnedScale(pf);
+                            g_lobExpect = 0.0f;
                             if (lobSpeed > 0.0f)
+                            {
+                                g_lobExpect = lobSpeed * std::cos(theta);
+                                g_lobScale = LearnedScale(pf);
                                 lobSpeed /= g_lobScale;   // ask for more so what comes out is right
+                            }
                             xAngle = -theta + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
                             lobProj = const_cast<BGSProjectile*>(pf);
                             if (g_aimedShots == 0)
