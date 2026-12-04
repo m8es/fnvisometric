@@ -1325,6 +1325,7 @@ namespace fnviso::autotest
             }
             break;
         case Stage::Steps:
+        {
             const bool heads = !std::strcmp(GetConfig().autoTestSuite, "heads");
             const Step* steps = heads ? kHeadSteps : kSteps;
             const size_t stepCount = heads ? sizeof(kHeadSteps) / sizeof(kHeadSteps[0]) : sizeof(kSteps) / sizeof(kSteps[0]);
@@ -1354,6 +1355,7 @@ namespace fnviso::autotest
                 g_actionDone = false;
             }
             break;
+        }
         case Stage::Quit:
             if (Elapsed() > 1000)
             {
