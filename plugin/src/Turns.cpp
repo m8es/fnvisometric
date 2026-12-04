@@ -540,7 +540,7 @@ namespace fnviso::turns
                 g_turn = 0;
                 BuildOrder(player, foes);
                 _MESSAGE("Turns: combat starts with %u combatants", static_cast<unsigned>(g_order.size()));
-                bar::Log("Combat! %u combatants.", static_cast<unsigned>(g_order.size()) - 1);
+                bar::Log("Combat!");
                 StartTurn();
             }
             else if (g_inCombat)

@@ -89,19 +89,49 @@ namespace fnviso::bar
         // above the bar. Originals are restored when the bar hides. HUD space 1280x960.
         struct Override { const char* name; UInt32 id; float value; Tile* tile; float saved; bool active; };
         Override g_over[] = {
-            { "HitPoints",    Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
-            { "ActionPoints", Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
-            { "Info",         Tile::kTileValue_y,       700.0f, nullptr, 0, false },
-            { "EnemyHealth",  Tile::kTileValue_y,       752.0f, nullptr, 0, false },
-            { "Subtitles",    Tile::kTileValue_y,       580.0f, nullptr, 0, false },
+            { "HitPoints",    Tile::kTileValue_visible, 0.0f,    nullptr, 0, false },
+            // ActionPoints also holds the weapon condition (CND) meter, and the ammo
+            // counter sits next to it: shift both right of the bar, hide only the AP parts.
+            { "ActionPoints", Tile::kTileValue_x,       994.0f,  nullptr, 0, false },
+            { "AmmoTypeLabel", Tile::kTileValue_x,      1144.0f, nullptr, 0, false },
+            { "Info",         Tile::kTileValue_y,       700.0f,  nullptr, 0, false },
+            { "EnemyHealth",  Tile::kTileValue_y,       752.0f,  nullptr, 0, false },
+            { "Subtitles",    Tile::kTileValue_y,       580.0f,  nullptr, 0, false },
         };
+        // Children of ActionPoints that make up the AP gauge (by name and y; names repeat).
+        struct ChildOverride { const char* name; float y; Tile* tile; float saved; bool active; };
+        ChildOverride g_apParts[] = {
+            { "right_bracket",      -1.0f, nullptr, 0, false },
+            { "meter",              41.0f, nullptr, 0, false },
+            { "justify_right_text",  8.0f, nullptr, 0, false },
+        };
+
+        void FindApParts(Tile* ap)
+        {
+            auto* node = *reinterpret_cast<Tile::ChildNode**>(reinterpret_cast<char*>(ap) + 0x04);
+            for (int n = 0; node && n < 40; node = node->next, ++n)
+            {
+                Tile* c = node->child;
+                if (!c || !c->name.m_data)
+                    continue;
+                Tile::Value* y = c->GetValue(Tile::kTileValue_y);
+                for (auto& part : g_apParts)
+                    if (!part.tile && !std::strcmp(c->name.m_data, part.name) &&
+                        (part.y < 0 || (y && y->num == part.y)))
+                        part.tile = c;
+            }
+        }
 
         void ApplyOverrides(Tile* hud)
         {
             for (auto& o : g_over)
             {
                 if (!o.tile)
+                {
                     o.tile = hud->GetChild(o.name);
+                    if (o.tile && !std::strcmp(o.name, "ActionPoints"))
+                        FindApParts(o.tile);
+                }
                 if (!o.tile)
                     continue;
                 Tile::Value* v = o.tile->GetValue(o.id);
@@ -115,6 +145,21 @@ namespace fnviso::bar
                 if (v->num != o.value)   // the game re-evaluates some of these: hold them every frame
                     SetF(o.tile, o.id, o.value);
             }
+            for (auto& part : g_apParts)
+            {
+                if (!part.tile)
+                    continue;
+                Tile::Value* v = part.tile->GetValue(Tile::kTileValue_visible);
+                if (!v)
+                    continue;
+                if (!part.active)
+                {
+                    part.saved = v->num;
+                    part.active = true;
+                }
+                if (v->num != 0.0f)
+                    SetF(part.tile, Tile::kTileValue_visible, 0.0f);
+            }
         }
 
         void RestoreOverrides()
@@ -125,6 +170,12 @@ namespace fnviso::bar
                     SetF(o.tile, o.id, o.saved);
                 o.active = false;
             }
+            for (auto& part : g_apParts)
+            {
+                if (part.tile && part.active)
+                    SetF(part.tile, Tile::kTileValue_visible, part.saved);
+                part.active = false;
+            }
         }
 
         void ForgetOverrides()
@@ -133,6 +184,11 @@ namespace fnviso::bar
             {
                 o.tile = nullptr;
                 o.active = false;
+            }
+            for (auto& part : g_apParts)
+            {
+                part.tile = nullptr;
+                part.active = false;
             }
         }
 
@@ -264,7 +320,10 @@ namespace fnviso::bar
         }
         if (camera::InDialogue())
         {
-            Hide();
+            // Bar off, but the vanilla gauges stay hidden (they would dim in behind the menu).
+            if (g_root && g_visible && HudTile() == g_hudSeen)
+                SetF(g_root, Tile::kTileValue_visible, 0.0f);
+            g_visible = false;
             return;
         }
         PlayerCharacter* p = *g_thePlayer;
@@ -285,10 +344,11 @@ namespace fnviso::bar
 
     void Hide()
     {
-        if (g_root && g_visible && HudTile() == g_hudSeen)
+        if (HudTile() == g_hudSeen && g_hudSeen)
         {
-            SetF(g_root, Tile::kTileValue_visible, 0.0f);
-            RestoreOverrides();
+            if (g_root && g_visible)
+                SetF(g_root, Tile::kTileValue_visible, 0.0f);
+            RestoreOverrides();   // no-op unless something is overridden
         }
         g_visible = false;
     }
