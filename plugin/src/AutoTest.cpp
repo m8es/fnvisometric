@@ -170,6 +170,12 @@ namespace fnviso::autotest
                 if (!r || r == p || r->typeID != 0x3B)
                     continue;
                 const float dx = r->posX - p->posX, dy = r->posY - p->posY, d = dx * dx + dy * dy;
+                // Trudy has real dialogue; generic patrons (Gambler) only bark a greeting.
+                if (!std::strcmp(GetFullName(r->baseForm), "Trudy"))
+                {
+                    best = r, bestD = d;
+                    break;
+                }
                 if (d < bestD)
                     best = r, bestD = d;
             }
@@ -185,7 +191,9 @@ namespace fnviso::autotest
         void CloseDialogue()
         {
             LogDialogue();
-            RunConsole("TapKey 15");
+            // Tab leaves a conversation; with none open it would open the Pip-Boy.
+            if (*reinterpret_cast<void* const*>(0x011D9510))
+                RunConsole("TapKey 15");
         }
         void CombatHover()
         {
