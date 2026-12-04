@@ -39,6 +39,7 @@ namespace fnviso
         c.minDistance         = rf("Camera", "fMinDistance", c.minDistance);
         c.maxDistance         = rf("Camera", "fMaxDistance", c.maxDistance);
         c.zoomStep            = rf("Camera", "fZoomStep", c.zoomStep);
+        c.wheelZoom           = ri("Camera", "bWheelZoom", c.wheelZoom) != 0;
         c.focusHeight         = rf("Camera", "fFocusHeight", c.focusHeight);
         c.rotateSpeed         = rf("Camera", "fRotateSpeed", c.rotateSpeed);
         c.hideCrosshair       = ri("Camera", "bHideCrosshair", c.hideCrosshair) != 0;
