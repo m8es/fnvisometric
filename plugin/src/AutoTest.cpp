@@ -23,6 +23,7 @@
 #include "Move.h"
 #include "Occlusion.h"
 #include "Turns.h"
+#include "TravelMap.h"
 #include "Picking.h"
 #include "Version.h"
 
@@ -327,6 +328,62 @@ namespace fnviso::autotest
         }
         void CutsOn() { occlusion::SetSuspended(false); }
 
+        // Travel map test. Vanilla fast travel autosaves (bSaveOnTravel); tests never save,
+        // so that setting is switched off in memory first (Setting at 0x011D8980: vtbl, value, name).
+        bool NoTravelSave()
+        {
+            auto* setting = reinterpret_cast<std::uint8_t*>(0x011D8980);
+            const char* name = *reinterpret_cast<const char* const*>(setting + 8);
+            if (!name || std::strncmp(name, "bSaveOnTravel", 13) != 0)
+            {
+                _MESSAGE("AutoTest:   bSaveOnTravel setting not where expected (\"%s\"), travel steps skipped",
+                         name ? name : "(null)");
+                return false;
+            }
+            setting[4] = 0;
+            _MESSAGE("AutoTest:   %s = 0 for this run", name);
+            return true;
+        }
+        bool g_travelOk = false;
+        int g_travelDest = -1;
+        void ClearFoes()
+        {
+            g_travelOk = NoTravelSave();
+            RunConsole("killall");
+        }
+        void MapOpen()
+        {
+            if (!g_travelOk)
+                return;
+            _MESSAGE("AutoTest:   travel map -> %s", travelmap::Open() ? "open" : "refused");
+        }
+        void MapHover()
+        {
+            g_travelDest = travelmap::IsOpen() ? travelmap::TestPickDestination() : -1;
+            float sx, sy;
+            if (travelmap::TestMarkerScreenPos(g_travelDest, sx, sy))
+            {
+                cursor::SetPos(sx, sy);
+                _MESSAGE("AutoTest:   hover \"%s\" at (%.3f, %.3f)", travelmap::TestMarkerName(g_travelDest), sx, sy);
+            }
+            else
+                _MESSAGE("AutoTest:   no travel destination on the map");
+        }
+        void MapClick()
+        {
+            if (g_travelDest >= 0)
+                cursor::Click();
+            _MESSAGE("AutoTest:   map walking: %s", travelmap::Walking() ? "yes" : "no");
+        }
+        void LogPlace()
+        {
+            LogMove();
+            PlayerCharacter* p = *g_thePlayer;
+            TESObjectCELL* c = p ? p->parentCell : nullptr;
+            _MESSAGE("AutoTest:   cell %08X (%s), map open %d", c ? c->refID : 0u,
+                     c && c->worldSpace ? "exterior" : "interior", travelmap::IsOpen() ? 1 : 0);
+        }
+
         // Pick at a grid of screen points and log what the game's activation caster finds.
         void PickGrid()
         {
@@ -399,6 +456,12 @@ namespace fnviso::autotest
             { "08n_after_miss",    CombatLog, 1500 },
             { "08o_melee_hit",     MeleeNormal, 5000 },
             { "08p_after_hit",     CombatLog, 1500 },
+            { "09a_clear_foes",    ClearFoes, 4000 },
+            { "09b_map_open",      MapOpen, 1500 },
+            { "09c_map_hover",     MapHover, 800 },
+            { "09d_map_walk",      MapClick, 1200 },
+            { "09e_travelled",     LogPlace, 15000 },
+            { "09f_travelled2",    LogPlace, 3000 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },

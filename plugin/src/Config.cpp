@@ -48,6 +48,8 @@ namespace fnviso
         c.pathfinding         = ri("Camera", "bPathfinding", c.pathfinding) != 0;
         c.talkingHeadFrame    = ri("Dialogue", "bTalkingHeadFrame", c.talkingHeadFrame) != 0;
         c.bottomBar           = ri("Interface", "bBottomBar", c.bottomBar) != 0;
+        c.travelMap           = ri("Interface", "bTravelMap", c.travelMap) != 0;
+        c.keyTravelMap        = ri("Keys", "iTravelMap", c.keyTravelMap);
         c.cutRoofs            = ri("View", "bCutRoofs", c.cutRoofs) != 0;
         c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
         c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);

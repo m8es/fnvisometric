@@ -26,7 +26,9 @@ namespace fnviso
         bool  pathfinding         = true;
         bool  talkingHeadFrame    = true;   // frame the dialogue close-up Fallout-style
         bool  bottomBar           = true;
-        bool  wheelZoom           = true;   // mouse wheel zooms the iso camera   // Fallout-style bottom bar (message log, HP, AP, weapon)
+        bool  wheelZoom           = true;   // mouse wheel zooms the iso camera
+        bool  travelMap           = true;   // Fallout-style overworld travel map
+        int   keyTravelMap        = 0x4D;   // M
         float npcTurnSeconds      = 12.0f;  // safety cap on an NPC turn (normally ends on AP)
         int   keyEndTurn          = 0x20;   // Space
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen

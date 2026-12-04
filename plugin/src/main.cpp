@@ -19,6 +19,7 @@
 #include "TalkingHead.h"
 #include "BottomBar.h"
 #include "AimedShot.h"
+#include "TravelMap.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -71,11 +72,13 @@ namespace
             {
                 fnviso::talkinghead::Update();
                 fnviso::bar::Update();
+                fnviso::travelmap::Update();
                 fnviso::aimed::Update();
             }
             else
             {
                 fnviso::bar::Hide();
+                fnviso::travelmap::Release();
                 fnviso::aimed::Release();
             }
             fnviso::autotest::OnMainLoop();

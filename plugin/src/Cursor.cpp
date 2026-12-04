@@ -1,6 +1,7 @@
 #include "Cursor.h"
 #include "BottomBar.h"
 #include "AimedShot.h"
+#include "TravelMap.h"
 
 #include <Windows.h>
 #include <cstdint>
@@ -144,7 +145,7 @@ namespace fnviso::cursor
     {
         {
             float sx, sy;
-            if (GetPos(sx, sy) && (aimed::OnClick(sx, sy) || bar::OnClick(sx, sy)))
+            if (GetPos(sx, sy) && (travelmap::OnClick(sx, sy) || aimed::OnClick(sx, sy) || bar::OnClick(sx, sy)))
                 return;
         }
         TESObjectREFR* target = g_hovered;
