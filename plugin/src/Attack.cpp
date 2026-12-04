@@ -367,6 +367,10 @@ namespace fnviso::attack
                     const float len = std::sqrt(dx * dx + dy * dy + dz * dz);
                     if (len > 1.0f)
                     {
+                        // A rolled hit goes straight at the body: the game's own spread (0.5 degrees and
+                        // up) made rolled hits slip past small creatures; the Fallout roll already decided.
+                        if (g_willHit && !g_free)
+                            spreadHeading = spreadLooking = 0.0f;
                         zAngle = std::atan2(dx, dy) + spreadHeading + (g_willHit ? 0.0f : g_missYaw);
                         xAngle = -std::asin(dz / len) + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
                         // Arcing projectiles (thrown dynamite and grenades, launchers): lob them so

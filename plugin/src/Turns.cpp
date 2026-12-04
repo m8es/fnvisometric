@@ -331,7 +331,12 @@ namespace fnviso::turns
                 Actor* t = CombatTarget(a);
                 if (!t)
                     continue;
-                if (t == reinterpret_cast<Actor*>(player))
+                // Fighting the player, or (once a fight is on) fighting anyone in it: geckos busy
+                // with the settlers on the player's side keep the fight going (the 0.17.15 run ended
+                // combat with three geckos alive because none was targeting the player that moment).
+                if (t == reinterpret_cast<Actor*>(player) ||
+                    (g_inCombat && !IsDead(t) && std::any_of(g_order.begin(), g_order.end(),
+                                                              [t](const Combatant& c) { return c.actor == t; })))
                     ++hostileToPlayer;
                 out.push_back(a);
             }
@@ -590,6 +595,16 @@ namespace fnviso::turns
                     const UInt8 d = player->gameDifficulty;
                     _MESSAGE("Turns: combat starts with %u combatants (difficulty %s%s)", static_cast<unsigned>(g_order.size()),
                              d < 5 ? kDiff[d] : "?", player->isHardcore ? ", Hardcore" : "");
+                    // Balance data: each combatant's base, level, health, AP and (creatures) bite damage.
+                    for (auto& c : g_order)
+                    {
+                        TESForm* base = reinterpret_cast<TESObjectREFR*>(c.actor)->baseForm;
+                        const bool creature = base && base->typeID == kFormType_TESCreature;
+                        _MESSAGE("Turns:   %08X base %08X %s hp %.0f AP %.0f%s%u", c.refID, base ? base->refID : 0u,
+                                 Name(c.actor), AV(c.actor, kAV_Health), AV(c.actor, kAV_ActionPoints),
+                                 creature ? " bite damage " : "",
+                                 creature ? static_cast<unsigned>(static_cast<TESCreature*>(base)->attackDmg.damage) : 0u);
+                    }
                 }
                 bar::Log("Combat!");
                 StartTurn();
