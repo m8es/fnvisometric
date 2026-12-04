@@ -29,6 +29,10 @@ namespace fnviso::addr
     constexpr std::uintptr_t MobileObject_SetHeading           = 0x00931B60;
 
     // --- Picking / mouse (M1) ---------------------------------------------
+    // ViewCaster::FindActivateREFR(const NiPoint3* origin, const NiPoint3* dir, float dist,
+    //                              float* outDist, bool* outFuzzy). The game's activation caster.
+    // src/havok/unplaced/viewcaster_o2_variant_od_oy_noo2_variant.cpp
+    constexpr std::uintptr_t ViewCaster_FindActivateREFR       = 0x00631D60;
     // NiPick::PickObjects. src/gamebryo2.2/corelibs/nicollision/nipick.cpp
     constexpr std::uintptr_t NiPick_PickObjects                = 0x00E98E20;
 

@@ -46,6 +46,9 @@ namespace fnviso::camera
         float  g_distance = 1600.0f;
         DWORD  g_lastTick = 0;
         bool   g_keyDown[256] = {};
+        // Last rig transform, for screen rays.
+        bool   g_rigValid = false;
+        Vec3   g_rigPos{}, g_rigDir{}, g_rigRight{}, g_rigUp{};
 
         bool GameHasFocus()
         {
@@ -149,6 +152,9 @@ namespace fnviso::camera
 
             NiUpdateDataStub data{};
             reinterpret_cast<NiUpdateFn>(addr::NiAVObject_Update)(root, data);
+
+            g_rigPos = pos; g_rigDir = dir; g_rigRight = right; g_rigUp = up;
+            g_rigValid = true;
         }
 
         // HUDMainMenu keeps its tiles in an array at +0x28; slot 65 is "ReticleCenter"
@@ -200,6 +206,29 @@ namespace fnviso::camera
 
     bool IsActive() { return g_active; }
 
+    bool ScreenRay(float sx, float sy, float origin[3], float dirOut[3])
+    {
+        if (!g_active || !g_rigValid)
+            return false;
+        void* sceneGraph = WorldSceneGraph();
+        if (!sceneGraph)
+            return false;
+        // SceneGraph::camera at +0xDC; NiCamera::m_kViewFrustum (l, r, t, b at unit distance) at +0xEC.
+        auto* camera = *reinterpret_cast<std::uint8_t**>(static_cast<std::uint8_t*>(sceneGraph) + 0xDC);
+        if (!camera)
+            return false;
+        const float* frustum = reinterpret_cast<const float*>(camera + 0xEC);
+        const float l = frustum[0], r = frustum[1], t = frustum[2], b = frustum[3];
+        const float cx = l + (r - l) * sx;          // left to right
+        const float cy = t - (t - b) * sy;          // top to bottom
+        const Vec3 d = Normalize({ g_rigDir.x + g_rigRight.x * cx + g_rigUp.x * cy,
+                                   g_rigDir.y + g_rigRight.y * cx + g_rigUp.y * cy,
+                                   g_rigDir.z + g_rigRight.z * cx + g_rigUp.z * cy });
+        origin[0] = g_rigPos.x; origin[1] = g_rigPos.y; origin[2] = g_rigPos.z;
+        dirOut[0] = d.x; dirOut[1] = d.y; dirOut[2] = d.z;
+        return true;
+    }
+
     void RotateSteps(int steps) { g_targetYaw += steps * 45.0f * kDeg; }
 
     void ZoomSteps(int steps)
@@ -213,6 +242,7 @@ namespace fnviso::camera
         if (on && !g_detour.installed)
             return;
         g_active = on;
+        g_rigValid = false;
         if (!on && GetConfig().hideCrosshair)
             SetReticleVisible(true);
         // The isometric view needs the player's body drawn, so force third person.

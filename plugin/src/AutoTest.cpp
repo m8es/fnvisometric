@@ -11,6 +11,7 @@
 #include "Addresses.h"
 #include "Config.h"
 #include "IsoCamera.h"
+#include "Picking.h"
 #include "Version.h"
 
 namespace fnviso::autotest
@@ -35,6 +36,21 @@ namespace fnviso::autotest
         void ZoomOut() { camera::ZoomSteps(-4); }
         void CameraOff() { camera::SetActive(false); }
 
+        // Pick at a grid of screen points and log what the game's activation caster finds.
+        void PickGrid()
+        {
+            const float pts[][2] = { {0.5f, 0.5f}, {0.5f, 0.35f}, {0.5f, 0.65f}, {0.3f, 0.5f}, {0.7f, 0.5f},
+                                     {0.2f, 0.2f}, {0.8f, 0.2f}, {0.2f, 0.8f}, {0.8f, 0.8f} };
+            for (const auto& p : pts)
+            {
+                picking::Hit hit;
+                picking::PickAt(p[0], p[1], hit);
+                char desc[192];
+                picking::Describe(hit, desc, sizeof(desc));
+                _MESSAGE("AutoTest:   pick (%.2f, %.2f) -> %s", p[0], p[1], desc);
+            }
+        }
+
         // Each step runs its action, waits kStepWaitMs, then takes a screenshot.
         const Step kSteps[] = {
             { "01_loaded",    Announce },
@@ -42,6 +58,7 @@ namespace fnviso::autotest
             { "03_rotated_back", RotateBack },
             { "04_zoom_in",   ZoomIn },
             { "05_zoom_out",  ZoomOut },
+            { "05b_pick",     PickGrid },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
