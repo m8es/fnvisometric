@@ -10,6 +10,7 @@
 #include "nvse/GameObjects.h"
 #include "nvse/GameForms.h"
 #include "nvse/NiObjects.h"
+#include "nvse/NiPoint.h"
 
 #include "AutoTest.h"
 #include "BottomBar.h"
@@ -74,6 +75,83 @@ namespace fnviso::attack
         // Bottles and cans on Sunny's fence (Back in the Saddle) must break when shot. The
         // projectile can graze a tiny target and leave it standing, so a shot at one that left it
         // where it was counts as a hit: the object takes the damage directly.
+        // Knock-off for an assured hit: the bottle tips over and drops off the fence away from
+        // the shooter, as a bullet would knock it (Sunny's bottles don't break in the base game).
+        struct Topple
+        {
+            TESObjectREFR* ref = nullptr;
+            float from[3] = {}, to[3] = {};
+            float rotX0 = 0;
+            int frame = 0;
+        } g_topple;
+        constexpr int kToppleFrames = 18;
+
+        bool GroundUnder(TESObjectREFR* ref, float x, float y, float& z)
+        {
+            TESObjectCELL* c = ref->parentCell;
+            if (!c || !c->worldSpace || c->cellState != TESObjectCELL::kCellLoadState_Attached || !c->land)
+                return false;
+            using HFn = bool(__thiscall*)(TESObjectCELL*, const NiPoint3*, float*);
+            NiPoint3 pt;
+            pt.x = x; pt.y = y; pt.z = 0.0f;
+            __try
+            {
+                return reinterpret_cast<HFn>(0x005547C0)(c, &pt, &z) && z != 0.0f;
+            }
+            __except (1)
+            {
+                return false;
+            }
+        }
+
+        void StartTopple(TESObjectREFR* ref, float fromX, float fromY)
+        {
+            float dx = ref->posX - fromX, dy = ref->posY - fromY;
+            const float len = std::sqrt(dx * dx + dy * dy);
+            if (len < 1.0f) { dx = 0; dy = 1; } else { dx /= len; dy /= len; }
+            g_topple.ref = ref;
+            g_topple.frame = 0;
+            g_topple.rotX0 = ref->rotX;
+            g_topple.from[0] = ref->posX; g_topple.from[1] = ref->posY; g_topple.from[2] = ref->posZ;
+            g_topple.to[0] = ref->posX + dx * 30.0f;
+            g_topple.to[1] = ref->posY + dy * 30.0f;
+            float ground;
+            g_topple.to[2] = GroundUnder(ref, g_topple.to[0], g_topple.to[1], ground) && ground < ref->posZ
+                                 ? ground + 3.0f : ref->posZ - 2.0f;
+            _MESSAGE("Attack: %08X knocked off: (%.0f, %.0f, %.0f) -> (%.0f, %.0f, %.0f)", ref->refID, ref->posX, ref->posY,
+                     ref->posZ, g_topple.to[0], g_topple.to[1], g_topple.to[2]);
+        }
+
+        void TickTopple()
+        {
+            TESObjectREFR* r = g_topple.ref;
+            if (!r)
+                return;
+            if (r->parentCell == nullptr || (r->flags & 0x800))
+            {
+                g_topple.ref = nullptr;
+                return;
+            }
+            const int f = ++g_topple.frame;
+            const float t = static_cast<float>(f) / kToppleFrames;
+            // Up a little, then falling (a short arc), while it tips over.
+            const float arc = 8.0f * std::sin(t * 3.14159f);
+            using SetPosFn = void(__cdecl*)(TESObjectREFR*, char, float);
+            const auto setPos = reinterpret_cast<SetPosFn>(0x005C0740);
+            setPos(r, 'X', g_topple.from[0] + (g_topple.to[0] - g_topple.from[0]) * t);
+            setPos(r, 'Y', g_topple.from[1] + (g_topple.to[1] - g_topple.from[1]) * t);
+            setPos(r, 'Z', g_topple.from[2] + (g_topple.to[2] - g_topple.from[2]) * t * t + arc);
+            if (f % 6 == 0 || f == kToppleFrames)
+            {
+                char line[64];
+                std::snprintf(line, sizeof(line), "%08X.SetAngle X %.0f", r->refID,
+                              g_topple.rotX0 * 57.29578f + 90.0f * (std::min)(1.0f, t));
+                autotest::RunConsoleLine(line);
+            }
+            if (f >= kToppleFrames)
+                g_topple.ref = nullptr;
+        }
+
         void AssureHit(TESObjectREFR* ref)
         {
             if (!ref || !cursor::IsTarget(ref))
@@ -98,6 +176,8 @@ namespace fnviso::attack
             autotest::RunConsoleLine(line);
             _MESSAGE("Attack: %08X still in place after the shot: applied the hit (OnHit %d, OnHitWith %d, %s)", ref->refID,
                      onHit ? 1 : 0, onHitWith ? 1 : 0, line);
+            if (player && !(ref->flags & 0x800) && ref->GetNiNode())
+                StartTopple(ref, player->posX, player->posY);
         }
         bool HasTarget() { return g_target != nullptr || g_free; }
 
@@ -535,6 +615,7 @@ namespace fnviso::attack
 
     void Update()
     {
+        TickTopple();
         if (g_phase == Phase::Idle)
             return;
         PlayerCharacter* player = Player();
