@@ -40,6 +40,14 @@
 		<x>78</x> <y>304</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
+	<text name="FNVIsoAimPct0">
+		<x>296</x> <y>304</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimAP0">
+		<x>382</x> <y>304</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
 	<image name="FNVIsoAimRowBg1">
 		<filename>interface\shared\solid.dds</filename>
 		<x>68</x> <y>340</y> <width>404</width> <height>34</height>
@@ -47,6 +55,14 @@
 	</image>
 	<text name="FNVIsoAimRow1">
 		<x>78</x> <y>342</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimPct1">
+		<x>296</x> <y>342</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimAP1">
+		<x>382</x> <y>342</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<image name="FNVIsoAimRowBg2">
@@ -58,6 +74,14 @@
 		<x>78</x> <y>380</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
+	<text name="FNVIsoAimPct2">
+		<x>296</x> <y>380</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimAP2">
+		<x>382</x> <y>380</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
 	<image name="FNVIsoAimRowBg3">
 		<filename>interface\shared\solid.dds</filename>
 		<x>68</x> <y>416</y> <width>404</width> <height>34</height>
@@ -65,6 +89,14 @@
 	</image>
 	<text name="FNVIsoAimRow3">
 		<x>78</x> <y>418</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimPct3">
+		<x>296</x> <y>418</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimAP3">
+		<x>382</x> <y>418</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<image name="FNVIsoAimRowBg4">
@@ -76,6 +108,14 @@
 		<x>78</x> <y>456</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
+	<text name="FNVIsoAimPct4">
+		<x>296</x> <y>456</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimAP4">
+		<x>382</x> <y>456</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
 	<image name="FNVIsoAimRowBg5">
 		<filename>interface\shared\solid.dds</filename>
 		<x>68</x> <y>492</y> <width>404</width> <height>34</height>
@@ -85,8 +125,16 @@
 		<x>78</x> <y>494</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
+	<text name="FNVIsoAimPct5">
+		<x>296</x> <y>494</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
+	<text name="FNVIsoAimAP5">
+		<x>382</x> <y>494</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
+		<string> </string>
+	</text>
 	<text name="FNVIsoAimHint">
 		<x>74</x> <y>534</y> <font>1</font> <depth>75</depth> <alpha>255</alpha>
-		<string>Click a part. Right-click: cancel</string>
+		<string>Right-click to cancel</string>
 	</text>
 </rect>

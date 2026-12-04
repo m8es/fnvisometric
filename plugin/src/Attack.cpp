@@ -427,7 +427,8 @@ namespace fnviso::attack
             g_missPitch = ((GetTickCount() >> 1) & 1 ? 0.5f : -0.3f) * wide;
         }
         _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP, %d%% to hit, rolled %s)", g_targetId,
-                 Dist2D(player, target), w ? "weapon" : "unarmed", CostFor(player), g_lastChance,
+                 Dist2D(player, target), w ? "weapon" : "unarmed",
+                 CostFor(player) * (g_aimPart >= 0 ? kAimedCostMult : 1.0f), g_lastChance,
                  g_willHit ? "hit" : "miss");
         const float dist = Dist2D(player, target);
 

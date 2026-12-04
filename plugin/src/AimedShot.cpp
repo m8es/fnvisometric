@@ -3,6 +3,7 @@
 #include <Windows.h>
 #include <cstdint>
 #include <cstdio>
+#include <initializer_list>
 
 #include "common/IDebugLog.h"
 #include "nvse/GameAPI.h"
@@ -35,6 +36,8 @@ namespace fnviso::aimed
         Tile* g_root = nullptr;
         Tile* g_row[attack::kParts] = {};
         Tile* g_rowBg[attack::kParts] = {};
+        Tile* g_pct[attack::kParts] = {};
+        Tile* g_ap[attack::kParts] = {};
         bool g_failed = false;
         bool g_open = false;
         Actor* g_target = nullptr;
@@ -100,6 +103,10 @@ namespace fnviso::aimed
                 g_row[i] = g_root->GetChild(name);
                 std::snprintf(name, sizeof(name), "FNVIsoAimRowBg%d", i);
                 g_rowBg[i] = g_root->GetChild(name);
+                std::snprintf(name, sizeof(name), "FNVIsoAimPct%d", i);
+                g_pct[i] = g_root->GetChild(name);
+                std::snprintf(name, sizeof(name), "FNVIsoAimAP%d", i);
+                g_ap[i] = g_root->GetChild(name);
             }
             _MESSAGE("Aim: panel loaded (row0 %p)", static_cast<void*>(g_row[0]));
             return true;
@@ -173,13 +180,17 @@ namespace fnviso::aimed
         for (int i = 0; i < attack::kParts; ++i)
         {
             g_avail[i] = attack::PartAvailable(target, i);
-            if (g_avail[i])
-                std::snprintf(line, sizeof(line), "%d. %-10s %3d%%   %.0f AP", i + 1, attack::PartName(i),
-                              attack::AimedChance(me, target, i), cost);
-            else
-                std::snprintf(line, sizeof(line), "%d. %-10s   --", i + 1, attack::PartName(i));
+            std::snprintf(line, sizeof(line), "%d. %s", i + 1, attack::PartName(i));
             SetS(g_row[i], line);
-            SetF(g_row[i], Tile::kTileValue_alpha, g_avail[i] ? 255.0f : 90.0f);
+            if (g_avail[i])
+                std::snprintf(line, sizeof(line), "%d%%", attack::AimedChance(me, target, i));
+            else
+                std::snprintf(line, sizeof(line), "--");
+            SetS(g_pct[i], line);
+            std::snprintf(line, sizeof(line), "%.0f AP", cost);
+            SetS(g_ap[i], g_avail[i] ? line : " ");
+            for (Tile* t : { g_row[i], g_pct[i], g_ap[i] })
+                SetF(t, Tile::kTileValue_alpha, g_avail[i] ? 255.0f : 90.0f);
             SetF(g_rowBg[i], Tile::kTileValue_alpha, 0.0f);
         }
         SetF(g_root, Tile::kTileValue_visible, 1.0f);
