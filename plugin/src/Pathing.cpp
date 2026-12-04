@@ -159,7 +159,7 @@ namespace fnviso::pathing
 
         // Off the mesh (inside furniture, a wall, a click on a table): the triangle whose
         // centroid is nearest in XY within kSnapDist and kZTolerance.
-        constexpr float kSnapDist = 250.0f;
+        constexpr float kSnapDist = 400.0f;
         int NearestTri(const Mesh& m, const float p[3], float& dist)
         {
             int best = -1;
@@ -327,15 +327,20 @@ namespace fnviso::pathing
     {
         // SEH wrappers: no objects with destructors may live in a function using __try.
         // snapped: bit 0 = start snapped, bit 1 = goal snapped (goal moves to that centroid).
-        bool SafeFindTris(const Mesh& m, const float* start, float* goal, int& s, int& g, int& snapped)
+        bool SafeFindTris(const Mesh& m, const float* start, float* goal, int& s, int& g, int& snapped, bool snapStart)
         {
             __try
             {
                 float d;
                 snapped = 0;
                 s = FindTri(m, start);
-                if (s < 0 && (s = NearestTri(m, start, d)) >= 0)
+                if (s < 0 && snapStart && (s = NearestTri(m, start, d)) >= 0)
                     snapped |= 1;
+                if (s < 0)
+                {
+                    g = -1;
+                    return true;   // not this mesh: the start decides which mesh we path on
+                }
                 g = FindTri(m, goal);
                 if (g < 0 && (g = NearestTri(m, goal, d)) >= 0)
                 {
@@ -395,12 +400,15 @@ namespace fnviso::pathing
             return false;
         }
         const float start[3] = { player->posX, player->posY, player->posZ };
-        for (size_t mi = 0; mi < meshes.size(); ++mi)
+        // Pass 0: only a mesh the player stands on; pass 1: allow snapping the start.
+        for (size_t it = 0; it < meshes.size() * 2; ++it)
         {
+            const size_t mi = it % meshes.size();
+            const bool snapStart = it >= meshes.size();
             const Mesh& m = meshes[mi];
             int s = -1, g = -1, snapped = 0;
             float goalOnMesh[3] = { goal[0], goal[1], goal[2] };
-            if (!SafeFindTris(m, start, goalOnMesh, s, g, snapped))
+            if (!SafeFindTris(m, start, goalOnMesh, s, g, snapped, snapStart))
             {
                 _MESSAGE("Path: fault reading navmesh %u", static_cast<unsigned>(mi));
                 continue;
