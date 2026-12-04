@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <vector>
 #include <cstring>
 
 #include "common/IDebugLog.h"
@@ -160,56 +161,52 @@ namespace fnviso::autotest
         // Trudy (Prospector Saloon owner) has real dialogue; generic patrons only bark.
         // Her ref is persistent in FalloutNV.esm: find it by scanning form IDs for a
         // Character whose base is named "Trudy", then start a conversation from the console.
-        TESObjectREFR* g_trudy = nullptr;
+        // Talking test: every living, enabled NPC in the player's cell, named ones first
+        // (generic patrons only bark). Each 07h* step moves next to the next candidate and
+        // activates it, until a conversation opens.
+        std::vector<TESObjectREFR*> g_talkers;
+        size_t g_talkNext = 0;
         void TalkNearest()
         {
             PlayerCharacter* p = *g_thePlayer;
-            TESObjectREFR* trudy = nullptr;
-            for (UInt32 id = 0x800; id < 0x00200000 && !trudy; ++id)
+            g_talkers.clear();
+            g_talkNext = 0;
+            if (!p || !p->parentCell)
+                return;
+            std::vector<TESObjectREFR*> generic;
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
             {
                 TESForm* f = LookupFormByID(id);
                 if (!f || f->typeID != 0x3B)
                     continue;
                 auto* r = static_cast<TESObjectREFR*>(f);
-                if (r->baseForm && !std::strcmp(GetFullName(r->baseForm), "Trudy"))
-                    trudy = r;
+                if (r->parentCell != p->parentCell || !r->baseForm || (r->flags & 0x800) /* disabled */)
+                    continue;
+                auto* a = static_cast<Actor*>(r);
+                if (a->avOwner.Fn_03(16) <= 0.0f)
+                    continue;
+                const char* name = GetFullName(r->baseForm);
+                _MESSAGE("AutoTest:   NPC %08X \"%s\" at (%.0f, %.0f)", r->refID, name, r->posX, r->posY);
+                if (std::strstr(name, "Settler") || std::strstr(name, "Gambler") || std::strstr(name, "Patron"))
+                    generic.push_back(r);
+                else
+                    g_talkers.push_back(r);
             }
-            if (!trudy || !p)
-            {
-                _MESSAGE("AutoTest:   Trudy not found");
+            g_talkers.insert(g_talkers.end(), generic.begin(), generic.end());
+            _MESSAGE("AutoTest:   %u talk candidates", static_cast<unsigned>(g_talkers.size()));
+        }
+        void TalkNext()
+        {
+            if (*reinterpret_cast<void* const*>(0x011D9510) || g_talkNext >= g_talkers.size())
                 return;
-            }
-            const float dx = trudy->posX - p->posX, dy = trudy->posY - p->posY;
-            _MESSAGE("AutoTest:   talking to %08X \"Trudy\" at %.0f units, in cell %08X (player cell %08X)", trudy->refID,
-                     std::sqrt(dx * dx + dy * dy), trudy->parentCell ? trudy->parentCell->refID : 0u,
-                     p->parentCell ? p->parentCell->refID : 0u);
-            g_trudy = trudy;
-            // Stand next to her first (StartConversation made her walk over; too slow).
+            TESObjectREFR* r = g_talkers[g_talkNext++];
+            _MESSAGE("AutoTest:   trying %08X \"%s\"", r->refID, GetFullName(r->baseForm));
             char line[64];
-            std::snprintf(line, sizeof(line), "player.moveto %08X", trudy->refID);
+            std::snprintf(line, sizeof(line), "player.moveto %08X", r->refID);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "%08X.Activate player", r->refID);
             RunConsole(line);
         }
-        void ActivateTrudy()
-        {
-            PlayerCharacter* p = *g_thePlayer;
-            if (!g_trudy || !p)
-                return;
-            const float dx = g_trudy->posX - p->posX, dy = g_trudy->posY - p->posY;
-            _MESSAGE("AutoTest:   activating Trudy at %.0f units (console Activate)", std::sqrt(dx * dx + dy * dy));
-            char line[64];
-            std::snprintf(line, sizeof(line), "%08X.Activate player", g_trudy->refID);
-            RunConsole(line);
-        }
-        // Same with the iso view off: tells whether the iso mode is what blocks talking.
-        void ActivateTrudyVanilla()
-        {
-            if (*reinterpret_cast<void* const*>(0x011D9510))
-                return;
-            camera::SetActive(false);
-            _MESSAGE("AutoTest:   no conversation in iso mode; trying with the iso view off");
-            ActivateTrudy();
-        }
-        void IsoBackOn() { camera::SetActive(true); }
         void CloseDialogue()
         {
             LogDialogue();
@@ -294,13 +291,14 @@ namespace fnviso::autotest
             { "07e_path_start",    PathInterior, 1500 },
             { "07f_path_mid",      LogMove, 2500 },
             { "07g_path_end",      LogMove, 4000 },
-            { "07h_talk",          TalkNearest, 2000 },
-            { "07h2_activate",     ActivateTrudy, 5000 },
-            { "07h3_vanilla_talk", ActivateTrudyVanilla, 5000 },
+            { "07h_talk",          TalkNearest, 500 },
+            { "07h2_talk1",        TalkNext, 4000 },
+            { "07h3_talk2",        TalkNext, 4000 },
+            { "07h4_talk3",        TalkNext, 4000 },
+            { "07h5_talk4",        TalkNext, 4000 },
             { "07i_talking",       LogDialogue, 4000 },
             { "07j_close_talk",    CloseDialogue, 2500 },
             { "07k_close_again",   CloseDialogue, 2500 },
-            { "07l_iso_back",      IsoBackOn, 1500 },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
