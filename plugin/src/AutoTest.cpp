@@ -827,12 +827,12 @@ namespace fnviso::autotest
             return best;
         }
         TESObjectREFR* g_campfire = nullptr;
+        void TutClear() { RunConsole("killall"); }
         void TutGoToTown()
         {
-            RunConsole("killall");
-            RunConsole("player.setpos x -68300");
-            RunConsole("player.setpos y 4300");
-            RunConsole("player.setpos z 8600");
+            // One move to Sunny's fence (a crash followed killall plus three setpos jumps of ~10 km
+            // in the same frame: a fresh corpse in a cell being unloaded).
+            RunConsole("player.moveto 0010A204");
         }
         void TutCampfire()
         {
@@ -1002,7 +1002,8 @@ namespace fnviso::autotest
             { "09h2_hover3",       MapHover, 500 },
             { "09h3_walk3",        MapClick, 15000 },
             { "09h4_there",        LogPlace, 2000 },
-            { "12a_town",          TutGoToTown, 4000 },
+            { "12a0_clear",        TutClear, 3000 },
+            { "12a_town",          TutGoToTown, 6000 },
             { "12b_campfire_find", TutCampfire, 3000 },
             { "12c_campfire_use",  TutCampfireUse, 2500 },
             { "12d_campfire_menu", TutCampfireMenu, 1000 },
