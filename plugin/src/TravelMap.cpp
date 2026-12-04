@@ -116,6 +116,7 @@ namespace fnviso::travelmap
         double g_lastNow = 0;
         double g_journeyStart = 0;
         double g_holdUntil = 0;
+        double g_lastPauseCheck = 0;
         float g_savedTimescale = 0;
         int g_fallGuardFrames = 0;
         int g_landMisses = 0;
@@ -141,6 +142,22 @@ namespace fnviso::travelmap
         {
             TileMenu*** arr = reinterpret_cast<TileMenu***>(0x011F350C);
             return *arr ? (*arr)[kMenuType_HUDMain - kMenuType_Min] : nullptr;
+        }
+        // A game-pausing menu (message box such as "revise your character", level up, Pip-Boy,
+        // containers, barter, sleep/wait, the main menu) is open: journeys hold until it closes.
+        bool ModalMenuOpen()
+        {
+            TileMenu*** arr = reinterpret_cast<TileMenu***>(0x011F350C);
+            if (!*arr)
+                return false;
+            static const UInt32 kModal[] = {kMenuType_Message, kMenuType_Inventory, kMenuType_Stats, kMenuType_Loading,
+                                            kMenuType_Container, kMenuType_Dialog, kMenuType_SleepWait, kMenuType_Start,
+                                            kMenuType_LockPick, kMenuType_Map, kMenuType_Book, kMenuType_LevelUp,
+                                            kMenuType_RaceSex, kMenuType_Barter};
+            for (UInt32 t : kModal)
+                if ((*arr)[t - kMenuType_Min])
+                    return true;
+            return false;
         }
         Tile* ReadFile(Tile* parent, const char* path)
         {
@@ -513,7 +530,7 @@ namespace fnviso::travelmap
             const Marker& m = g_markers[i];
             PlayerCharacter* p = *g_thePlayer;
             using AllowedFn = bool(__thiscall*)(PlayerCharacter*);
-            if (!p || !reinterpret_cast<AllowedFn>(kIsFastTravelAllowed)(p))
+            if (!p || ModalMenuOpen() || !reinterpret_cast<AllowedFn>(kIsFastTravelAllowed)(p))
             {
                 _MESSAGE("Map: fast travel to \"%s\" refused by the game", m.name);
                 Text(g_info, "You can't travel right now.");
@@ -722,6 +739,7 @@ namespace fnviso::travelmap
             g_holdUntil = 0;
             g_lastNow = 0;
             g_journeyStart = Now();
+            g_lastPauseCheck = 0;
             g_avgDt = 0.016f;
             if (TESGlobal* ts = TimeScaleGlobal())
             {
@@ -753,6 +771,15 @@ namespace fnviso::travelmap
             if (now < g_holdUntil)
                 dt = 0.0f;
             dt = (std::max)(0.0f, (std::min)(dt, 0.05f));
+
+            if (ModalMenuOpen())
+            {
+                // Paused under a menu: don't move, and don't let the watchdog count this time.
+                g_journeyStart += now - (g_lastPauseCheck > 0 ? g_lastPauseCheck : now);
+                g_lastPauseCheck = now;
+                return;
+            }
+            g_lastPauseCheck = 0;
 
             if (turns::InCombat())
             {
@@ -859,6 +886,7 @@ namespace fnviso::travelmap
 
     bool IsOpen() { return g_open; }
     bool Walking() { return g_walking; }
+    bool MenuPaused() { return ModalMenuOpen(); }
 
     bool Open()
     {

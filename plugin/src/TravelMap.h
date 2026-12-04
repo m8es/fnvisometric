@@ -19,4 +19,5 @@ namespace fnviso::travelmap
     bool TestMarkerScreenPos(int index, float& sx, float& sy);
     const char* TestMarkerName(int index);
     bool Walking();
+    bool MenuPaused();   // a game-pausing menu (message box, level up, Pip-Boy...) is open
 }

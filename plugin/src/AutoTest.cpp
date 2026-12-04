@@ -471,6 +471,13 @@ namespace fnviso::autotest
         {
             if (!g_travelOk)
                 return;
+            if (travelmap::MenuPaused())
+            {
+                // e.g. the "revise your character" box from leaving Goodsprings: journeys wait under it.
+                _MESSAGE("AutoTest:   a pausing menu is open, closing it first");
+                RunConsole("CloseAllMenus");
+                _MESSAGE("AutoTest:   pausing menu still open: %s", travelmap::MenuPaused() ? "yes" : "no");
+            }
             _MESSAGE("AutoTest:   travel map -> %s", travelmap::Open() ? "open" : "refused");
         }
         void MapHover()
