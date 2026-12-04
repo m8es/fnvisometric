@@ -219,7 +219,7 @@ def posterize(img, levels):
 
 # ---------------------------------------------------------------- the textures
 
-DIRT = [(0.0, rgb(92, 78, 60)), (0.35, rgb(128, 110, 84)), (0.6, rgb(150, 131, 101)), (1.0, rgb(176, 158, 124))]
+DIRT = [(0.0, rgb(78, 68, 56)), (0.3, rgb(110, 97, 78)), (0.6, rgb(136, 122, 99)), (1.0, rgb(162, 148, 120))]
 DIRT_GREY = [(0.0, rgb(84, 78, 68)), (0.4, rgb(118, 108, 92)), (0.7, rgb(140, 129, 110)), (1.0, rgb(164, 152, 130))]
 STONES = [rgb(150, 140, 122), rgb(128, 116, 98), rgb(170, 158, 136), rgb(112, 104, 94), rgb(140, 120, 96)]
 STONES_GREY = [rgb(138, 134, 126), rgb(112, 108, 102), rgb(160, 154, 142), rgb(96, 92, 88)]
@@ -234,6 +234,9 @@ def ground(size, seed, ramp_stops, mottling=4, stones=(0, 0, 0), stone_pal=STONE
     t = base * 0.65 + detail * 0.2 + grit * 0.15
     t = (t - t.min()) / (t.max() - t.min() + 1e-6)
     img = ramp(t, ramp_stops)
+    patches = periodic_noise(size, 2, seed + 5, 3)
+    img *= (0.86 + 0.28 * patches)[..., None]
+    img = lerp(img, img.mean(-1, keepdims=True), 0.18 * (1 - patches)[..., None])
     height = t * 0.25
     if crack[0]:
         c = cracks(size, crack[0], crack[1], seed + 11)
@@ -307,9 +310,11 @@ def road_atlas(size, seed):
     flake = periodic_noise(size, 40, seed + 4, 3)
     # painted lines: faded, flaking
     white = ((xx >= 291 + wobble) & (xx < 299 + wobble) & (flake > 0.38))[..., None]
-    img = np.where(white, lerp(img, rgb(196, 190, 172), 0.75), img)
+    # (painted lines left out: the vanilla road meshes map slabs to different parts of the
+    # atlas, so lines land along slab borders and never line up; plain cracked asphalt reads better)
+    img = np.where(white, lerp(img, edge_img * 0.85, 0.9), img)
     yellow = ((xx >= 315 + wobble) & (xx < 329 + wobble) & (flake > 0.33))[..., None]
-    img = np.where(yellow, lerp(img, rgb(176, 138, 64), 0.75), img)
+    img = np.where(yellow, lerp(img, edge_img * 0.85, 0.9), img)
     img = np.where(band(300, 314) | band(330, 336), edge_img * 0.7, img)
     # kerb strip: pale concrete with joints
     conc, hc = ground(size, seed + 200, [(0, rgb(120, 116, 106)), (0.6, rgb(150, 146, 134)), (1, rgb(172, 166, 152))],
@@ -331,6 +336,7 @@ def road_atlas(size, seed):
     crumb, _ = asphalt(size, seed + 400, sand=0.6, plates=140)
     img = np.where(band(382, 512) & (yy >= 250)[..., None], crumb, img)
     height = np.where(band(382, 512)[..., 0] & (yy < 250), hr, height)
+    img = np.clip((img - 0.42) * 1.18 + 0.40, 0, 1)   # a bit more contrast, a touch darker
     img = posterize(img, 40)
     return np.clip(img, 0, 1), np.clip(height, 0, 1)
 
