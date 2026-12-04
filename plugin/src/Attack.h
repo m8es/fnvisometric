@@ -20,6 +20,7 @@ namespace fnviso::attack
     bool Busy();                    // player attack in progress
     bool HeadingOverride(float& heading);
 
+    int HitChance(Actor* attacker, Actor* target);   // percent, Fallout-style
     float CostFor(Actor* actor);    // AP one attack costs this actor
     bool IsAttacking(Actor* actor); // Actor::IsAttacking (attack animation running)
 }

@@ -87,4 +87,13 @@
 		<alpha>255</alpha>
 		<string> </string>
 	</text>
+	<text name="FNVIsoTarget">
+		<visible>0</visible>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
+		<y>310</y>
+		<font>1</font>
+		<red>255</red> <green>182</green> <blue>66</blue>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
 </rect>

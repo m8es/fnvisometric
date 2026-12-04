@@ -19,6 +19,7 @@
 #include "Freeze.h"
 #include "Attack.h"
 #include "CombatHud.h"
+#include "Cursor.h"
 #include "nvse/GameAPI.h"
 
 namespace fnviso::turns
@@ -186,6 +187,24 @@ namespace fnviso::turns
                 std::snprintf(title, sizeof(title), "ROUND %d - %s", g_round,
                               g_order.empty() ? "" : GetFullName(g_order[g_turn].actor->baseForm));
             hud::Show(title, rows, n);
+
+            // Hovering a combatant on your turn shows the odds, Fallout style.
+            Actor* hovered = nullptr;
+            if (mine)
+                for (auto& c : g_order)
+                    if (reinterpret_cast<TESObjectREFR*>(c.actor) == cursor::Hovered() &&
+                        c.actor != reinterpret_cast<Actor*>(player))
+                        hovered = c.actor;
+            if (hovered)
+            {
+                char line[96];
+                std::snprintf(line, sizeof(line), "%s: %d%% to hit, %.0f AP", GetFullName(hovered->baseForm),
+                              attack::HitChance(reinterpret_cast<Actor*>(player), hovered),
+                              attack::CostFor(reinterpret_cast<Actor*>(player)));
+                hud::SetTarget(line);
+            }
+            else
+                hud::SetTarget(nullptr);
         }
 
         void Hud(const char* fmt, ...)
