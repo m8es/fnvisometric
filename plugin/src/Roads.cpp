@@ -113,7 +113,7 @@ namespace fnviso::roads
         int Nearest(float x, float y, float& dist)
         {
             int best = 0;
-            float bestD = std::numeric_limits<float>::max();
+            float bestD = (std::numeric_limits<float>::max)();
             for (int i = 0; i < int(g_pts.size()); ++i)
             {
                 const float dx = g_pts[i].x - x, dy = g_pts[i].y - y, d = dx * dx + dy * dy;
@@ -145,7 +145,7 @@ namespace fnviso::roads
 
         // Dijkstra from the destination's road stretch (a few hundred junctions: a scan is fine).
         const int nn = int(g_nodes.size());
-        const float inf = std::numeric_limits<float>::max();
+        const float inf = (std::numeric_limits<float>::max)();
         std::vector<float> dist(nn, inf);
         std::vector<int> prev(nn, -1), prevEdge(nn, -1);
         std::vector<char> done(nn, 0);

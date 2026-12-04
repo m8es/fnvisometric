@@ -442,6 +442,8 @@ namespace fnviso::travelmap
             Text(g_clock, line);
         }
 
+        bool StartJourney(int i);
+
         void StartTravel(int i)
         {
             const Marker& m = g_markers[i];
