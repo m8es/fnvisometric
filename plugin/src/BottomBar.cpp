@@ -13,6 +13,8 @@
 #include "nvse/GameUI.h"
 
 #include "Attack.h"
+#include "AutoTest.h"
+#include "Cursor.h"
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Turns.h"
@@ -26,8 +28,19 @@ namespace fnviso::bar
         constexpr std::uintptr_t kTileSetString = 0x00A01350;  // thiscall(id, const char*, propagate)
         const char* const kPath = "Data\\Menus\\FNVIsometric\\bottom_bar.xml";
         constexpr int kLogLines = 4, kPips = 10, kLineLen = 64;
-        constexpr int kLogChars = 40;   // one line of the log column at font 1 (no wrapping)
+        constexpr int kLogChars = 38;   // one line of the log column at font 1 (no wrapping)
         constexpr UInt32 kAV_ActionPoints = 12, kAV_Health = 16;
+
+        // Bar and button rectangles in HUD space (1280x960), as laid out by
+        // tools/gen_bottom_bar.py: bar left 640-500, top 960-12-136.
+        constexpr float kBarL = 140.0f, kBarT = 812.0f, kBarR = 1040.0f, kBarB = 948.0f;
+        constexpr int kButtons = 3;
+        struct Btn { float l, t, r, b; };
+        constexpr Btn kBtn[kButtons] = { { 150, 822, 256, 856 }, { 150, 864, 256, 898 }, { 150, 906, 256, 940 } };
+        Tile* g_btnBg[kButtons] = {};
+        Tile* g_btnText[kButtons] = {};
+        float g_btnBgAlpha[kButtons] = { -1, -1, -1 };
+        float g_btnTextAlpha[kButtons] = { -1, -1, -1 };
 
         Tile* g_hudSeen = nullptr;
         Tile* g_root = nullptr;
@@ -227,6 +240,14 @@ namespace fnviso::bar
                 std::snprintf(name, sizeof(name), "FNVIsoPip%d", i);
                 g_pip[i] = g_root->GetChild(name);
             }
+            for (int i = 0; i < kButtons; ++i)
+            {
+                std::snprintf(name, sizeof(name), "FNVIsoBtnBg%d", i);
+                g_btnBg[i] = g_root->GetChild(name);
+                std::snprintf(name, sizeof(name), "FNVIsoBtn%d", i);
+                g_btnText[i] = g_root->GetChild(name);
+                g_btnBgAlpha[i] = g_btnTextAlpha[i] = -1;
+            }
             g_hp = g_root->GetChild("FNVIsoHP");
             g_ap = g_root->GetChild("FNVIsoAPLabel");
             g_weap = g_root->GetChild("FNVIsoWeapon");
@@ -266,6 +287,21 @@ namespace fnviso::bar
             SetIfChanged(g_weap, g_cWeap, sizeof(g_cWeap), wn && *wn ? wn : "Unarmed");
             std::snprintf(buf, sizeof(buf), "Attack: %.0f AP", attack::CostFor(reinterpret_cast<Actor*>(p)));
             SetIfChanged(g_info, g_cInfo, sizeof(g_cInfo), buf);
+
+            // Buttons: hover brightens the background; END TURN is dim unless it can be used.
+            float sx = -1, sy = -1;
+            cursor::GetPos(sx, sy);
+            const float hx = sx * 1280.0f, hy = sy * 960.0f;
+            for (int i = 0; i < kButtons; ++i)
+            {
+                const bool usable = i != 1 || (turns::InCombat() && turns::IsPlayerTurn());
+                const bool hover = usable && hx >= kBtn[i].l && hx <= kBtn[i].r && hy >= kBtn[i].t && hy <= kBtn[i].b;
+                const float bg = hover ? 140.0f : 45.0f, tx = usable ? 255.0f : 90.0f;
+                if (bg != g_btnBgAlpha[i])
+                    SetF(g_btnBg[i], Tile::kTileValue_alpha, g_btnBgAlpha[i] = bg);
+                if (tx != g_btnTextAlpha[i])
+                    SetF(g_btnText[i], Tile::kTileValue_alpha, g_btnTextAlpha[i] = tx);
+            }
 
             if (g_logDirty)
             {
@@ -309,6 +345,42 @@ namespace fnviso::bar
         std::memcpy(g_lines[kLogLines - 1], line, kLineLen);
         g_logDirty = true;
         _MESSAGE("Bar log: %s", line);
+    }
+
+    bool OnClick(float sx, float sy)
+    {
+        if (!g_visible)
+            return false;
+        const float hx = sx * 1280.0f, hy = sy * 960.0f;
+        if (hx < kBarL || hx > kBarR || hy < kBarT || hy > kBarB)
+            return false;
+        int hit = -1;
+        for (int i = 0; i < kButtons; ++i)
+            if (hx >= kBtn[i].l && hx <= kBtn[i].r && hy >= kBtn[i].t && hy <= kBtn[i].b)
+                hit = i;
+        switch (hit)
+        {
+        case 0:
+            _MESSAGE("Bar: PIP-BOY button");
+            autotest::RunConsoleLine("TapKey 15");   // Tab: the game opens the Pip-Boy
+            break;
+        case 1:
+            if (turns::InCombat() && turns::IsPlayerTurn())
+            {
+                _MESSAGE("Bar: END TURN button");
+                turns::EndPlayerTurn();
+            }
+            else
+                _MESSAGE("Bar: END TURN button (not your turn, ignored)");
+            break;
+        case 2:
+            _MESSAGE("Bar: WAIT button");
+            autotest::RunConsoleLine("TapKey 20");   // T: the game's wait menu (refused in combat)
+            break;
+        default:
+            break;
+        }
+        return true;
     }
 
     void Update()

@@ -51,7 +51,7 @@ namespace fnviso::autotest
         void CursorGround() { cursor::SetPos(0.30f, 0.35f); }
         void ClickGround() { cursor::Click(); }
         // Far point back toward the start, down-right on screen; screenshot ~1 s in.
-        void AimFar() { cursor::SetPos(0.75f, 0.85f); }
+        void AimFar() { cursor::SetPos(0.75f, 0.78f); }   // above the bottom bar
         void LogMove()
         {
             PlayerCharacter* p = *g_thePlayer;
@@ -290,6 +290,12 @@ namespace fnviso::autotest
                 *reinterpret_cast<int*>(menu + 0x28) = 4;
             }
         }
+        // End the turn with the bar's END TURN button (HUD rect 150..256 x 864..898).
+        void ClickEndTurnButton()
+        {
+            cursor::SetPos(203.0f / 1280.0f, 881.0f / 960.0f);
+            cursor::Click();
+        }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -358,7 +364,7 @@ namespace fnviso::autotest
             { "08b3_after_attack", CombatLog, 2500 },
             { "08b4_attack2",      CombatAttack, 2500 },
             { "08b5_after_attack2", CombatLog, 1500 },
-            { "08c_end_turn",      CombatEndTurn, 1500 },
+            { "08c_end_turn",      ClickEndTurnButton, 1500 },
             { "08d_npc_turn",      CombatLog, 3000 },
             { "08d2_end_turn",     CombatEndTurn, 5000 },
             { "08e_later",         CombatLog, 3000 },

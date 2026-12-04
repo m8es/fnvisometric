@@ -9,4 +9,7 @@ namespace fnviso::bar
     void Update();                          // main loop while the iso view is on
     void Hide();                            // iso view off
     void Log(const char* fmt, ...);         // one line in the message log (newest at the bottom)
+    // Left click at cursor position (0..1 screen space). True if the bar took it
+    // (a button, or anywhere on the bar: no walking to the ground under it).
+    bool OnClick(float sx, float sy);
 }

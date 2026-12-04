@@ -1,4 +1,5 @@
 #include "Cursor.h"
+#include "BottomBar.h"
 
 #include <Windows.h>
 #include <cstdint>
@@ -140,6 +141,11 @@ namespace fnviso::cursor
 
     void Click()
     {
+        {
+            float sx, sy;
+            if (GetPos(sx, sy) && bar::OnClick(sx, sy))
+                return;
+        }
         TESObjectREFR* target = g_hovered;
         PlayerCharacter* player = *g_thePlayer;
         if (!player)
