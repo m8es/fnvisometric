@@ -123,13 +123,16 @@ namespace fnviso::camera
                                focus.y - dir.y * g_distance,
                                focus.z - dir.z * g_distance };
 
-            // Gamebryo cameras look down local +X, with +Y up and +Z right.
+            // The camera ROOT uses the game's object frame, not NiCamera's: local X = right,
+            // Y = forward, Z = up (vanilla builds it as MakeZRotation(heading) * MakeXRotation(pitch)).
+            // The NiCamera child below it carries the fixed turn into camera space.
+            // Column j of the matrix = world direction of local axis j.
             const Vec3 right = Normalize(Cross(dir, { 0, 0, 1 }));
             const Vec3 up = Cross(right, dir);
             Mat33 rot{};
-            rot.m[0][0] = dir.x; rot.m[0][1] = up.x; rot.m[0][2] = right.x;
-            rot.m[1][0] = dir.y; rot.m[1][1] = up.y; rot.m[1][2] = right.y;
-            rot.m[2][0] = dir.z; rot.m[2][1] = up.z; rot.m[2][2] = right.z;
+            rot.m[0][0] = right.x; rot.m[0][1] = dir.x; rot.m[0][2] = up.x;
+            rot.m[1][0] = right.y; rot.m[1][1] = dir.y; rot.m[1][2] = up.y;
+            rot.m[2][0] = right.z; rot.m[2][1] = dir.z; rot.m[2][2] = up.z;
 
             auto* base = static_cast<std::uint8_t*>(root);
             *reinterpret_cast<Mat33*>(base + kLocalRotate) = rot;
