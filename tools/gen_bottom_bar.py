@@ -42,7 +42,7 @@ for i in range(4):
 text('FNVIsoHP', 600, 6)
 text('FNVIsoAPLabel', 600, 37, 'AP')
 for i in range(10):
-    image(f'FNVIsoPip{i}', 674 + 19 * i, 46, 15, 12, tex='solid', alpha=60, depth=53)
+    image(f'FNVIsoPip{i}', 686 + 19 * i, 46, 15, 12, tex='solid', alpha=60, depth=53)
 text('FNVIsoWeapon', 600, 68)
 text('FNVIsoWeapInfo', 600, 99)
 # Buttons (left column): background (HUD-tinted, alpha set by the plugin for hover) + centred label.
