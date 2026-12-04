@@ -275,7 +275,7 @@
 		<justify>2</justify>
 		<depth>55</depth>
 		<alpha>255</alpha>
-		<string>END TURN</string>
+		<string>END</string>
 	</text>
 	<image name="FNVIsoBtnBg2">
 		<filename>interface\shared\solid.dds</filename>

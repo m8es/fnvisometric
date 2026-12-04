@@ -46,8 +46,8 @@ for i in range(10):
 text('FNVIsoWeapon', 600, 68)
 text('FNVIsoWeapInfo', 600, 99)
 # Buttons (left column): background (HUD-tinted, alpha set by the plugin for hover) + centred label.
-# Rects are mirrored in BottomBar.cpp (kButtons) for click hit-testing.
-for i, label in enumerate(['PIP-BOY', 'END TURN', 'WAIT']):
+# Rects are mirrored in BottomBar.cpp (kButtons) for click hit-testing. END = end turn.
+for i, label in enumerate(['PIP-BOY', 'END', 'WAIT']):
     image(f'FNVIsoBtnBg{i}', 10, 10 + 42 * i, 106, 34, tex='solid', alpha=45, depth=51)
     text(f'FNVIsoBtn{i}', 63, 12 + 42 * i, label, justify=2)
 out.append('</rect>\n')

@@ -111,15 +111,16 @@ namespace fnviso::bar
             { "Subtitles",    Tile::kTileValue_y,       580.0f,  nullptr, 0, false },
         };
         // Children of ActionPoints, matched by name, y and (if >= 0) x since names repeat:
-        // the AP gauge parts hide; the weapon condition (CND) label and meter move right,
-        // clear of the bar (its right edge is x=1040; ActionPoints sits at x=894).
+        // the AP gauge and the weapon condition (CND) meter hide (there is no room for CND
+        // between the bar and the ammo count, which is laid out from this tile).
         struct ChildOverride { const char* name; float y, x; UInt32 id; float value; Tile* tile; float saved; bool active; };
         ChildOverride g_apParts[] = {
             { "right_bracket",      -1.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
             { "meter",              41.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
             { "justify_right_text",  8.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
-            { "justify_right_text", 80.0f, 80.0f, Tile::kTileValue_x,       156.0f, nullptr, 0, false },
-            { "MeterBackground",    83.0f, -1.0f, Tile::kTileValue_x,       166.0f, nullptr, 0, false },
+            { "justify_right_text", 80.0f, 80.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "MeterBackground",    83.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "meter",              83.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
         };
 
         void FindApParts(Tile* ap)
