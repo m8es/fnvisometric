@@ -90,6 +90,7 @@
     <ClCompile Include="src\Freeze.cpp" />
     <ClCompile Include="src\Attack.cpp" />
     <ClCompile Include="src\CombatHud.cpp" />
+    <ClCompile Include="src\Pathing.cpp" />
     <ClCompile Include="src\Detour.cpp" />
     <ClCompile Include="src\IsoCamera.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\containers.cpp" />
@@ -127,6 +128,7 @@
     <ClInclude Include="src\Freeze.h" />
     <ClInclude Include="src\Attack.h" />
     <ClInclude Include="src\CombatHud.h" />
+    <ClInclude Include="src\Pathing.h" />
     <ClInclude Include="src\Detour.h" />
     <ClInclude Include="src\IsoCamera.h" />
   </ItemGroup>

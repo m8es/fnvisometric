@@ -10,6 +10,9 @@
 
 #include "AutoTest.h"
 #include "Config.h"
+#include "Pathing.h"
+
+#include <vector>
 
 namespace fnviso::move
 {
@@ -28,6 +31,10 @@ namespace fnviso::move
         unsigned g_heldKey = 0;
         DWORD g_start = 0, g_windowStart = 0;
         float g_windowPos[2] = {};
+        // Navmesh route: waypoints still ahead; the last one is g_target.
+        std::vector<pathing::Point> g_path;
+        size_t g_wp = 0;
+        constexpr float kWaypointDist = 40.0f;
 
         unsigned ForwardKey()
         {
@@ -75,8 +82,17 @@ namespace fnviso::move
             Hold(g_heldKey, true);
         }
         g_moving = true;
-        _MESSAGE("Move: to (%.0f, %.0f, %.0f) from (%.0f, %.0f)%s", point[0], point[1], point[2],
-                 player->posX, player->posY, target ? ", then activate" : "");
+        g_path.clear();
+        g_wp = 0;
+        const float dx = point[0] - player->posX, dy = point[1] - player->posY;
+        if (GetConfig().pathfinding && dx * dx + dy * dy > 64.0f * 64.0f && !pathing::FindPath(point, g_path))
+            g_path.clear();
+        _MESSAGE("Move: to (%.0f, %.0f, %.0f) from (%.0f, %.0f)%s, %s", point[0], point[1], point[2],
+                 player->posX, player->posY, target ? ", then activate" : "",
+                 g_path.size() > 1 ? "following the navmesh" : "straight line");
+        for (size_t i = 0; i + 1 < g_path.size() && i < 12; ++i)
+            _MESSAGE("Move:   waypoint %u (%.0f, %.0f, %.0f)", static_cast<unsigned>(i), g_path[i].x, g_path[i].y,
+                     g_path[i].z);
     }
 
     void Stop(const char* reason)
@@ -111,10 +127,22 @@ namespace fnviso::move
             Stop("no player");
             return;
         }
+        // Intermediate navmesh waypoints first; the final leg goes to g_target.
+        while (g_wp + 1 < g_path.size())
+        {
+            const float wx = g_path[g_wp].x - player->posX, wy = g_path[g_wp].y - player->posY;
+            if (wx * wx + wy * wy > kWaypointDist * kWaypointDist)
+                break;
+            ++g_wp;
+            _MESSAGE("Move: waypoint %u reached", static_cast<unsigned>(g_wp));
+        }
+        const bool onPath = g_wp + 1 < g_path.size();
+        const float aimX = onPath ? g_path[g_wp].x : g_target[0], aimY = onPath ? g_path[g_wp].y : g_target[1];
+        const float hx = aimX - player->posX, hy = aimY - player->posY;
+        // Bethesda heading: 0 = +Y (north), clockwise.
+        g_heading = std::atan2(hx, hy);
         const float dx = g_target[0] - player->posX, dy = g_target[1] - player->posY;
         const float dist = std::sqrt(dx * dx + dy * dy);
-        // Bethesda heading: 0 = +Y (north), clockwise.
-        g_heading = std::atan2(dx, dy);
 
         const float reach = GetConfig().activateReach * 0.8f;
         if (g_activate && dist <= reach)
