@@ -11,6 +11,7 @@
 #include "Addresses.h"
 #include "Config.h"
 #include "IsoCamera.h"
+#include "Cursor.h"
 #include "Picking.h"
 #include "Version.h"
 
@@ -35,6 +36,8 @@ namespace fnviso::autotest
         void ZoomIn() { camera::ZoomSteps(2); }
         void ZoomOut() { camera::ZoomSteps(-4); }
         void CameraOff() { camera::SetActive(false); }
+        void CursorCrate() { cursor::SetPos(0.70f, 0.50f); }
+        void CursorGround() { cursor::SetPos(0.30f, 0.35f); }
 
         // Pick at a grid of screen points and log what the game's activation caster finds.
         void PickGrid()
@@ -68,6 +71,8 @@ namespace fnviso::autotest
             { "04_zoom_in",   ZoomIn },
             { "05_zoom_out",  ZoomOut },
             { "05b_pick",     PickGrid },
+            { "05c_cursor_crate",  CursorCrate },
+            { "05d_cursor_ground", CursorGround },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
@@ -113,6 +118,14 @@ namespace fnviso::autotest
             _MESSAGE("AutoTest:   camera %s, player heading %.1f deg",
                      camera::IsActive() ? "iso" : "vanilla",
                      player ? player->rotZ * 57.2957795f : -1.0f);
+            float cx = -1.0f, cy = -1.0f, hp[3] = {};
+            cursor::GetPos(cx, cy);
+            TESObjectREFR* hov = cursor::Hovered();
+            const bool hit = cursor::HoverPoint(hp);
+            _MESSAGE("AutoTest:   cursor (%.3f, %.3f), hovered %08X \"%s\", point %s(%.0f, %.0f, %.0f)",
+                     cx, cy, hov ? hov->refID : 0u,
+                     hov && hov->baseForm && hov->baseForm->GetTheName() ? hov->baseForm->GetTheName() : "",
+                     hit ? "" : "none ", hp[0], hp[1], hp[2]);
         }
 
         void Finish(const char* why)

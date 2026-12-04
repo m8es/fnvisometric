@@ -83,6 +83,7 @@
     <ClCompile Include="src\Config.cpp" />
     <ClCompile Include="src\AutoTest.cpp" />
     <ClCompile Include="src\Picking.cpp" />
+    <ClCompile Include="src\Cursor.cpp" />
     <ClCompile Include="src\Detour.cpp" />
     <ClCompile Include="src\IsoCamera.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\containers.cpp" />
@@ -113,6 +114,7 @@
     <ClInclude Include="src\Config.h" />
     <ClInclude Include="src\AutoTest.h" />
     <ClInclude Include="src\Picking.h" />
+    <ClInclude Include="src\Cursor.h" />
     <ClInclude Include="src\Detour.h" />
     <ClInclude Include="src\IsoCamera.h" />
   </ItemGroup>

@@ -48,6 +48,12 @@ namespace fnviso::addr
     // (decomp labels 0x004572E0 PickWorldDistance; the debug PDB links it to GetLandHeight
     // and the body is the cell lookup + TESObjectLAND height query.)
     constexpr std::uintptr_t TES_GetLandHeight                 = 0x004572E0;
+    // InterfaceManager cursor. Fields: +0x0C menu mode (1 = gameplay, 2 = menu),
+    // +0x28 cursor Tile*, +0x38/+0x40 cursor position in real screen pixels.
+    constexpr std::uintptr_t InterfaceManager_UpdateCursor      = 0x007118D0; // thiscall
+    constexpr std::uintptr_t InterfaceManager_SetCursorPos      = 0x007151B0; // thiscall (float x01, float y01)
+    constexpr std::uintptr_t InterfaceManager_GetRealScreenWidth  = 0x00706E50; // cdecl float()
+    constexpr std::uintptr_t InterfaceManager_GetRealScreenHeight = 0x00706E20; // cdecl float()
     constexpr std::uintptr_t g_TES                             = 0x011DEA10;
 
     // --- Turn-based combat (M2/M3) ----------------------------------------

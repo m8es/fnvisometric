@@ -1,0 +1,24 @@
+#pragma once
+// Gameplay mouse cursor for the isometric view. Reuses the game's own menu
+// cursor tile and its mouse handling (InterfaceManager::UpdateCursor), and
+// keeps track of what is under it.
+
+class TESObjectREFR;
+
+namespace fnviso::cursor
+{
+    // Called once per frame from the camera hook while the iso view is on.
+    void Update();
+    // Hide the cursor again (iso view switched off).
+    void Hide();
+
+    // Cursor position in [0,1] screen space. False if unknown.
+    bool GetPos(float& sx, float& sy);
+    // Move the cursor (used by AutoTest).
+    void SetPos(float sx, float sy);
+
+    // Reference under the cursor last frame (non-player, interactive or not).
+    TESObjectREFR* Hovered();
+    // World point under the cursor last frame; false if nothing was hit.
+    bool HoverPoint(float out[3]);
+}

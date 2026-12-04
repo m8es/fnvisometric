@@ -12,6 +12,7 @@
 
 #include "Addresses.h"
 #include "Config.h"
+#include "Cursor.h"
 #include "Detour.h"
 
 namespace fnviso::camera
@@ -185,6 +186,7 @@ namespace fnviso::camera
                 ApplyRig();
                 if (GetConfig().hideCrosshair)
                     SetReticleVisible(false);
+                cursor::Update();
             }
         }
     }
@@ -350,6 +352,8 @@ namespace fnviso::camera
         g_rigValid = false;
         if (!on && GetConfig().hideCrosshair)
             SetReticleVisible(true);
+        if (!on)
+            cursor::Hide();
         // The isometric view needs the player's body drawn, so force third person.
         PlayerCharacter* player = *g_thePlayer;
         if (on && player && !player->bThirdPerson)
