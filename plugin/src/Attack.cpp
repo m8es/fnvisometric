@@ -3,6 +3,7 @@
 #include <Windows.h>
 #include <cmath>
 #include <cstdint>
+#include <algorithm>
 #include <cstdio>
 
 #include "common/IDebugLog.h"
@@ -45,6 +46,9 @@ namespace fnviso::attack
         DWORD g_phaseStart = 0;
         bool g_sawAttack = false;
         int g_aimedShots = 0;
+        bool g_willHit = true;          // rolled once per attack (ranged)
+        float g_missYaw = 0.0f, g_missPitch = 0.0f;
+        int g_lastChance = 0;
         DWORD g_drawnAt = 0;
         int g_retries = 0;
 
@@ -125,13 +129,22 @@ namespace fnviso::attack
                     const float len = std::sqrt(dx * dx + dy * dy + dz * dz);
                     if (len > 1.0f)
                     {
-                        zAngle = std::atan2(dx, dy) + spreadHeading;
-                        xAngle = -std::asin(dz / len) + spreadLooking;
+                        zAngle = std::atan2(dx, dy) + spreadHeading + (g_willHit ? 0.0f : g_missYaw);
+                        xAngle = -std::asin(dz / len) + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
                         if (g_aimedShots++ == 0)
-                            _MESSAGE("Attack: shot aimed at %08X, %.0f units, spread %.2f/%.2f deg", g_targetId, len,
-                                     spreadHeading * 57.2958f, spreadLooking * 57.2958f);
+                            _MESSAGE("Attack: shot aimed at %08X, %.0f units, spread %.2f/%.2f deg, %s (%d%%)", g_targetId,
+                                     len, spreadHeading * 57.2958f, spreadLooking * 57.2958f,
+                                     g_willHit ? "hit roll" : "MISS roll", g_lastChance);
                     }
                 }
+            }
+            // A missed roll also lands no damage: beam weapons (lasers) can still clip a
+            // target near the muzzle even when aimed wide.
+            if (shooter && shooter == Player() && g_target && !g_willHit &&
+                (g_phase == Phase::Press || g_phase == Phase::Swing))
+            {
+                noDamage = 1;
+                homing = nullptr;
             }
             return reinterpret_cast<LaunchFn>(g_launch.trampoline)(proj, shooter, cc, weap, ox, oy, oz, zAngle,
                                                                    xAngle, pick, homing, alwaysHit, noDamage,
@@ -203,6 +216,32 @@ namespace fnviso::attack
         Finish();
     }
 
+    int HitChance(Actor* attacker, Actor* target)
+    {
+        // Close to Fallout 2: weapon skill, + Perception-scaled range allowance,
+        // - 4 per "hex" (64 units) past it, clamped to 5..95. Melee: skill + 20.
+        if (!attacker || !target)
+            return 0;
+        TESObjectWEAP* w = attacker->GetEquippedWeapon();
+        const UInt32 skillAV = w ? w->weaponSkill : 38; // 38 = Unarmed
+        float skill = attacker->avOwner.Fn_03(skillAV);
+        if (!(skill >= 0.0f && skill <= 300.0f))
+            skill = 30.0f;
+        float chance;
+        if (IsMelee(w))
+            chance = skill + 20.0f;
+        else
+        {
+            const float per = attacker->avOwner.Fn_03(6);
+            const float hexes = Dist2D(attacker, target) / 64.0f;
+            const float allowed = 2.0f * (per > 0 ? per : 5.0f);
+            chance = skill + 30.0f - 4.0f * (hexes > allowed ? hexes - allowed : 0.0f);
+        }
+        if (chance < 5.0f) chance = 5.0f;
+        if (chance > 95.0f) chance = 95.0f;
+        return static_cast<int>(chance);
+    }
+
     bool Start(Actor* target)
     {
         PlayerCharacter* player = Player();
@@ -213,15 +252,28 @@ namespace fnviso::attack
             _MESSAGE("Attack: already attacking");
             return false;
         }
+        TESObjectWEAP* w = player->GetEquippedWeapon();
         g_target = target;
         g_targetId = target->refID;
         g_sawAttack = false;
         g_aimedShots = 0;
         g_retries = 0;
-        TESObjectWEAP* w = player->GetEquippedWeapon();
+        // Fallout-style to-hit roll for ranged attacks; a miss steers the shot
+        // just wide of the target (enough to clear a man-sized body at range).
+        g_lastChance = HitChance(player, target);
+        g_willHit = static_cast<int>(GetTickCount() * 2654435761u % 100u) < g_lastChance;
+        {
+            const float d = (std::max)(Dist2D(player, target), 64.0f);
+            const float wide = std::atan2(60.0f, d) + 0.03f;                 // radians off-centre
+            const float side = (GetTickCount() & 1) ? 1.0f : -1.0f;
+            g_missYaw = side * wide;
+            g_missPitch = ((GetTickCount() >> 1) & 1 ? 0.5f : -0.3f) * wide;
+        }
+        _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP, %d%% to hit, rolled %s)", g_targetId,
+                 Dist2D(player, target), w ? "weapon" : "unarmed", CostFor(player), g_lastChance,
+                 IsMelee(w) ? "n/a (melee)" : g_willHit ? "hit" : "miss");
         const float dist = Dist2D(player, target);
-        _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP)", g_targetId, dist,
-                 w ? "weapon" : "unarmed", CostFor(player));
+
         if (IsMelee(w) && dist > kMeleeRange)
         {
             const float p[3] = { target->posX, target->posY, target->posZ };

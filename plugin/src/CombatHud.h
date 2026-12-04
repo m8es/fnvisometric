@@ -13,5 +13,7 @@ namespace fnviso::hud
     };
     // Show the panel with these rows and a title line (e.g. "ROUND 2 - YOUR TURN  60/80 AP").
     void Show(const char* title, const Row* rows, int count);
+    // Line under the rows for the hovered target (to-hit chance); null hides it.
+    void SetTarget(const char* line);
     void Hide();
 }

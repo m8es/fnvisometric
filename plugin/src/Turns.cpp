@@ -19,6 +19,7 @@
 #include "Freeze.h"
 #include "Attack.h"
 #include "CombatHud.h"
+#include "Cursor.h"
 #include "nvse/GameAPI.h"
 
 namespace fnviso::turns
@@ -140,6 +141,8 @@ namespace fnviso::turns
         }
 
         DWORD g_lastPanel = 0;
+        Actor* g_debugHover = nullptr;   // AutoTest: pretend the cursor is on this actor
+        DWORD g_debugHoverAt = 0;
         void UpdatePanel(PlayerCharacter* player, bool force)
         {
             const DWORD now = GetTickCount();
@@ -186,6 +189,26 @@ namespace fnviso::turns
                 std::snprintf(title, sizeof(title), "ROUND %d - %s", g_round,
                               g_order.empty() ? "" : GetFullName(g_order[g_turn].actor->baseForm));
             hud::Show(title, rows, n);
+
+            // Hovering a combatant on your turn shows the odds, Fallout style.
+            Actor* hovered = nullptr;
+            if (mine && g_debugHover && now - g_debugHoverAt < 3000)
+                hovered = g_debugHover;
+            else if (mine)
+                for (auto& c : g_order)
+                    if (reinterpret_cast<TESObjectREFR*>(c.actor) == cursor::Hovered() &&
+                        c.actor != reinterpret_cast<Actor*>(player))
+                        hovered = c.actor;
+            if (hovered)
+            {
+                char line[96];
+                std::snprintf(line, sizeof(line), "%s: %d%% to hit, %.0f AP", GetFullName(hovered->baseForm),
+                              attack::HitChance(reinterpret_cast<Actor*>(player), hovered),
+                              attack::CostFor(reinterpret_cast<Actor*>(player)));
+                hud::SetTarget(line);
+            }
+            else
+                hud::SetTarget(nullptr);
         }
 
         void Hud(const char* fmt, ...)
@@ -405,6 +428,12 @@ namespace fnviso::turns
             if (reinterpret_cast<TESObjectREFR*>(c.actor) == ref)
                 return c.actor;
         return nullptr;
+    }
+
+    void DebugHover(Actor* a)
+    {
+        g_debugHover = a;
+        g_debugHoverAt = GetTickCount();
     }
 
     Actor* NearestCombatant()

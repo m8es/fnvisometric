@@ -2,11 +2,14 @@
 
 #include <Windows.h>
 #include <cstdio>
+#include <cstring>
 
 #include "common/IDebugLog.h"
 #include "nvse/PluginAPI.h"
 #include "nvse/GameAPI.h"
 #include "nvse/GameObjects.h"
+#include "nvse/GameForms.h"
+#include "nvse/GameTypes.h"
 
 #include "Addresses.h"
 #include "Config.h"
@@ -70,6 +73,46 @@ namespace fnviso::autotest
         }
         void CutsOff() { occlusion::SetSuspended(true); }
 
+        // Ranged-attack test: give the player a one-handed pistol from FalloutNV.esm and
+        // ammo for it (test only, never saved). Found by scanning form IDs, so no
+        // hard-coded IDs: the first playable-looking WEAP of type OneHandPistol whose
+        // ammo is a plain AMMO form.
+        void ArmPistol()
+        {
+            const char* chosenName = nullptr;
+            UInt32 weapId = 0, ammoId = 0;
+            for (UInt32 id = 0x800; id < 0x00200000 && !weapId; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != kFormType_TESObjectWEAP)
+                    continue;
+                auto* w = static_cast<TESObjectWEAP*>(f);
+                if (w->eWeaponType != 3 || w->value.value == 0 || !w->ammo.ammo ||
+                    w->ammo.ammo->typeID != kFormType_TESAmmo)
+                    continue;
+                const char* name = GetFullName(w);
+                if (!name || !*name || !std::strcmp(name, "<no name>"))
+                    continue;
+                weapId = id;
+                ammoId = w->ammo.ammo->refID;
+                chosenName = name;
+            }
+            if (!weapId)
+            {
+                _MESSAGE("AutoTest:   no pistol found, attacks stay unarmed");
+                return;
+            }
+            _MESSAGE("AutoTest:   arming \"%s\" %08X with ammo %08X (%s)", chosenName, weapId, ammoId,
+                     GetFullName(LookupFormByID(ammoId)));
+            char line[96];
+            std::snprintf(line, sizeof(line), "player.additem %08X 1", weapId);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.additem %08X 60", ammoId);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.equipitem %08X 0 1", weapId);
+            RunConsole(line);
+        }
+
         // Combat prototype: needs [AutoTest] sHostileForm (hex base form ID of a hostile creature).
         void SpawnHostile()
         {
@@ -88,6 +131,12 @@ namespace fnviso::autotest
         }
         void CombatLog() { turns::LogState("step"); }
         void CombatEndTurn() { turns::EndPlayerTurn(); turns::LogState("after end turn"); }
+        void CombatHover()
+        {
+            Actor* foe = turns::NearestCombatant();
+            turns::DebugHover(foe);
+            _MESSAGE("AutoTest:   hover %08X", foe ? foe->refID : 0u);
+        }
         void CombatAttack()
         {
             Actor* foe = turns::NearestCombatant();
@@ -136,8 +185,10 @@ namespace fnviso::autotest
             { "05f3_mid_walk",     ClickAndLog, 900 },
             { "05f4_far_arrived",  LogMove, 4000 },
             { "05g_arrived",       LogMove },
+            { "08a_arm_pistol",    ArmPistol, 1500 },
             { "08_spawn_hostile",  SpawnHostile, 4000 },
             { "08b_combat",        CombatLog, 3000 },
+            { "08b1_hover",        CombatHover, 800 },
             { "08b2_attack",       CombatAttack, 2500 },
             { "08b3_after_attack", CombatLog, 2500 },
             { "08b4_attack2",      CombatAttack, 2500 },

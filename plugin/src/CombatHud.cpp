@@ -23,6 +23,9 @@ namespace fnviso::hud
 
         Tile* g_panel = nullptr;
         Tile* g_title = nullptr;
+        Tile* g_target = nullptr;
+        char g_targetLast[96] = {};
+        int g_shownRows = 0;
         Tile* g_row[kRows] = {};
         bool g_failed = false;
         char g_last[8][96] = {};
@@ -100,6 +103,8 @@ namespace fnviso::hud
                 return false;
             }
             g_title = g_panel->GetChild("FNVIsoTitle");
+            g_target = g_panel->GetChild("FNVIsoTarget");
+            g_targetLast[0] = 0;
             for (int i = 0; i < kRows; ++i)
             {
                 char name[16];
@@ -117,6 +122,7 @@ namespace fnviso::hud
         if (!Ensure())
             return;
         SetF(g_panel, Tile::kTileValue_visible, 1.0f);
+        g_shownRows = count < kRows ? count : kRows;
         SetS(g_title, Tile::kTileValue_string, title);
         for (int i = 0; i < kRows; ++i)
         {
@@ -150,6 +156,26 @@ namespace fnviso::hud
             }
             SetF(t, Tile::kTileValue_visible, 1.0f);
         }
+    }
+
+    void SetTarget(const char* line)
+    {
+        if (!g_panel || !g_target)
+            return;
+        if (!line)
+        {
+            SetF(g_target, Tile::kTileValue_visible, 0.0f);
+            g_targetLast[0] = 0;
+            return;
+        }
+        if (std::strcmp(line, g_targetLast) != 0)
+        {
+            SetS(g_target, Tile::kTileValue_string, line);
+            std::snprintf(g_targetLast, sizeof(g_targetLast), "%s", line);
+        }
+        // Right under the last visible row (rows start at y 94, 26 apart).
+        SetF(g_target, Tile::kTileValue_y, 94.0f + 26.0f * g_shownRows + 8.0f);
+        SetF(g_target, Tile::kTileValue_visible, 1.0f);
     }
 
     void Hide()
