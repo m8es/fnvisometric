@@ -51,15 +51,52 @@ namespace fnviso::pathing
             }
         }
 
+        TESObjectCELL* g_dumped = nullptr;
+        void DumpCell(TESObjectCELL* cell)
+        {
+            if (g_dumped == cell || !cell)
+                return;
+            g_dumped = cell;
+            UInt32 d[16] = {};
+            for (int i = 0; i < 16; ++i)
+                Read(cell, 0x50 + i * 4, d[i]);
+            _MESSAGE("Path: cell %08X @%p +50: %08X %08X %08X %08X | %08X %08X %08X %08X | %08X %08X %08X %08X | %08X %08X %08X %08X",
+                     cell->refID, static_cast<void*>(cell), d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9],
+                     d[10], d[11], d[12], d[13], d[14], d[15]);
+            void* coll = nullptr;
+            if (Read(cell, kCellNavMeshes, coll) && coll)
+            {
+                UInt32 c[4] = {};
+                for (int i = 0; i < 4; ++i)
+                    Read(coll, i * 4, c[i]);
+                _MESSAGE("Path:   +60 -> %p: %08X %08X %08X %08X", coll, c[0], c[1], c[2], c[3]);
+                void* first = nullptr;
+                if (c[1] && Read(reinterpret_cast<void*>(static_cast<std::uintptr_t>(c[1])), 0, first) && first)
+                {
+                    UInt32 n[20] = {};
+                    for (int i = 0; i < 20; ++i)
+                        Read(first, i * 4, n[i]);
+                    _MESSAGE("Path:   mesh0 %p: +00 %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X", first, n[0], n[1], n[2],
+                             n[3], n[4], n[5], n[6], n[7], n[8], n[9]);
+                    _MESSAGE("Path:   mesh0 +28 %08X %08X %08X %08X | +38 %08X %08X %08X %08X", n[10], n[11], n[12], n[13],
+                             n[14], n[15], n[16], n[17]);
+                }
+            }
+        }
+
         bool LoadMeshes(TESObjectCELL* cell, std::vector<Mesh>& out)
         {
+            DumpCell(cell);
             void* coll = nullptr;
             if (!cell || !Read(cell, kCellNavMeshes, coll) || !coll)
                 return false;
             void** buf = nullptr;
             unsigned n = 0;
             if (!Read(coll, 4, buf) || !Read(coll, 8, n) || !buf || n == 0 || n > 64)
+            {
+                _MESSAGE("Path: navmesh array rejected (buf %p, n %u)", static_cast<void*>(buf), n);
                 return false;
+            }
             for (unsigned i = 0; i < n; ++i)
             {
                 void* nm = nullptr;
@@ -69,6 +106,8 @@ namespace fnviso::pathing
                 if (!Read(nm, kVertBuf, m.verts) || !Read(nm, kVertSize, m.nVerts) || !Read(nm, kTriBuf, m.tris) ||
                     !Read(nm, kTriSize, m.nTris))
                     continue;
+                _MESSAGE("Path: navmesh %u @%p: %u verts @%p, %u tris @%p", i, nm, m.nVerts,
+                         static_cast<const void*>(m.verts), m.nTris, static_cast<const void*>(m.tris));
                 if (!m.verts || !m.tris || m.nVerts == 0 || m.nTris == 0 || m.nTris > kMaxTris || m.nVerts > kMaxTris * 3)
                     continue;
                 out.push_back(m);
