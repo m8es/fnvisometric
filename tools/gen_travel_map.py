@@ -24,7 +24,7 @@ def text(name, x, y, s=' ', font=1, depth=96, w=0):
 \t\t<string>{s}</string>
 \t</text>''')
 # Full-screen backdrop, then the frame and its border.
-image('FNVIsoMapBg', 0, 0, 1280, 960, 'black', 250, 90)
+image('FNVIsoMapBg', 0, 0, 1280, 960, 'black', 255, 90)
 image('FNVIsoMapImage', FL, FT, FW, FH, 'solid', 0, 91)
 for n, x, y, w, h in [('T', FL - 4, FT - 4, FW + 8, 3), ('B', FL - 4, FT + FH + 1, FW + 8, 3),
                       ('L', FL - 4, FT - 4, 3, FH + 8), ('R', FL + FW + 1, FT - 4, 3, FH + 8)]:
@@ -40,6 +40,6 @@ image('FNVIsoMapPartyRing', 0, 0, 20, 20, 'black', 0, 95)
 image('FNVIsoMapParty', 0, 0, 14, 14, 'solid', 0, 96)
 text('FNVIsoMapName', 0, 0, ' ', 1, 97)
 text('FNVIsoMapInfo', FL, FT + FH + 14, ' ', 1)
-text('FNVIsoMapHint', FL + FW - 520, FT + FH + 14, 'M or right-click to close', 1, 96, 520)
+text('FNVIsoMapHint', FL, FT + FH + 46, 'M or right-click to close', 1, 96, 520)
 out.append('</rect>\n')
 open(sys.argv[1], 'w').write('\n'.join(out))

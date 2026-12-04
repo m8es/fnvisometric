@@ -5,7 +5,7 @@
 	<image name="FNVIsoMapBg">
 		<filename>interface\FNVIsometric\black.dds</filename>
 		<x>0</x> <y>0</y> <width>1280</width> <height>960</height>
-		<zoom>-1</zoom> <depth>90</depth> <alpha>250</alpha>
+		<zoom>-1</zoom> <depth>90</depth> <alpha>255</alpha>
 	</image>
 	<image name="FNVIsoMapImage">
 		<filename>interface\shared\solid.dds</filename>
@@ -1544,7 +1544,7 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoMapHint">
-		<x>720</x> <y>870</y> <font>1</font> <depth>96</depth> <alpha>255</alpha> <wrapwidth>520</wrapwidth>
+		<x>40</x> <y>902</y> <font>1</font> <depth>96</depth> <alpha>255</alpha> <wrapwidth>520</wrapwidth>
 		<string>M or right-click to close</string>
 	</text>
 </rect>

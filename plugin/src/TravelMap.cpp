@@ -72,6 +72,7 @@ namespace fnviso::travelmap
         bool g_open = false;
         bool g_controlsHeld = false;
         bool g_keyWas = false, g_rmbWas = false;
+        TESObjectCELL* g_openCell = nullptr;
 
         TESWorldSpace* g_world = nullptr;
         float g_nwX = 0, g_nwY = 0, g_seX = 1, g_seY = 1;
@@ -565,6 +566,7 @@ namespace fnviso::travelmap
         g_dest = -1;
         SetF(g_root, Tile::kTileValue_visible, 1.0f);
         g_open = true;
+        g_openCell = p->parentCell;
         HoldControls(true);
         _MESSAGE("Map: open");
         return true;
@@ -631,6 +633,12 @@ namespace fnviso::travelmap
         if (HudTile() != g_hudSeen)
         {
             Close("HUD reloaded");
+            return;
+        }
+        PlayerCharacter* p = *g_thePlayer;
+        if (!g_walking && p && p->parentCell != g_openCell)
+        {
+            Close("player changed cell");
             return;
         }
         if (g_walking)

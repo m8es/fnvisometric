@@ -18,6 +18,7 @@
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Turns.h"
+#include "TravelMap.h"
 
 namespace fnviso::bar
 {
@@ -408,7 +409,7 @@ namespace fnviso::bar
             Hide();
             return;
         }
-        if (camera::InDialogue())
+        if (camera::InDialogue() || travelmap::IsOpen())
         {
             // Bar off, but the vanilla gauges stay hidden (they would dim in behind the menu).
             if (g_root && g_visible && HudTile() == g_hudSeen)

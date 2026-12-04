@@ -350,6 +350,7 @@ namespace fnviso::autotest
         {
             g_travelOk = NoTravelSave();
             RunConsole("killall");
+            RunConsole("tmm 1");   // test only, never saved: every map marker shown and travelable
         }
         void MapOpen()
         {
