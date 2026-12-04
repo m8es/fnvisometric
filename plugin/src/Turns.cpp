@@ -61,6 +61,8 @@ namespace fnviso::turns
         constexpr DWORD kNpcIdleMs = 3000;      // NPC that neither moves nor attacks for this long is done
         constexpr DWORD kAfterAttackMs = 400;   // let the hit land before the next turn
 
+        float AV(Actor* a, UInt32 code) { return a->avOwner.Fn_03(code); }
+
         // The vanilla HUD AP meter shows the player's ActionPoints actor value. In
         // combat we keep that value equal to the turn's AP, so the meter is the
         // combat AP display. Actor::DamageActorValue (vtable 0x3AC); the sign
@@ -138,7 +140,6 @@ namespace fnviso::turns
             QueueUIMessage(buf, 0, nullptr, nullptr, 1.5f, false);
         }
 
-        float AV(Actor* a, UInt32 code) { return a->avOwner.Fn_03(code); }
 
         // Actor::GetCombatTarget (0x008A0360), thiscall: the actor's combat controller target.
         Actor* CombatTarget(Actor* a)
