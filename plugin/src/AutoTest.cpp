@@ -210,12 +210,19 @@ namespace fnviso::autotest
         void CloseDialogue()
         {
             LogDialogue();
-            // TapKey doesn't reach menus. Ask the DialogMenu to say goodbye instead:
-            // eGoodbyeState (+0x2C) = eForceGoodbye (2), which it handles on its next update.
+            // TapKey doesn't reach menus. Do what DialogMenu::DoIdle does when the speaker
+            // can't talk any more: DialogMenu::Close (0x00762160, thiscall), then
+            // fCameraTransitionTime (+0x108) = 0 and eDialogState (+0x28) = eCameraZoomOut (4);
+            // the menu zooms back out and goes away on its own.
             if (auto* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510))
             {
-                *reinterpret_cast<int*>(menu + 0x2C) = 2;
-                _MESSAGE("AutoTest:   forcing goodbye");
+                if (*reinterpret_cast<int*>(menu + 0x28) == 4)
+                    return;
+                _MESSAGE("AutoTest:   ending the conversation");
+                using CloseFn = void(__thiscall*)(void*);
+                reinterpret_cast<CloseFn>(0x00762160)(menu);
+                *reinterpret_cast<float*>(menu + 0x108) = 0.0f;
+                *reinterpret_cast<int*>(menu + 0x28) = 4;
             }
         }
         void CombatHover()
