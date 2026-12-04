@@ -110,6 +110,8 @@
     <ProjectReference Include="$(XNVSEDir)common\common_vc9.vcxproj">
       <Project>{20c6411c-596f-4b85-be4e-8bc91f59d8a6}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <!-- common_vc9 resolves "common/..." includes from $(SolutionDir)\.., so give it xNVSE's own layout. -->
+      <AdditionalProperties>SolutionDir=$(XNVSEDir)nvse\</AdditionalProperties>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
