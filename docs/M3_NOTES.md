@@ -24,8 +24,13 @@ Tested on the PC with AutoTest (Goodsprings, two geckos plus settlers).
   second press 350 ms later lands. Cause unknown; two quick retries cover it.
 - An NPC frozen mid-turn did not drift: the earlier "slide" was a logging artifact.
 
+- Ranged (0.9.x, tested with a Hand Laser): player shots are steered at the
+  target's body in Projectile::Launch. A Fallout-style roll decides hit or miss
+  (skill + 30 - 4 per hex past 2 x PE hexes; melee skill + 20; 5..95). A miss
+  is aimed wide and launched with abDoNoDamage (beams clipped targets anyway).
+  Tested: hit rolls 18 damage, miss rolls 0.
+- Hovering a combatant on your turn shows "Gecko: 51% to hit, 20 AP" under the panel.
+
 ## Open
-- Ranged attacks are untested (test character is unarmed); Projectile::Launch aim
-  hook is installed (5-byte prologue) but has not fired yet.
-- Hit chance is the game's own (spread / melee reach); no to-hit % display yet.
+- Melee hits are still physical (no roll yet).
 - Click-to-move still has no pathfinding.
