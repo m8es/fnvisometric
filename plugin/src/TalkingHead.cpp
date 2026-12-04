@@ -17,6 +17,50 @@ namespace fnviso::talkinghead
         constexpr std::uintptr_t kTileReadFile = 0x00A01B00;
         const char* const kPath = "Data\\Menus\\FNVIsometric\\talking_head.xml";
         void* g_framedMenu = nullptr;
+        void* g_dumpedMenu = nullptr;
+
+        float Val(Tile* t, UInt32 id, bool* formula = nullptr)
+        {
+            Tile::Value* v = t->GetValue(id);
+            if (formula)
+                *formula = v && v->action;
+            return v ? v->num : -1.0f;
+        }
+
+        // Diagnostic: the DialogMenu tile tree with positions, so the FO2-style
+        // layout (reply text and topics under the head) can be placed from data.
+        void DumpTree(Tile* t, int depth)
+        {
+            if (!t || depth > 5)
+                return;
+            bool fx = false, fy = false;
+            float x = Val(t, Tile::kTileValue_x, &fx), y = Val(t, Tile::kTileValue_y, &fy);
+            _MESSAGE("TalkingHead: %*s%s x=%.0f%s y=%.0f%s w=%.0f h=%.0f vis=%.0f wrap=%.0f", depth * 2, "",
+                t->name.m_data ? t->name.m_data : "?", x, fx ? "(f)" : "", y, fy ? "(f)" : "",
+                Val(t, Tile::kTileValue_width), Val(t, Tile::kTileValue_height),
+                Val(t, Tile::kTileValue_visible), Val(t, Tile::kTileValue_wrapwidth));
+            // Children: a doubly linked list whose head node pointer sits at +0x04.
+            auto* node = *reinterpret_cast<Tile::ChildNode**>(reinterpret_cast<char*>(t) + 0x04);
+            for (int n = 0; node && n < 40; node = node->next, ++n)
+                if (node->child)
+                    DumpTree(node->child, depth + 1);
+        }
+
+        void SafeDump(Tile* root, void* menu)
+        {
+            __try
+            {
+                Tile** tiles = reinterpret_cast<Tile**>(reinterpret_cast<char*>(menu) + 0x30);
+                for (int i = 0; i < 4; ++i)
+                    _MESSAGE("TalkingHead: pTiles[%d] = %s", i,
+                             tiles[i] && tiles[i]->name.m_data ? tiles[i]->name.m_data : "(null)");
+                DumpTree(root, 0);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                _MESSAGE("TalkingHead: tile dump faulted");
+            }
+        }
 
         Tile* DialogTile()
         {
@@ -46,7 +90,16 @@ namespace fnviso::talkinghead
         if (!menu)
         {
             g_framedMenu = nullptr;
+            g_dumpedMenu = nullptr;
             return;
+        }
+        // Once per conversation, after the first line is on screen: log the tile tree.
+        if (menu != g_dumpedMenu && *reinterpret_cast<int*>(static_cast<char*>(menu) + 0x28) == 2 &&
+            *reinterpret_cast<bool*>(static_cast<char*>(menu) + 0x104))
+        {
+            g_dumpedMenu = menu;
+            if (Tile* root = DialogTile())
+                SafeDump(root, menu);
         }
         if (menu == g_framedMenu || !GetConfig().talkingHeadFrame)
             return;

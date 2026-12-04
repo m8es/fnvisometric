@@ -31,7 +31,7 @@
 		<filename>interface\FNVIsometric\black.dds</filename>
 		<x>0</x>
 		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
-		<width><copy src="screen()" trait="width"/><mult>0.31</mult></width>
+		<width><copy src="screen()" trait="width"/><mult>0.326</mult></width>
 		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
 		<zoom>-1</zoom>
 		<depth>1</depth>
@@ -40,9 +40,9 @@
 	</image>
 	<image name="FNVIsoTHRight">
 		<filename>interface\FNVIsometric\black.dds</filename>
-		<x><copy src="screen()" trait="width"/><mult>0.645</mult></x>
+		<x><copy src="screen()" trait="width"/><mult>0.661</mult></x>
 		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
-		<width><copy src="screen()" trait="width"/><mult>0.355</mult></width>
+		<width><copy src="screen()" trait="width"/><mult>0.339</mult></width>
 		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
 		<zoom>-1</zoom>
 		<depth>1</depth>
@@ -51,7 +51,7 @@
 	</image>
 	<image name="FNVIsoTHLineT">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><mult>0.31</mult></x>
+		<x><copy src="screen()" trait="width"/><mult>0.326</mult></x>
 		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
 		<width><copy src="screen()" trait="width"/><mult>0.335</mult></width>
 		<height>3</height>
@@ -62,7 +62,7 @@
 	</image>
 	<image name="FNVIsoTHLineB">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><mult>0.31</mult></x>
+		<x><copy src="screen()" trait="width"/><mult>0.326</mult></x>
 		<y><copy src="screen()" trait="height"/><mult>0.58</mult><sub>3</sub></y>
 		<width><copy src="screen()" trait="width"/><mult>0.335</mult></width>
 		<height>3</height>
@@ -73,7 +73,7 @@
 	</image>
 	<image name="FNVIsoTHLineL">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><mult>0.31</mult></x>
+		<x><copy src="screen()" trait="width"/><mult>0.326</mult></x>
 		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
 		<width>3</width>
 		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
@@ -84,7 +84,7 @@
 	</image>
 	<image name="FNVIsoTHLineR">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><mult>0.645</mult><sub>3</sub></x>
+		<x><copy src="screen()" trait="width"/><mult>0.661</mult><sub>3</sub></x>
 		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
 		<width>3</width>
 		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
