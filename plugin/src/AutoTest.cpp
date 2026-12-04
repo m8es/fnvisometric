@@ -977,7 +977,7 @@ namespace fnviso::autotest
         // Talking-head gallery (sSuite=heads): every named Goodsprings speaker, one by one:
         // walk up (moveto), talk (Activate), screenshot the talking head, close.
         const char* const kHeadNames[] = { "Doc Mitchell", "Sunny Smiles", "Trudy", "Chet", "Easy Pete", "Ringo",
-                                            "Joe Cobb", "Victor", "Pretty Sarah", "Billy Knight", "Cheyenne",
+                                            "Joe Cobb", "Victor", "Pretty Sarah", "Billy Knight",
                                             "Goodsprings Settler" };
         std::vector<UInt32> g_heads;
         size_t g_headNext = 0;
@@ -1031,6 +1031,7 @@ namespace fnviso::autotest
             auto* r = static_cast<TESObjectREFR*>(LookupFormByID(id));
             const char* name = r && r->baseForm ? GetFullName(r->baseForm) : "?";
             _MESSAGE("AutoTest:   visiting %08X \"%s\"", id, name);
+            RunConsole("CloseAllMenus");   // a leftover message box (revise character) blocks the next talk
             char line[64];
             std::snprintf(line, sizeof(line), "player.moveto %08X", id);
             RunConsole(line);
@@ -1050,6 +1051,22 @@ namespace fnviso::autotest
             std::snprintf(line, sizeof(line), "%08X.Activate player", id);
             RunConsole(line);
         }
+        // Only Sunny's conversation opened on the first pass: the others were activated the
+        // moment the player landed in a freshly loaded cell. Try again, then have the NPC start it.
+        void HeadRetry()
+        {
+            if (*reinterpret_cast<void* const*>(0x011D9510) || g_headNext == 0)
+                return;
+            const UInt32 id = g_heads[g_headNext - 1];
+            static int attempt = 0;
+            char line[64];
+            if (attempt++ % 2 == 0)
+                std::snprintf(line, sizeof(line), "%08X.Activate player", id);
+            else
+                std::snprintf(line, sizeof(line), "%08X.StartConversation player", id);
+            _MESSAGE("AutoTest:   no conversation yet with %08X, retrying (%s)", id, line);
+            RunConsole(line);
+        }
         void HeadClose()
         {
             LogDialogue();
@@ -1058,7 +1075,8 @@ namespace fnviso::autotest
             g_shotName[0] = 0;
             CloseDialogue();
         }
-#define FNVISO_HEAD_STEPS(n) { "13_go" #n, HeadGo, 6000 }, { "13_talk" #n, HeadTalk, 5000 }, { "13_close" #n, HeadClose, 2500 }
+#define FNVISO_HEAD_STEPS(n) { "13_go" #n, HeadGo, 9000 }, { "13_talk" #n, HeadTalk, 2500 }, { "13_retry" #n, HeadRetry, 2500 }, \
+                             { "13_retry2" #n, HeadRetry, 4000 }, { "13_close" #n, HeadClose, 2500 }
         const Step kHeadSteps[] = {
             { "13_find", HeadsFind, 500 },
             FNVISO_HEAD_STEPS(01), FNVISO_HEAD_STEPS(02), FNVISO_HEAD_STEPS(03), FNVISO_HEAD_STEPS(04),
