@@ -125,7 +125,7 @@
 	</text>
 	<image name="FNVIsoPip0">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>174</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>186</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -135,7 +135,7 @@
 	</image>
 	<image name="FNVIsoPip1">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>193</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>205</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -145,7 +145,7 @@
 	</image>
 	<image name="FNVIsoPip2">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>212</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>224</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -155,7 +155,7 @@
 	</image>
 	<image name="FNVIsoPip3">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>231</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>243</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -165,7 +165,7 @@
 	</image>
 	<image name="FNVIsoPip4">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>250</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>262</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -175,7 +175,7 @@
 	</image>
 	<image name="FNVIsoPip5">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>269</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>281</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -185,7 +185,7 @@
 	</image>
 	<image name="FNVIsoPip6">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>288</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>300</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -195,7 +195,7 @@
 	</image>
 	<image name="FNVIsoPip7">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>307</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>319</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -205,7 +205,7 @@
 	</image>
 	<image name="FNVIsoPip8">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>326</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>338</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>
@@ -215,7 +215,7 @@
 	</image>
 	<image name="FNVIsoPip9">
 		<filename>interface\shared\solid.dds</filename>
-		<x><copy src="screen()" trait="width"/><div>2</div><add>345</add></x>
+		<x><copy src="screen()" trait="width"/><div>2</div><add>357</add></x>
 		<y><copy src="screen()" trait="height"/><sub>102</sub></y>
 		<width>15</width>
 		<height>12</height>

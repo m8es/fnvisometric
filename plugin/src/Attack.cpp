@@ -9,6 +9,7 @@
 #include "common/IDebugLog.h"
 #include "nvse/GameObjects.h"
 #include "nvse/GameForms.h"
+#include "nvse/NiObjects.h"
 
 #include "AutoTest.h"
 #include "BottomBar.h"
@@ -62,6 +63,55 @@ namespace fnviso::attack
         int g_retries = 0;
         bool g_drawKeyDown = false;
         float g_targetHpBefore = 0.0f;
+        int g_aimPart = -1;             // body part of the current attack, -1 = not aimed
+
+        struct Part { const char* name; int modifier; const char* nodes[3]; };
+        const Part kPartList[kParts] = {
+            { "Head",      -40, { "Bip01 Head", "Bip01 Neck1", "Bip01 Neck" } },
+            { "Torso",       0, { "Bip01 Spine2", "Bip01 Spine1", "Bip01 Spine" } },
+            { "Left Arm",  -30, { "Bip01 L UpperArm", "Bip01 L Forearm", nullptr } },
+            { "Right Arm", -30, { "Bip01 R UpperArm", "Bip01 R Forearm", nullptr } },
+            { "Left Leg",  -20, { "Bip01 L Thigh", "Bip01 L Calf", nullptr } },
+            { "Right Leg", -20, { "Bip01 R Thigh", "Bip01 R Calf", nullptr } },
+        };
+
+        // Skeleton node of a body part (NiAVObject::GetObject by name), or null.
+        void* FindPartNode(Actor* t, int part)
+        {
+            if (!t || part < 0 || part >= kParts)
+                return nullptr;
+            NiNode* root = t->GetNiNode();
+            if (!root)
+                return nullptr;
+            for (const char* name : kPartList[part].nodes)
+            {
+                if (!name)
+                    break;
+                void* n = nullptr;
+                __try
+                {
+                    n = root->GetObject(name);
+                }
+                __except (EXCEPTION_EXECUTE_HANDLER)
+                {
+                    n = nullptr;
+                }
+                if (n)
+                    return n;
+            }
+            return nullptr;
+        }
+
+        // World position of a node: NiAVObject world transform translate at +0x88.
+        bool NodeWorldPos(void* node, const Actor* t, float out[3])
+        {
+            const float* p = reinterpret_cast<const float*>(static_cast<std::uint8_t*>(node) + 0x88);
+            if (!std::isfinite(p[0]) || !std::isfinite(p[1]) || !std::isfinite(p[2]) ||
+                std::fabs(p[0] - t->posX) > 400.0f || std::fabs(p[1] - t->posY) > 400.0f)
+                return false;
+            out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
+            return true;
+        }
         DWORD g_startTick = 0;
 
         PlayerCharacter* Player() { return *g_thePlayer; }
@@ -80,6 +130,10 @@ namespace fnviso::attack
         {
             if (!t)
                 return false;
+            if (g_aimPart >= 0)
+                if (void* node = FindPartNode(t, g_aimPart))
+                    if (NodeWorldPos(node, t, out))
+                        return true;
             if (NiNode* n = t->GetNiNode())
             {
                 // NiAVObject world bound center (+0x20), radius (+0x2C).
@@ -116,6 +170,7 @@ namespace fnviso::attack
 
         void Finish()
         {
+            g_aimPart = -1;
             cursor::PassAttackKey(false);
             g_phase = Phase::Idle;
             g_target = nullptr;
@@ -304,6 +359,44 @@ namespace fnviso::attack
 
     bool Start(Actor* target)
     {
+        g_aimPart = -1;
+        return StartImpl(target);
+    }
+
+    bool StartAimed(Actor* target, int part)
+    {
+        if (part < 0 || part >= kParts || !PartAvailable(target, part))
+            return false;
+        g_aimPart = part;
+        if (!StartImpl(target))
+        {
+            g_aimPart = -1;
+            return false;
+        }
+        return true;
+    }
+
+    const char* PartName(int part) { return part >= 0 && part < kParts ? kPartList[part].name : "?"; }
+    int PartModifier(int part) { return part >= 0 && part < kParts ? kPartList[part].modifier : 0; }
+    bool PartAvailable(Actor* target, int part)
+    {
+        // Torso always works (falls back to the body's centre).
+        return part == 1 || FindPartNode(target, part) != nullptr;
+    }
+    int AimedChance(Actor* attacker, Actor* target, int part)
+    {
+        int c = HitChance(attacker, target) + PartModifier(part);
+        return c < 5 ? 5 : c > 95 ? 95 : c;
+    }
+    float ChargeFor(Actor* actor)
+    {
+        const float c = CostFor(actor);
+        return (g_aimPart >= 0 && g_phase != Phase::Idle && actor == reinterpret_cast<Actor*>(Player()))
+                   ? c * kAimedCostMult : c;
+    }
+
+    bool StartImpl(Actor* target)
+    {
         PlayerCharacter* player = Player();
         if (!player || !target || target == reinterpret_cast<Actor*>(player))
             return false;
@@ -323,7 +416,8 @@ namespace fnviso::attack
         g_targetHpBefore = target->avOwner.Fn_03(16);
         // Fallout-style to-hit roll for ranged attacks; a miss steers the shot
         // just wide of the target (enough to clear a man-sized body at range).
-        g_lastChance = g_forceChance >= 0 ? g_forceChance : HitChance(player, target);
+        g_lastChance = g_forceChance >= 0 ? g_forceChance
+                       : g_aimPart >= 0 ? AimedChance(player, target, g_aimPart) : HitChance(player, target);
         g_willHit = static_cast<int>(GetTickCount() * 2654435761u % 100u) < g_lastChance;
         {
             const float d = (std::max)(Dist2D(player, target), 64.0f);
@@ -333,7 +427,8 @@ namespace fnviso::attack
             g_missPitch = ((GetTickCount() >> 1) & 1 ? 0.5f : -0.3f) * wide;
         }
         _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP, %d%% to hit, rolled %s)", g_targetId,
-                 Dist2D(player, target), w ? "weapon" : "unarmed", CostFor(player), g_lastChance,
+                 Dist2D(player, target), w ? "weapon" : "unarmed",
+                 CostFor(player) * (g_aimPart >= 0 ? kAimedCostMult : 1.0f), g_lastChance,
                  g_willHit ? "hit" : "miss");
         const float dist = Dist2D(player, target);
 
@@ -473,7 +568,8 @@ namespace fnviso::attack
                         name = "the target";
                     const float dmg = g_targetHpBefore - g_target->avOwner.Fn_03(16);
                     if (dmg >= 0.5f)
-                        bar::Log("You hit %s: -%.0f HP", name, dmg);
+                        g_aimPart >= 0 ? bar::Log("You hit %s's %s: -%.0f HP", name, PartName(g_aimPart), dmg)
+                                       : bar::Log("You hit %s: -%.0f HP", name, dmg);
                     else if (!g_willHit)
                         bar::Log("You missed %s (%d%%).", name, g_lastChance);
                     else

@@ -104,6 +104,25 @@ namespace fnviso::camera
             if (Pressed(c.keyRotateRight)) g_targetYaw += 45.0f * kDeg;
             if (Pressed(c.keyZoomIn))  g_distance = (std::max)(c.minDistance, g_distance - c.zoomStep);
             if (Pressed(c.keyZoomOut)) g_distance = (std::min)(c.maxDistance, g_distance + c.zoomStep);
+
+            // Mouse wheel zoom: InterfaceManager+0x44 holds this frame's wheel delta
+            // (multiples of 120; InterfaceManager::GetMouseWheel 0x0070EC70 reads it).
+            if (c.wheelZoom)
+            {
+                static float s_lastWheel = 0.0f;
+                static int s_wheelLogs = 0;
+                auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+                const float w = im ? *reinterpret_cast<float*>(im + 0x44) : 0.0f;
+                if (w != 0.0f && w != s_lastWheel)
+                {
+                    const float notches = w / 120.0f;
+                    g_distance = (std::min)(c.maxDistance,
+                                            (std::max)(c.minDistance, g_distance - notches * c.zoomStep * 0.5f));
+                    if (s_wheelLogs++ < 5)
+                        _MESSAGE("Camera: wheel %.0f, distance %.0f", w, g_distance);
+                }
+                s_lastWheel = w;
+            }
         }
 
         Vec3 Cross(const Vec3& a, const Vec3& b)

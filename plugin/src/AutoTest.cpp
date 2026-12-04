@@ -16,6 +16,7 @@
 
 #include "Addresses.h"
 #include "Attack.h"
+#include "AimedShot.h"
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Cursor.h"
@@ -296,6 +297,22 @@ namespace fnviso::autotest
             cursor::SetPos(215.0f / 1280.0f, 881.0f / 960.0f);
             cursor::Click();
         }
+        void AimOpen()
+        {
+            Actor* foe = turns::NearestCombatant();
+            _MESSAGE("AutoTest:   aimed panel on %08X -> %s", foe ? foe->refID : 0u,
+                     aimed::Open(foe) ? "open" : "refused");
+        }
+        void AimHead()
+        {
+            attack::TestForceChance(100);   // make sure the head shot lands, to see the limb hit
+            aimed::TestClickPart(0);
+        }
+        void AimAfter()
+        {
+            attack::TestForceChance(-1);
+            CombatLog();
+        }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -372,6 +389,9 @@ namespace fnviso::autotest
             { "08g_round2",        CombatLog, 20000 },
             { "08h_attack_r2",     CombatAttack, 4000 },
             { "08i_after_r2",      CombatLog, 1500 },
+            { "08i2_aim_open",     AimOpen, 1500 },
+            { "08i3_aim_head",     AimHead, 4500 },
+            { "08i4_after_aim",    AimAfter, 1500 },
             { "08j_arm_melee",     ArmMelee, 1500 },
             { "08k_spawn_melee",   SpawnHostile, 4000 },
             { "08l_combat",        CombatLog, 3000 },
@@ -430,6 +450,15 @@ namespace fnviso::autotest
             std::snprintf(path, sizeof(path), "%s\\%s_%s.bmp",
                           c.autoTestShotDir[0] ? c.autoTestShotDir : ".", FNVISO_VERSION_STRING, name);
             CreateDirectoryA(c.autoTestShotDir[0] ? c.autoTestShotDir : ".", nullptr);
+            // A screenshot while Windows switches desktops (lock screen coming or going)
+            // faulted in the renderer (0x008788DE): only shoot while the game is in front.
+            DWORD pid = 0;
+            GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+            if (pid != GetCurrentProcessId())
+            {
+                _MESSAGE("AutoTest: screenshot %s skipped (game window not in front)", name);
+                return;
+            }
             reinterpret_cast<SaveScreenshotFn>(addr::SaveScreenshot)(path);
             const DWORD attrs = GetFileAttributesA(path);
             const bool ok = attrs != INVALID_FILE_ATTRIBUTES;

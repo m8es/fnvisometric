@@ -19,7 +19,7 @@ namespace fnviso::turns
     float PlayerAP();         // AP left this turn (combat only)
     void EndPlayerTurn();     // hotkey / AutoTest
     Actor* CombatantFor(TESObjectREFR* ref);   // ref if it is a non-player combatant
-    bool PlayerAttack(Actor* target);          // checks AP, then attack::Start
+    bool PlayerAttack(Actor* target, int part = -1);   // checks AP, then attack::Start / StartAimed (part >= 0)
     Actor* NearestCombatant();
     void DebugHover(Actor* a);                 // AutoTest: show the target line for a for 3 s                 // closest non-player combatant (AutoTest)
     void LogState(const char* tag);

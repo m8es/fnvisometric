@@ -471,18 +471,20 @@ namespace fnviso::turns
         return best;
     }
 
-    bool PlayerAttack(Actor* target)
+    bool PlayerAttack(Actor* target, int part)
     {
         if (!IsPlayerTurn() || !target)
             return false;
-        const float cost = attack::CostFor(reinterpret_cast<Actor*>(*g_thePlayer));
+        float cost = attack::CostFor(reinterpret_cast<Actor*>(*g_thePlayer));
+        if (part >= 0)
+            cost *= attack::kAimedCostMult;
         if (g_ap < cost)
         {
             _MESSAGE("Turns: attack refused, %.0f AP left and it costs %.0f", g_ap, cost);
             Hud("Not enough AP (%.0f of %.0f)", g_ap, cost);
             return false;
         }
-        return attack::Start(target);
+        return part >= 0 ? attack::StartAimed(target, part) : attack::Start(target);
     }
 
     void EndPlayerTurn()
@@ -591,7 +593,7 @@ namespace fnviso::turns
         const bool attacking = attack::IsAttacking(active);
         if (attacking && !g_activeWasAttacking)
         {
-            const float cost = attack::CostFor(active);
+            const float cost = attack::ChargeFor(active);
             g_attackStarted = now;
             g_lastActivity = now;
             if (!IsPlayerTurn() && g_ap < cost)
