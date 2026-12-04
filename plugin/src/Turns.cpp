@@ -308,7 +308,6 @@ namespace fnviso::turns
                 g_lastPos[0] = player->posX;
                 g_lastPos[1] = player->posY;
                 SetPlayerControls(true);
-                Hud("Your turn: %.0f AP", g_ap);
             }
             else
             {
@@ -535,8 +534,7 @@ namespace fnviso::turns
             g_ap -= cost;
             ++g_attacksThisTurn;
             _MESSAGE("Turns: %08X attacks (-%.0f AP, %.0f left)", active->refID, cost, g_ap < 0 ? 0.0f : g_ap);
-            if (IsPlayerTurn())
-                Hud("%.0f AP left", g_ap < 0 ? 0.0f : g_ap);
+            UpdatePanel(*g_thePlayer, true);
         }
         if (!attacking && g_activeWasAttacking)
             g_attackEnded = now;
