@@ -1,8 +1,8 @@
 # Generates mod/Menus/FNVIsometric/bottom_bar.xml (pixel layout anchored bottom-centre).
 W = '<copy src="screen()" trait="width"/><div>2</div>'
 H = '<copy src="screen()" trait="height"/>'
-# HUD menu space is 1280 wide (4:3 960 high); the vanilla HUD keeps both bottom corners.
-X0, BW, BH, BOTTOM = -350, 700, 136, 12   # bar left (from centre), width, height, gap to screen bottom
+# HUD menu space is 1280x960. The plugin hides the vanilla HP and AP gauges while the bar shows.
+X0, BW, BH, BOTTOM = -400, 800, 136, 12   # bar left (from centre), width, height, gap to screen bottom
 def X(dx): v = X0 + dx; return f'{W}<add>{v}</add>' if v >= 0 else f'{W}<sub>{-v}</sub>'
 def Y(dy): return f'{H}<sub>{BOTTOM + BH - dy}</sub>'
 out = ['''<!-- FNV Isometric: Fallout-style bottom bar (message log, HP, AP pips, active weapon).
@@ -34,16 +34,16 @@ def text(name, dx, dy, s=' ', font=1, wrap=None):
 \t\t<string>{s}</string>
 \t</text>''')
 image('FNVIsoBarBg', 0, 0, BW, BH, alpha=215)
-for n, dx, dy, w, h in [('T', 0, 0, BW, 2), ('B', 0, BH - 2, BW, 2), ('L', 0, 0, 2, BH), ('R', BW - 2, 0, 2, BH), ('D', 410, 8, 2, BH - 16)]:
+for n, dx, dy, w, h in [('T', 0, 0, BW, 2), ('B', 0, BH - 2, BW, 2), ('L', 0, 0, 2, BH), ('R', BW - 2, 0, 2, BH), ('D', 480, 8, 2, BH - 16)]:
     image('FNVIsoBarLine' + n, dx, dy, w, h, tex='solid', alpha=230, depth=52)
 for i in range(4):
     text(f'FNVIsoLog{i}', 12, 6 + 31 * i)
-text('FNVIsoHP', 426, 6)
-text('FNVIsoAPLabel', 426, 37, 'AP')
+text('FNVIsoHP', 496, 6)
+text('FNVIsoAPLabel', 496, 37, 'AP')
 for i in range(10):
-    image(f'FNVIsoPip{i}', 500 + 19 * i, 46, 15, 12, tex='solid', alpha=60, depth=53)
-text('FNVIsoWeapon', 426, 68)
-text('FNVIsoWeapInfo', 426, 99)
+    image(f'FNVIsoPip{i}', 570 + 19 * i, 46, 15, 12, tex='solid', alpha=60, depth=53)
+text('FNVIsoWeapon', 496, 68)
+text('FNVIsoWeapInfo', 496, 99)
 out.append('</rect>\n')
 import sys
 open(sys.argv[1], 'w').write('\n'.join(out))

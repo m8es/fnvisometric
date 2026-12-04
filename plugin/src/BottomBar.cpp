@@ -26,7 +26,7 @@ namespace fnviso::bar
         constexpr std::uintptr_t kTileSetString = 0x00A01350;  // thiscall(id, const char*, propagate)
         const char* const kPath = "Data\\Menus\\FNVIsometric\\bottom_bar.xml";
         constexpr int kLogLines = 4, kPips = 10, kLineLen = 64;
-        constexpr int kLogChars = 34;   // one line of the log column at font 1 (no wrapping)
+        constexpr int kLogChars = 40;   // one line of the log column at font 1 (no wrapping)
         constexpr UInt32 kAV_ActionPoints = 12, kAV_Health = 16;
 
         Tile* g_hudSeen = nullptr;
@@ -83,37 +83,58 @@ namespace fnviso::bar
             }
         }
 
-        // One-time diagnostic: the HUD's top tiles with positions, to pick vanilla
-        // elements the bar should replace (HP, compass, AP gauges).
-        void DumpTree(Tile* t, int depth)
+
+        // Vanilla HUD pieces the bar replaces or would cover. Gauges are hidden (the bar
+        // shows HP and AP); the activation prompt, enemy health and subtitles move up
+        // above the bar. Originals are restored when the bar hides. HUD space 1280x960.
+        struct Override { const char* name; UInt32 id; float value; Tile* tile; float saved; bool active; };
+        Override g_over[] = {
+            { "HitPoints",    Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "ActionPoints", Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "Info",         Tile::kTileValue_y,       700.0f, nullptr, 0, false },
+            { "EnemyHealth",  Tile::kTileValue_y,       752.0f, nullptr, 0, false },
+            { "Subtitles",    Tile::kTileValue_y,       580.0f, nullptr, 0, false },
+        };
+
+        void ApplyOverrides(Tile* hud)
         {
-            if (!t || depth > 2)
-                return;
-            Tile::Value* x = t->GetValue(Tile::kTileValue_x);
-            Tile::Value* y = t->GetValue(Tile::kTileValue_y);
-            Tile::Value* w = t->GetValue(Tile::kTileValue_width);
-            Tile::Value* h = t->GetValue(Tile::kTileValue_height);
-            Tile::Value* v = t->GetValue(Tile::kTileValue_visible);
-            _MESSAGE("Bar: HUD %*s%s x=%.0f y=%.0f w=%.0f h=%.0f vis=%.0f", depth * 2, "",
-                     t->name.m_data ? t->name.m_data : "?", x ? x->num : -1.f, y ? y->num : -1.f, w ? w->num : -1.f,
-                     h ? h->num : -1.f, v ? v->num : -1.f);
-            auto* node = *reinterpret_cast<Tile::ChildNode**>(reinterpret_cast<char*>(t) + 0x04);
-            for (int n = 0; node && n < 60; node = node->next, ++n)
-                if (node->child)
-                    DumpTree(node->child, depth + 1);
+            for (auto& o : g_over)
+            {
+                if (!o.tile)
+                    o.tile = hud->GetChild(o.name);
+                if (!o.tile)
+                    continue;
+                Tile::Value* v = o.tile->GetValue(o.id);
+                if (!v)
+                    continue;
+                if (!o.active)
+                {
+                    o.saved = v->num;
+                    o.active = true;
+                }
+                if (v->num != o.value)   // the game re-evaluates some of these: hold them every frame
+                    SetF(o.tile, o.id, o.value);
+            }
         }
-        void SafeDump(Tile* t)
+
+        void RestoreOverrides()
         {
-            __try
+            for (auto& o : g_over)
             {
-                DumpTree(t, 0);
-            }
-            __except (EXCEPTION_EXECUTE_HANDLER)
-            {
-                _MESSAGE("Bar: HUD dump faulted");
+                if (o.tile && o.active)
+                    SetF(o.tile, o.id, o.saved);
+                o.active = false;
             }
         }
-        bool g_dumped = false;
+
+        void ForgetOverrides()
+        {
+            for (auto& o : g_over)
+            {
+                o.tile = nullptr;
+                o.active = false;
+            }
+        }
 
         bool Ensure()
         {
@@ -124,6 +145,7 @@ namespace fnviso::bar
             {
                 g_hudSeen = hud;
                 g_root = nullptr;
+                ForgetOverrides();
             }
             if (g_root)
                 return true;
@@ -157,11 +179,6 @@ namespace fnviso::bar
             g_cLit = -1;
             g_logDirty = true;
             g_visible = false;
-            if (!g_dumped)
-            {
-                g_dumped = true;
-                SafeDump(hud);
-            }
             _MESSAGE("Bar: loaded (log %p, hp %p, pip0 %p, weapon %p)", static_cast<void*>(g_log[0]),
                      static_cast<void*>(g_hp), static_cast<void*>(g_pip[0]), static_cast<void*>(g_weap));
             return true;
@@ -207,6 +224,7 @@ namespace fnviso::bar
             __try
             {
                 Refresh(p);
+                ApplyOverrides(g_hudSeen);
                 return true;
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
@@ -268,7 +286,10 @@ namespace fnviso::bar
     void Hide()
     {
         if (g_root && g_visible && HudTile() == g_hudSeen)
+        {
             SetF(g_root, Tile::kTileValue_visible, 0.0f);
+            RestoreOverrides();
+        }
         g_visible = false;
     }
 }
