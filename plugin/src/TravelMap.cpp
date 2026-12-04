@@ -767,6 +767,12 @@ namespace fnviso::travelmap
             float done = g_done + GetConfig().travelSpeed * dt;
             if (done >= g_total)
             {
+                // Wait (a few seconds at most) for the ground at the destination to be ready, so
+                // the arrival lands on it instead of at a map marker floating in the air.
+                const TESObjectREFR* dest = g_markers[g_dest].ref;
+                float ground;
+                if (!g_journeyNeedsFinish && !LandHeight(dest->posX, dest->posY, ground) && ++g_landMisses < 240)
+                    return;
                 g_done = g_total;
                 EndJourney("arrived", true);
                 return;
