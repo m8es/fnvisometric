@@ -33,7 +33,8 @@ namespace fnviso::attack
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
         constexpr DWORD kSwingTimeoutMs = 3000;
-        constexpr DWORD kRetryAfterMs = 700;        // a swing shows up within a frame or two when the press lands
+        constexpr DWORD kRetryAfterMs = 350;        // a swing shows up within a frame or two when the press lands
+        constexpr int kMaxRetries = 2;              // the first press of a turn is often dropped (cause unknown)
 
         enum class Phase { Idle, Approach, Face, Draw, Press, Swing };
 
@@ -45,7 +46,7 @@ namespace fnviso::attack
         bool g_sawAttack = false;
         int g_aimedShots = 0;
         DWORD g_drawnAt = 0;
-        bool g_retried = false;
+        int g_retries = 0;
 
         PlayerCharacter* Player() { return *g_thePlayer; }
 
@@ -216,7 +217,7 @@ namespace fnviso::attack
         g_targetId = target->refID;
         g_sawAttack = false;
         g_aimedShots = 0;
-        g_retried = false;
+        g_retries = 0;
         TESObjectWEAP* w = player->GetEquippedWeapon();
         const float dist = Dist2D(player, target);
         _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP)", g_targetId, dist,
@@ -302,11 +303,11 @@ namespace fnviso::attack
         case Phase::Swing:
             if (IsAttacking(player))
                 g_sawAttack = true;
-            else if (!g_sawAttack && inPhase >= kRetryAfterMs && !g_retried)
+            else if (!g_sawAttack && inPhase >= kRetryAfterMs && g_retries < kMaxRetries)
             {
                 // The press was swallowed (still in a draw/stance transition): one more try.
-                g_retried = true;
-                _MESSAGE("Attack: no swing seen, pressing again");
+                ++g_retries;
+                _MESSAGE("Attack: no swing seen, pressing again (%d)", g_retries);
                 PressAttack(true);
                 SetPhase(Phase::Press);
                 break;

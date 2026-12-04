@@ -8,7 +8,7 @@
 	<width>420</width>
 	<height>260</height>
 	<text name="FNVIsoTitle">
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>60</y>
 		<font>3</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -17,7 +17,7 @@
 	</text>
 	<text name="FNVIsoRow0">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>94</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -26,7 +26,7 @@
 	</text>
 	<text name="FNVIsoRow1">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>120</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -35,7 +35,7 @@
 	</text>
 	<text name="FNVIsoRow2">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>146</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -44,7 +44,7 @@
 	</text>
 	<text name="FNVIsoRow3">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>172</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -53,7 +53,7 @@
 	</text>
 	<text name="FNVIsoRow4">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>198</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -62,7 +62,7 @@
 	</text>
 	<text name="FNVIsoRow5">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>224</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -71,7 +71,7 @@
 	</text>
 	<text name="FNVIsoRow6">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>250</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>
@@ -80,7 +80,7 @@
 	</text>
 	<text name="FNVIsoRow7">
 		<visible>0</visible>
-		<x><copy src="screen()" trait="width"/><sub>460</sub></x>
+		<x><copy src="screen()" trait="width"/><sub>600</sub></x>
 		<y>276</y>
 		<font>1</font>
 		<red>255</red> <green>182</green> <blue>66</blue>

@@ -131,7 +131,9 @@ namespace fnviso::hud
             const Row& r = rows[i];
             char line[96];
             std::snprintf(line, sizeof(line), "%s %s  %.0f/%.0f HP", r.active ? ">" : "  ", r.name, r.hp, r.hpMax);
-            // Active row white; the player green; everyone else amber.
+            // The HUD's system colour overrides text colours, so the active row is
+            // marked by full opacity (others dimmed) besides the ">" marker.
+            SetF(t, Tile::kTileValue_alpha, r.active ? 255.0f : 150.0f);
             const float red = r.active ? 255.0f : r.player ? 120.0f : 255.0f;
             const float green = r.active ? 255.0f : r.player ? 255.0f : 182.0f;
             const float blue = r.active ? 255.0f : r.player ? 120.0f : 66.0f;
