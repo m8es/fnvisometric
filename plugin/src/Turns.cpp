@@ -500,6 +500,15 @@ namespace fnviso::turns
         }
     }
 
+    int Combatants(Actor** out, int max)
+    {
+        int n = 0;
+        for (auto& c : g_order)
+            if (n < max && c.actor && c.actor != reinterpret_cast<Actor*>(*g_thePlayer))
+                out[n++] = c.actor;
+        return n;
+    }
+
     void LogState(const char* tag)
     {
         PlayerCharacter* player = *g_thePlayer;
@@ -637,6 +646,18 @@ namespace fnviso::turns
                     _MESSAGE("Turns: player out of AP");
                     NextTurn();
                 }
+                return;
+            }
+            // Fallout 2 style: once your last attack has played out and you can't
+            // afford another, the turn passes on its own (you can still walk first:
+            // this only fires after an attack, never while you're moving).
+            if (cfg.autoEndTurn && g_attacksThisTurn > 0 && !attack::Busy() && !settling &&
+                !move::IsMoving() && !ManualMove() &&
+                std::round(g_ap) < std::round(attack::CostFor(reinterpret_cast<Actor*>(player))))
+            {
+                _MESSAGE("Turns: player can't afford another attack (%.0f AP), turn ends", g_ap);
+                Hud("Out of AP for attacks: turn ends");
+                EndPlayerTurn();
                 return;
             }
             const bool spaceDown = (GetAsyncKeyState(cfg.keyEndTurn) & 0x8000) != 0;

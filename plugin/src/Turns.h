@@ -22,5 +22,6 @@ namespace fnviso::turns
     bool PlayerAttack(Actor* target, int part = -1);   // checks AP, then attack::Start / StartAimed (part >= 0)
     Actor* NearestCombatant();
     void DebugHover(Actor* a);                 // AutoTest: show the target line for a for 3 s                 // closest non-player combatant (AutoTest)
+    int Combatants(Actor** out, int max);      // non-player combatants this fight
     void LogState(const char* tag);
 }

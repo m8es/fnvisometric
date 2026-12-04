@@ -950,7 +950,10 @@ namespace fnviso::autotest
             if (turns::InCombat() && turns::IsPlayerTurn() && !attack::Busy())
             {
                 Actor* foe = turns::NearestCombatant();
-                _MESSAGE("AutoTest:   player attacks %08X -> %s", foe ? foe->refID : 0u, foe && turns::PlayerAttack(foe) ? "started" : "refused");
+                const bool ok = foe && turns::PlayerAttack(foe);
+                _MESSAGE("AutoTest:   player attacks %08X -> %s", foe ? foe->refID : 0u, ok ? "started" : "refused, ending turn");
+                if (!ok)
+                    turns::EndPlayerTurn();
             }
         }
         void TutFightEnd() { turns::LogState("fight end"); RunConsole("killall"); }

@@ -68,6 +68,7 @@ namespace fnviso
         c.cutOccluders        = ri("View", "bCutOccluders", c.cutOccluders) != 0;
         c.turnBased           = ri("Combat", "bTurnBased", c.turnBased) != 0;
         c.moveUnitsPerAP      = rf("Combat", "fMoveUnitsPerAP", c.moveUnitsPerAP);
+        c.autoEndTurn         = ri("Combat", "bAutoEndTurn", c.autoEndTurn) != 0;
         c.npcTurnSeconds      = rf("Combat", "fNpcTurnSeconds", c.npcTurnSeconds);
         c.keyEndTurn          = ri("Keys", "iEndTurn", c.keyEndTurn);
         if (c.moveUnitsPerAP < 1.0f) c.moveUnitsPerAP = 1.0f;

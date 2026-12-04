@@ -17,6 +17,7 @@
 #include "Cursor.h"
 #include "Detour.h"
 #include "Move.h"
+#include "Turns.h"
 
 namespace fnviso::attack
 {
@@ -64,6 +65,12 @@ namespace fnviso::attack
         int g_retries = 0;
         bool g_drawKeyDown = false;
         float g_targetHpBefore = 0.0f;
+        // Everyone else in the fight too: a swing or a stray shot can land on a
+        // different foe than the one clicked, and the log should name the one hurt.
+        constexpr int kMaxSnap = 16;
+        Actor* g_snapActor[kMaxSnap] = {};
+        float g_snapHp[kMaxSnap] = {};
+        int g_snapCount = 0;
         int g_aimPart = -1;             // body part of the current attack, -1 = not aimed
         // Free shot: out of combat, at a point (a bottle on a fence, a can, a barrel) instead of an actor.
         bool g_free = false;
@@ -304,6 +311,10 @@ namespace fnviso::attack
         }
 
         constexpr float kGravity = 9.8f * 69.99f;   // game units / s^2 (Havok gravity, 70 units a metre)
+        constexpr float kMinLob = 0.35f;            // ~20 degrees: the flattest throw we make
+        UInt32 g_lobRef = 0;
+        DWORD g_lobAt = 0, g_lobNext = 0;
+        float g_lobAim[3] = {};
 
         using LaunchFn = void*(__cdecl*)(void*, void*, void*, void*, float, float, float, float, float, void*, void*,
                                          int, int, float, float, void*);
@@ -315,6 +326,8 @@ namespace fnviso::attack
                                   float zAngle, float xAngle, void* pick, void* homing, int alwaysHit, int noDamage,
                                   float spreadHeading, float spreadLooking, void* cell)
         {
+            BGSProjectile* lobProj = nullptr;
+            float lobSpeed = 0.0f;
             if (shooter && shooter == Player() && HasTarget() &&
                 (g_phase == Phase::Press || g_phase == Phase::Swing))
             {
@@ -335,12 +348,27 @@ namespace fnviso::attack
                         {
                             const float v2 = pf->speed * pf->speed, x = std::sqrt(dx * dx + dy * dy);
                             const float disc = v2 * v2 - grav * (grav * x * x + 2.0f * dz * v2);
-                            const float theta = disc >= 0.0f && x > 1.0f ? std::atan((v2 - std::sqrt(disc)) / (grav * x))
-                                                                         : 0.7854f;   // out of reach: 45 degrees, as far as it goes
+                            float theta = disc >= 0.0f && x > 1.0f ? std::atan((v2 - std::sqrt(disc)) / (grav * x))
+                                                                   : 0.7854f;   // out of reach: 45 degrees, as far as it goes
+                            // A flat (or downhill) low solution skims the ground and stops short when it
+                            // first touches: throw it up at least kMinLob and slow it to match, so it drops
+                            // onto the point instead of bouncing along.
+                            if (disc >= 0.0f && x > 1.0f && theta < kMinLob)
+                            {
+                                const float ct = std::cos(kMinLob), h = x * std::tan(kMinLob) - dz;
+                                if (h > 1.0f)
+                                {
+                                    lobSpeed = std::sqrt(grav * x * x / (2.0f * ct * ct * h));
+                                    theta = kMinLob;
+                                }
+                            }
                             xAngle = -theta + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
+                            lobProj = const_cast<BGSProjectile*>(pf);
                             if (g_aimedShots == 0)
-                                _MESSAGE("Attack: lobbed (speed %.0f, gravity %.2f): %.1f deg up for %.0f units%s", pf->speed,
-                                         pf->gravity, theta * 57.2958f, x, disc >= 0.0f ? "" : " (out of reach)");
+                                _MESSAGE("Attack: lobbed (speed %.0f -> %.0f, gravity %.2f): %.1f deg up for %.0f units, %.0f down%s",
+                                         pf->speed, lobSpeed > 0.0f ? lobSpeed : pf->speed, pf->gravity, theta * 57.2958f,
+                                         x, -dz, disc >= 0.0f ? "" : " (out of reach)");
+                            g_lobAim[0] = c[0], g_lobAim[1] = c[1], g_lobAim[2] = c[2];
                         }
                         if (g_aimedShots++ == 0)
                             _MESSAGE("Attack: shot aimed at %08X from (%.0f, %.0f, %.0f) to (%.0f, %.0f, %.0f), %.0f units, spread %.2f/%.2f deg, %s (%d%%)", g_targetId,
@@ -357,9 +385,53 @@ namespace fnviso::attack
                 noDamage = 1;
                 homing = nullptr;
             }
-            return reinterpret_cast<LaunchFn>(g_launch.trampoline)(proj, shooter, cc, weap, ox, oy, oz, zAngle,
-                                                                   xAngle, pick, homing, alwaysHit, noDamage,
-                                                                   spreadHeading, spreadLooking, cell);
+            const float savedSpeed = lobProj ? lobProj->speed : 0.0f;
+            if (lobProj && lobSpeed > 0.0f)
+                lobProj->speed = lobSpeed;
+            void* out = reinterpret_cast<LaunchFn>(g_launch.trampoline)(proj, shooter, cc, weap, ox, oy, oz, zAngle,
+                                                                        xAngle, pick, homing, alwaysHit, noDamage,
+                                                                        spreadHeading, spreadLooking, cell);
+            if (lobProj)
+            {
+                lobProj->speed = savedSpeed;
+                // Follow it for a few seconds: where it really lands, and whether it goes off.
+                auto* r = static_cast<TESObjectREFR*>(out);
+                g_lobRef = r ? r->refID : 0;
+                g_lobAt = GetTickCount();
+                g_lobNext = g_lobAt;
+            }
+            return out;
+        }
+
+        // Thrown-projectile tracker (diagnostics): logs the flight every 250 ms for 6 s.
+        void TickLob()
+        {
+            if (!g_lobRef)
+                return;
+            const DWORD now = GetTickCount();
+            if (now < g_lobNext)
+                return;
+            g_lobNext = now + 250;
+            auto* r = static_cast<TESObjectREFR*>(LookupFormByID(g_lobRef));
+            const unsigned ms = now - g_lobAt;
+            if (!r || r->parentCell == nullptr || (r->flags & 0x820))
+            {
+                _MESSAGE("Attack: thrown %08X gone after %u ms (exploded or removed)", g_lobRef, ms);
+                g_lobRef = 0;
+                return;
+            }
+            float p[3] = { r->posX, r->posY, r->posZ };
+            if (NiNode* n = r->GetNiNode())
+            {
+                const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88);
+                if (std::isfinite(t[0]) && std::isfinite(t[2]))
+                    p[0] = t[0], p[1] = t[1], p[2] = t[2];
+            }
+            const float ex = p[0] - g_lobAim[0], ey = p[1] - g_lobAim[1];
+            _MESSAGE("Attack: thrown %08X at %u ms: (%.0f, %.0f, %.0f), %.0f units from the aim point", g_lobRef, ms, p[0],
+                     p[1], p[2], std::sqrt(ex * ex + ey * ey));
+            if (ms > 6000)
+                g_lobRef = 0;
         }
 
         using FindMeleeFn = void*(__thiscall*)(Actor*);
@@ -596,6 +668,9 @@ namespace fnviso::attack
         g_meleeWhiffs = 0;
         g_startTick = GetTickCount();
         g_targetHpBefore = target->avOwner.Fn_03(16);
+        g_snapCount = turns::Combatants(g_snapActor, kMaxSnap);
+        for (int i = 0; i < g_snapCount; ++i)
+            g_snapHp[i] = g_snapActor[i]->avOwner.Fn_03(16);
         // Fallout-style to-hit roll for ranged attacks; a miss steers the shot
         // just wide of the target (enough to clear a man-sized body at range).
         g_lastChance = g_forceChance >= 0 ? g_forceChance
@@ -642,6 +717,7 @@ namespace fnviso::attack
     void Update()
     {
         TickTopple();
+        TickLob();
         if (g_phase == Phase::Idle)
             return;
         PlayerCharacter* player = Player();
@@ -761,7 +837,28 @@ namespace fnviso::attack
                     const char* name = GetFullName(g_target->baseForm);
                     if (!name || !*name)
                         name = "the target";
-                    const float dmg = g_targetHpBefore - g_target->avOwner.Fn_03(16);
+                    float dmg = g_targetHpBefore - g_target->avOwner.Fn_03(16);
+                    if (dmg < 0.5f)
+                    {
+                        // Nothing on the one we aimed at: did it land on someone else?
+                        for (int i = 0; i < g_snapCount; ++i)
+                        {
+                            Actor* other = g_snapActor[i];
+                            if (other == g_target || !other || !other->baseForm)
+                                continue;
+                            const float d = g_snapHp[i] - other->avOwner.Fn_03(16);
+                            if (d >= 0.5f)
+                            {
+                                const char* n2 = GetFullName(other->baseForm);
+                                _MESSAGE("Attack: aimed at %08X, damage landed on %08X (-%.0f)", g_target->refID,
+                                         other->refID, d);
+                                name = n2 && *n2 ? n2 : "someone else";
+                                dmg = d;
+                                g_aimPart = -1;
+                                break;
+                            }
+                        }
+                    }
                     if (dmg >= 0.5f)
                         g_aimPart >= 0 ? bar::Log("You hit %s's %s: -%.0f HP", name, PartName(g_aimPart), dmg)
                                        : bar::Log("You hit %s: -%.0f HP", name, dmg);
