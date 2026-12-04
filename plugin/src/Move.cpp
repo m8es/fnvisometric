@@ -15,7 +15,7 @@ namespace fnviso::move
 {
     namespace
     {
-        constexpr float kArriveDist = 48.0f;      // units, 2D
+        constexpr float kArriveDist = 30.0f;      // units, 2D
         constexpr DWORD kStuckWindowMs = 1200;
         constexpr float kStuckMinTravel = 24.0f;  // must cover this per window
         constexpr DWORD kMaxMoveMs = 60000;

@@ -28,6 +28,7 @@ namespace fnviso::autotest
         {
             const char* name;
             void (*action)();
+            unsigned waitMs = 0;   // 0 = kStepWaitMs
         };
 
         void NoOp() {}
@@ -40,12 +41,15 @@ namespace fnviso::autotest
         void CursorCrate() { cursor::SetPos(0.70f, 0.50f); }
         void CursorGround() { cursor::SetPos(0.30f, 0.35f); }
         void ClickGround() { cursor::Click(); }
+        // Far point back toward the start, down-right on screen; screenshot ~1 s in.
+        void AimFar() { cursor::SetPos(0.75f, 0.85f); }
         void LogMove()
         {
             PlayerCharacter* p = *g_thePlayer;
             _MESSAGE("AutoTest:   player at (%.0f, %.0f, %.0f), %s", p ? p->posX : 0.f, p ? p->posY : 0.f,
                      p ? p->posZ : 0.f, move::IsMoving() ? "moving" : "stopped");
         }
+        void ClickAndLog() { cursor::Click(); LogMove(); }
 
         // Pick at a grid of screen points and log what the game's activation caster finds.
         void PickGrid()
@@ -83,6 +87,9 @@ namespace fnviso::autotest
             { "05d_cursor_ground", CursorGround },
             { "05e_click_ground",  ClickGround },
             { "05f_walking",       LogMove },
+            { "05f2_aim_far",      AimFar, 500 },
+            { "05f3_mid_walk",     ClickAndLog, 900 },
+            { "05f4_far_arrived",  LogMove, 4000 },
             { "05g_arrived",       LogMove },
             { "06_vanilla",   CameraOff },
         };
@@ -126,9 +133,10 @@ namespace fnviso::autotest
             g_shots += ok ? 1 : 0;
             _MESSAGE("AutoTest: screenshot %s -> %s", path, ok ? "OK" : "MISSING (is bAllowScreenShot=1 and MSAA off?)");
             PlayerCharacter* player = *g_thePlayer;
-            _MESSAGE("AutoTest:   camera %s, player heading %.1f deg",
+            _MESSAGE("AutoTest:   camera %s, player heading %.1f deg at (%.0f, %.0f), %s",
                      camera::IsActive() ? "iso" : "vanilla",
-                     player ? player->rotZ * 57.2957795f : -1.0f);
+                     player ? player->rotZ * 57.2957795f : -1.0f, player ? player->posX : 0.f,
+                     player ? player->posY : 0.f, move::IsMoving() ? "moving" : "still");
             float cx = -1.0f, cy = -1.0f, hp[3] = {};
             cursor::GetPos(cx, cy);
             TESObjectREFR* hov = cursor::Hovered();
@@ -213,7 +221,7 @@ namespace fnviso::autotest
                 g_actionDone = true;
                 g_stageStart = GetTickCount();
             }
-            else if (Elapsed() > kStepWaitMs)
+            else if (Elapsed() > (kSteps[g_step].waitMs ? kSteps[g_step].waitMs : kStepWaitMs))
             {
                 Screenshot(kSteps[g_step].name);
                 ++g_step;

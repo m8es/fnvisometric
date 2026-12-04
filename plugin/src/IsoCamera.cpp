@@ -60,6 +60,20 @@ namespace fnviso::camera
             return pid == GetCurrentProcessId();
         }
 
+        float g_idleHeading = 0.0f;
+        bool g_idleHeadingValid = false;
+
+        bool ManualMoveHeld()
+        {
+            if (!GameHasFocus())
+                return false;
+            const int keys[] = { 'W', 'A', 'S', 'D', VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT };
+            for (int k : keys)
+                if (GetAsyncKeyState(k) & 0x8000)
+                    return true;
+            return false;
+        }
+
         // True once per key press (edge-triggered).
         bool Pressed(int vk)
         {
@@ -122,14 +136,19 @@ namespace fnviso::camera
 
             // Face the player "up the screen" so W/A/S/D move up/left/down/right on screen.
             // Interim until click-to-move; the mouse no longer turns the player in this view.
-            // While walking to a clicked point, face the destination instead.
+            // Heading is always driven here so the mouse (now the cursor) never turns the player:
+            // - walking to a clicked point: face the destination;
+            // - WASD held: face up-screen so keys move relative to the screen;
+            // - idle: keep whatever we faced last (no snap back after a click-move).
             float moveHeading;
-            const bool clickMoving = move::HeadingOverride(moveHeading);
-            if (c.lockHeadingToCamera || clickMoving)
+            if (move::HeadingOverride(moveHeading))
+                g_idleHeading = moveHeading;
+            else if (c.lockHeadingToCamera && (!g_idleHeadingValid || ManualMoveHeld()))
+                g_idleHeading = g_targetYaw;
+            g_idleHeadingValid = true;
             {
                 using SetHeadingFn = void(__thiscall*)(void*, float);
-                reinterpret_cast<SetHeadingFn>(addr::MobileObject_SetHeading)(player,
-                                                                             clickMoving ? moveHeading : g_targetYaw);
+                reinterpret_cast<SetHeadingFn>(addr::MobileObject_SetHeading)(player, g_idleHeading);
             }
 
             const float pitch = c.pitchDegrees * kDeg;
@@ -208,6 +227,7 @@ namespace fnviso::camera
         g_yaw = g_targetYaw = c.startYawDegrees * kDeg;
         g_distance = c.distance;
         g_lastTick = 0;
+        g_idleHeadingValid = false;
         SetActive(c.cameraEnabledOnLoad);
     }
 
