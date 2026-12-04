@@ -86,6 +86,7 @@ namespace fnviso
         GetPrivateProfileStringA("AutoTest", "sSave", "", c.autoTestSave, sizeof(c.autoTestSave), full);
         GetPrivateProfileStringA("AutoTest", "sScreenshotDir", "", c.autoTestShotDir, sizeof(c.autoTestShotDir), full);
         GetPrivateProfileStringA("AutoTest", "sInteriorCell", "", c.autoTestInterior, sizeof(c.autoTestInterior), full);
+        GetPrivateProfileStringA("AutoTest", "sSuite", "", c.autoTestSuite, sizeof(c.autoTestSuite), full);
         GetPrivateProfileStringA("AutoTest", "sHostileForm", "", c.autoTestHostile, sizeof(c.autoTestHostile), full);
         g_config = c;
 

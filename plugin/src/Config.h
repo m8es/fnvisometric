@@ -53,6 +53,7 @@ namespace fnviso
         bool        autoTest = false;
         char        autoTestSave[260] = {};      // save name as shown in the load menu, without extension
         char        autoTestInterior[128] = {};  // optional interior cell editor ID for the roof-cut steps
+        char        autoTestSuite[16] = {};      // "" = full test, "heads" = talking-head gallery
         char        autoTestHostile[32] = {};    // optional hostile base form (hex) for the combat steps
         char        autoTestShotDir[260] = {};   // folder for .bmp screenshots
         bool        autoTestQuit = true;         // quit the game when the run ends

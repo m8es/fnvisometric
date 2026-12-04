@@ -974,6 +974,100 @@ namespace fnviso::autotest
         }
         void TutFightEnd() { turns::LogState("fight end"); RunConsole("killall"); }
 
+        // Talking-head gallery (sSuite=heads): every named Goodsprings speaker, one by one:
+        // walk up (moveto), talk (Activate), screenshot the talking head, close.
+        const char* const kHeadNames[] = { "Doc Mitchell", "Sunny Smiles", "Trudy", "Chet", "Easy Pete", "Ringo",
+                                            "Joe Cobb", "Victor", "Pretty Sarah", "Billy Knight", "Cheyenne",
+                                            "Goodsprings Settler" };
+        std::vector<UInt32> g_heads;
+        size_t g_headNext = 0;
+        char g_shotName[64] = "";
+        void HeadsFind()
+        {
+            g_heads.clear();
+            g_headNext = 0;
+            bool settler = false;
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || (f->typeID != 0x3B && f->typeID != 0x3C))
+                    continue;
+                auto* r = static_cast<TESObjectREFR*>(f);
+                if (!r->baseForm || (r->flags & 0x820) || static_cast<Actor*>(r)->avOwner.Fn_03(16) <= 0.0f)
+                    continue;
+                const char* name = GetFullName(r->baseForm);
+                if (!name || !*name)
+                    continue;
+                for (const char* want : kHeadNames)
+                    if (!std::strcmp(name, want))
+                    {
+                        if (!std::strcmp(name, "Goodsprings Settler"))
+                        {
+                            if (settler)
+                                break;
+                            settler = true;
+                        }
+                        // one ref per name
+                        bool dup = false;
+                        for (UInt32 h : g_heads)
+                            if (!std::strcmp(GetFullName(static_cast<TESObjectREFR*>(LookupFormByID(h))->baseForm), name))
+                                dup = true;
+                        if (!dup)
+                        {
+                            g_heads.push_back(id);
+                            _MESSAGE("AutoTest:   speaker %08X \"%s\"", id, name);
+                        }
+                        break;
+                    }
+            }
+            _MESSAGE("AutoTest:   %u speakers to visit", static_cast<unsigned>(g_heads.size()));
+        }
+        void HeadGo()
+        {
+            g_shotName[0] = 0;
+            if (g_headNext >= g_heads.size())
+                return;
+            const UInt32 id = g_heads[g_headNext];
+            auto* r = static_cast<TESObjectREFR*>(LookupFormByID(id));
+            const char* name = r && r->baseForm ? GetFullName(r->baseForm) : "?";
+            _MESSAGE("AutoTest:   visiting %08X \"%s\"", id, name);
+            char line[64];
+            std::snprintf(line, sizeof(line), "player.moveto %08X", id);
+            RunConsole(line);
+        }
+        void HeadTalk()
+        {
+            if (g_headNext >= g_heads.size())
+                return;
+            const UInt32 id = g_heads[g_headNext++];
+            auto* r = static_cast<TESObjectREFR*>(LookupFormByID(id));
+            const char* name = r && r->baseForm ? GetFullName(r->baseForm) : "unknown";
+            std::snprintf(g_shotName, sizeof(g_shotName), "head_%s", name);
+            for (char* c = g_shotName; *c; ++c)
+                if (*c == ' ')
+                    *c = '_';
+            char line[64];
+            std::snprintf(line, sizeof(line), "%08X.Activate player", id);
+            RunConsole(line);
+        }
+        void HeadClose()
+        {
+            LogDialogue();
+            _MESSAGE("AutoTest:   talking head %s: dialogue menu %s", g_shotName,
+                     *reinterpret_cast<void* const*>(0x011D9510) ? "open" : "NOT open");
+            g_shotName[0] = 0;
+            CloseDialogue();
+        }
+#define FNVISO_HEAD_STEPS(n) { "13_go" #n, HeadGo, 6000 }, { "13_talk" #n, HeadTalk, 5000 }, { "13_close" #n, HeadClose, 2500 }
+        const Step kHeadSteps[] = {
+            { "13_find", HeadsFind, 500 },
+            FNVISO_HEAD_STEPS(01), FNVISO_HEAD_STEPS(02), FNVISO_HEAD_STEPS(03), FNVISO_HEAD_STEPS(04),
+            FNVISO_HEAD_STEPS(05), FNVISO_HEAD_STEPS(06), FNVISO_HEAD_STEPS(07), FNVISO_HEAD_STEPS(08),
+            FNVISO_HEAD_STEPS(09), FNVISO_HEAD_STEPS(10), FNVISO_HEAD_STEPS(11), FNVISO_HEAD_STEPS(12),
+            FNVISO_HEAD_STEPS(13), FNVISO_HEAD_STEPS(14),
+        };
+#undef FNVISO_HEAD_STEPS
+
         const Step kSteps[] = {
             { "01_loaded",    Announce },
             { "02_rotated",   RotateRight },
@@ -1231,7 +1325,10 @@ namespace fnviso::autotest
             }
             break;
         case Stage::Steps:
-            if (g_step >= sizeof(kSteps) / sizeof(kSteps[0]))
+            const bool heads = !std::strcmp(GetConfig().autoTestSuite, "heads");
+            const Step* steps = heads ? kHeadSteps : kSteps;
+            const size_t stepCount = heads ? sizeof(kHeadSteps) / sizeof(kHeadSteps[0]) : sizeof(kSteps) / sizeof(kSteps[0]);
+            if (g_step >= stepCount)
             {
                 Finish("all steps done");
                 break;
@@ -1245,14 +1342,14 @@ namespace fnviso::autotest
             }
             if (!g_actionDone)
             {
-                _MESSAGE("AutoTest: step %s", kSteps[g_step].name);
-                kSteps[g_step].action();
+                _MESSAGE("AutoTest: step %s", steps[g_step].name);
+                steps[g_step].action();
                 g_actionDone = true;
                 g_stageStart = GetTickCount();
             }
-            else if (Elapsed() > (kSteps[g_step].waitMs ? kSteps[g_step].waitMs : kStepWaitMs))
+            else if (Elapsed() > (steps[g_step].waitMs ? steps[g_step].waitMs : kStepWaitMs))
             {
-                Screenshot(kSteps[g_step].name);
+                Screenshot(g_shotName[0] ? g_shotName : steps[g_step].name);
                 ++g_step;
                 g_actionDone = false;
             }
