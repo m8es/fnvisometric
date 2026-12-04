@@ -20,6 +20,7 @@
 #include "BottomBar.h"
 #include "AimedShot.h"
 #include "TravelMap.h"
+#include "Fog.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -82,6 +83,7 @@ namespace
                 fnviso::travelmap::Release();
                 fnviso::aimed::Release();
             }
+            fnviso::fog::Tick();
             fnviso::autotest::OnMainLoop();
             break;
         default:
@@ -137,6 +139,7 @@ bool NVSEPlugin_Load(NVSEInterface* nvse)
     }
 
     fnviso::LoadConfig();
+    fnviso::fog::Install(nvse, g_pluginHandle);
     fnviso::autotest::Init(static_cast<NVSEConsoleInterface*>(nvse->QueryInterface(kInterface_Console)));
     if (!fnviso::camera::Install())
         _ERROR("Isometric camera disabled: could not hook PlayerCharacter::UpdateCamera.");

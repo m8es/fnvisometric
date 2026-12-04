@@ -21,6 +21,7 @@
 #include "AutoTest.h"
 #include "Config.h"
 #include "Cursor.h"
+#include "Fog.h"
 #include "IsoCamera.h"
 #include "Roads.h"
 #include "Turns.h"
@@ -71,6 +72,10 @@ namespace fnviso::travelmap
         Tile* g_image = nullptr;
         Tile* g_m[kMarkers] = {};
         Tile* g_trail[kTrail] = {};
+        constexpr int kFog = fog::kGrid * fog::kGrid;
+        Tile* g_fog[kFog] = {};
+        int g_fogStyleShown = -1;
+        DWORD g_fogNext = 0;
         Tile *g_party = nullptr, *g_ring = nullptr, *g_hoverBox = nullptr;
         Tile *g_name = nullptr, *g_info = nullptr, *g_title = nullptr, *g_clock = nullptr;
         bool g_failed = false;
@@ -178,6 +183,12 @@ namespace fnviso::travelmap
                 std::snprintf(name, sizeof(name), "FNVIsoMapTrail%d", i);
                 g_trail[i] = g_root->GetChild(name);
             }
+            for (int i = 0; i < kFog; ++i)
+            {
+                std::snprintf(name, sizeof(name), "FNVIsoMapF%d", i);
+                g_fog[i] = g_root->GetChild(name);
+            }
+            g_fogStyleShown = -1;
             g_image = g_root->GetChild("FNVIsoMapImage");
             g_party = g_root->GetChild("FNVIsoMapParty");
             g_ring = g_root->GetChild("FNVIsoMapPartyRing");
@@ -332,6 +343,43 @@ namespace fnviso::travelmap
                 travel += m.travel ? 1 : 0;
             _MESSAGE("Map: %d markers in the world, %d discovered, %d travelable", seen,
                      static_cast<int>(g_markers.size()), travel);
+        }
+
+        // Fog of war squares (Immersive Travel): soft blobs a little under twice a grid square,
+        // in four variants turned at random so the edge doesn't read as a grid.
+        void ShowFog(bool layout)
+        {
+            const int style = GetConfig().fogStyle;
+            const bool mojave = g_world && g_world->refID == kWastelandNV;
+            const float size = fog::SquareSizeUV() * 1.88f * g_imgW;
+            for (int r = 0; r < fog::kGrid; ++r)
+                for (int c = 0; c < fog::kGrid; ++c)
+                {
+                    const int i = r * fog::kGrid + c;
+                    Tile* t = g_fog[i];
+                    if (!t)
+                        continue;
+                    if (layout)
+                    {
+                        if (style > 0 && style != g_fogStyleShown)
+                        {
+                            char path[64];
+                            std::snprintf(path, sizeof(path), "interface\\FNVIsometric\\fog_s%d_v%d.dds", style, (c * 7 + r * 13) % 4);
+                            SetS(t, Tile::kTileValue_filename, path);
+                        }
+                        float u, v;
+                        fog::SquareUV(c, r, u, v);
+                        SetF(t, Tile::kTileValue_width, size);
+                        SetF(t, Tile::kTileValue_height, size);
+                        Place(t, HudX(u) - size * 0.5f, HudY(v) - size * 0.5f);
+                        SetF(t, Tile::kTileValue_rotateaxisx, size * 0.5f);
+                        SetF(t, Tile::kTileValue_rotateaxisy, size * 0.5f);
+                        SetF(t, Tile::kTileValue_rotateangle, static_cast<float>((c * 97 + r * 61) % 360));
+                    }
+                    SetF(t, Tile::kTileValue_alpha, style > 0 && mojave && !fog::Explored(c, r) ? 255.0f : 0.0f);
+                }
+            if (layout && style > 0)
+                g_fogStyleShown = style;
         }
 
         void ShowMarkers()
@@ -733,6 +781,11 @@ namespace fnviso::travelmap
                 SetF(g_trail[t], Tile::kTileValue_alpha, 0.0f);
             g_travelHours = 0.0f;
             SetClock();
+            if (GetTickCount() >= g_fogNext)
+            {
+                g_fogNext = GetTickCount() + 1000;
+                ShowFog(false);
+            }
             char line[120];
             std::snprintf(line, sizeof(line), "%s: %.1f km to go", g_markers[g_dest].name, (g_total - g_done) / kUnitsPerKm);
             Text(g_info, line);
@@ -802,6 +855,17 @@ namespace fnviso::travelmap
         if (!world || !LoadWorld(world))
             return false;
         CollectMarkers();
+        if (!fog::Initialized() && world->refID == kWastelandNV)
+        {
+            // First map of this save: clear the fog around every place already visited.
+            for (const Marker& m : g_markers)
+                if (m.travel)
+                    fog::Reveal(m.wx, m.wy);
+            fog::MarkInitialized();
+            _MESSAGE("Map: fog of war set up from the visited locations");
+        }
+        fog::Tick();
+        ShowFog(true);
         ShowMarkers();
         g_haveParty = g_lastExtWorld == world;
         if (g_haveParty)

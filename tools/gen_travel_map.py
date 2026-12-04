@@ -31,6 +31,9 @@ for n, x, y, w, h in [('T', FL - 4, FT - 4, FW + 8, 3), ('B', FL - 4, FT + FH + 
     image('FNVIsoMapLine' + n, x, y, w, h, 'solid', 230, 92)
 text('FNVIsoMapTitle', FL, 28, 'TRAVEL MAP', 3)
 text('FNVIsoMapClock', FL + FW - 360, 36, ' ', 1, 96, 360)
+FOG = 400
+for i in range(FOG):   # fog of war squares, placed and textured by TravelMap.cpp
+    image(f'FNVIsoMapF{i}', 0, 0, 10, 10, 'black', 0, 92)
 for i in range(TRAIL):
     image(f'FNVIsoMapTrail{i}', 0, 0, 5, 5, 'solid', 0, 93)
 for i in range(MARKERS):

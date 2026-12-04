@@ -54,6 +54,9 @@ namespace fnviso
         c.travelSpeed         = rf("Travel", "fTravelSpeed", c.travelSpeed);
         c.walkSpeed           = rf("Travel", "fWalkSpeed", c.walkSpeed);
         c.travelHeight        = rf("Travel", "fTravelHeight", c.travelHeight);
+        c.fogStyle            = ri("Travel", "iFogStyle", c.fogStyle);
+        c.fogRevealRadius     = rf("Travel", "fFogRevealRadius", c.fogRevealRadius);
+        if (c.fogStyle < 0 || c.fogStyle > 3) c.fogStyle = 1;
         if (c.travelSpeed < 500.0f) c.travelSpeed = 500.0f;
         if (c.walkSpeed < 50.0f) c.walkSpeed = 50.0f;
         c.cutRoofs            = ri("View", "bCutRoofs", c.cutRoofs) != 0;
