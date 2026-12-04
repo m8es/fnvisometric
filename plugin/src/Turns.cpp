@@ -99,8 +99,12 @@ namespace fnviso::turns
                 move::Stop("not your turn");
         }
 
-        std::vector<Actor*> ScanCombatants(PlayerCharacter* player)
+        // Everyone near the player who is fighting anyone takes part (Fallout 1/2: the
+        // whole fight is turn-based, settlers included). hostileToPlayer counts the
+        // ones targeting the player, which decides when combat starts and ends.
+        std::vector<Actor*> ScanCombatants(PlayerCharacter* player, int& hostileToPlayer)
         {
+            hostileToPlayer = 0;
             std::vector<Actor*> out;
             auto** data = *reinterpret_cast<TESObjectREFR***>(kProcessArrayData);
             const UInt16 n = *reinterpret_cast<const UInt16*>(kProcessArrayCount);
@@ -115,9 +119,13 @@ namespace fnviso::turns
                 const float dx = a->posX - player->posX, dy = a->posY - player->posY;
                 if (dx * dx + dy * dy > kCombatRadius * kCombatRadius)
                     continue;
-                // A foe is anyone whose combat target is the player.
-                if (IsDead(a) || CombatTarget(a) != reinterpret_cast<Actor*>(player))
+                if (IsDead(a))
                     continue;
+                Actor* t = CombatTarget(a);
+                if (!t)
+                    continue;
+                if (t == reinterpret_cast<Actor*>(player))
+                    ++hostileToPlayer;
                 out.push_back(a);
             }
             return out;
@@ -135,12 +143,15 @@ namespace fnviso::turns
                     Restrain(o.actor, o.actor != c.actor);
             if (c.actor != reinterpret_cast<Actor*>(player))
             {
-                // Released from SetRestrained, the AI does not pick its fight back up by itself.
-                char line[64];
-                std::snprintf(line, sizeof(line), "%08X.StartCombat player", c.refID);
-                autotest::RunConsoleLine(line);
-                std::snprintf(line, sizeof(line), "%08X.EvaluatePackage", c.refID);
-                autotest::RunConsoleLine(line);
+                // Released from SetRestrained, the AI does not pick its fight back up by
+                // itself: restart it against the target it already had.
+                Actor* t = CombatTarget(c.actor);
+                if (t)
+                {
+                    char line[64];
+                    std::snprintf(line, sizeof(line), "%08X.StartCombat %08X", c.refID, t->refID);
+                    autotest::RunConsoleLine(line);
+                }
             }
             if (c.actor == reinterpret_cast<Actor*>(player))
             {
@@ -236,10 +247,11 @@ namespace fnviso::turns
         if (now - g_lastScan >= kScanMs)
         {
             g_lastScan = now;
-            std::vector<Actor*> foes = ScanCombatants(player);
-            if (!foes.empty() && !IsDead(player))
+            int hostile = 0;
+            std::vector<Actor*> foes = ScanCombatants(player, hostile);
+            if (hostile > 0 && !IsDead(player))
                 g_lastSeenCombat = now;
-            if (!g_inCombat && !foes.empty())
+            if (!g_inCombat && hostile > 0)
             {
                 g_inCombat = true;
                 g_round = 1;
