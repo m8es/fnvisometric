@@ -941,8 +941,24 @@ namespace fnviso::autotest
                 std::snprintf(line, sizeof(line), "player.placeatme %08X 2", settler);
                 RunConsole(line);
             }
+            // Fight as a new character would in the tutorial: with the 9mm pistol Sunny hands out.
+            if (const UInt32 gun = FindBaseNamed(kFormType_TESObjectWEAP, kFormType_TESObjectWEAP, "9mm Pistol"))
+            {
+                char line[80];
+                std::snprintf(line, sizeof(line), "player.additem %08X 1", gun);
+                RunConsole(line);
+                if (const UInt32 ammo = FindBaseNamed(kFormType_TESAmmo, kFormType_TESAmmo, "9mm Round"))
+                {
+                    std::snprintf(line, sizeof(line), "player.additem %08X 60", ammo);
+                    RunConsole(line);
+                }
+                std::snprintf(line, sizeof(line), "player.equipitem %08X", gun);
+                RunConsole(line);
+                _MESSAGE("AutoTest:   armed with 9mm Pistol %08X", gun);
+            }
             SpawnHostile();
             SpawnHostile();
+            RunConsole("player.RestoreAV Health 2000");   // start the fight at full health (balance numbers)
         }
         void TutFightTurn()
         {

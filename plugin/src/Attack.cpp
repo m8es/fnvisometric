@@ -312,6 +312,9 @@ namespace fnviso::attack
 
         constexpr float kGravity = 9.8f * 69.99f;   // game units / s^2 (Havok gravity, 70 units a metre)
         constexpr float kMinLob = 0.70f;            // ~40 degrees: a Fallout-style lob that clears fences and porches
+        // Measured over five test throws (0.28 to 0.46): what's thrown by hand leaves at
+        // about 0.37 of the projectile's listed speed. Each throw refines it per projectile.
+        constexpr float kThrowScale = 0.37f;
         UInt32 g_lobRef = 0;
         DWORD g_lobAt = 0, g_lobNext = 0;
         float g_lobAim[3] = {};
@@ -328,7 +331,7 @@ namespace fnviso::attack
             for (auto& t : g_throwScales)
                 if (t.form == form)
                     return t.scale;
-            return 1.0f;
+            return kThrowScale;
         }
         void Learn(const void* form, float scale)
         {
@@ -401,7 +404,7 @@ namespace fnviso::attack
                             }
                             xAngle = -theta + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
                             lobProj = const_cast<BGSProjectile*>(pf);
-                            if (g_aimedShots == 0)
+                            if (g_aimedShots == 0 && thrown)
                                 _MESSAGE("Attack: lobbed (speed %.0f -> %.0f, gravity %.2f): %.1f deg up for %.0f units, %.0f down%s",
                                          pf->speed, lobSpeed > 0.0f ? lobSpeed : pf->speed, pf->gravity, theta * 57.2958f,
                                          x, -dz, disc >= 0.0f ? "" : " (out of reach)");
@@ -490,8 +493,7 @@ namespace fnviso::attack
                     _MESSAGE("Attack: thrown %08X left the hand at %.0f units/s across (wanted %.0f): scale %.2f",
                              g_lobRef, v, g_lobExpect, actual);
                     if (actual > 0.1f && actual < 1.5f)
-                        Learn(g_lobForm, LearnedScale(g_lobForm) == 1.0f ? actual
-                                                                         : 0.5f * (LearnedScale(g_lobForm) + actual));
+                        Learn(g_lobForm, 0.5f * (LearnedScale(g_lobForm) + actual));
                 }
                 g_lobFirstAt = 1;
             }

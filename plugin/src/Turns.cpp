@@ -581,7 +581,12 @@ namespace fnviso::turns
                 g_playerMaxAP = AV(reinterpret_cast<Actor*>(player), kAV_ActionPoints);
                 g_turn = 0;
                 BuildOrder(player, foes);
-                _MESSAGE("Turns: combat starts with %u combatants", static_cast<unsigned>(g_order.size()));
+                {
+                    static const char* kDiff[] = { "Very Easy", "Easy", "Normal", "Hard", "Very Hard" };
+                    const UInt8 d = player->gameDifficulty;
+                    _MESSAGE("Turns: combat starts with %u combatants (difficulty %s%s)", static_cast<unsigned>(g_order.size()),
+                             d < 5 ? kDiff[d] : "?", player->isHardcore ? ", Hardcore" : "");
+                }
                 bar::Log("Combat!");
                 StartTurn();
             }
@@ -636,7 +641,7 @@ namespace fnviso::turns
             const float cost = attack::ChargeFor(active);
             g_attackStarted = now;
             g_lastActivity = now;
-            if (!IsPlayerTurn() && g_ap < cost)
+            if (!IsPlayerTurn() && std::round(g_ap) < std::round(cost))   // 19.6 AP pays for a 20 AP bite, as for the player
             {
                 // The AI swung without the AP for it: the turn is over, the swing waits.
                 _MESSAGE("Turns: %08X ends turn (tried an attack with %.0f AP, needs %.0f)", active->refID,
@@ -714,7 +719,7 @@ namespace fnviso::turns
         {
             if (g_ap <= 0.0f)
                 why = "out of AP";
-            else if (g_attacksThisTurn > 0 && g_ap < attack::CostFor(active))
+            else if (g_attacksThisTurn > 0 && std::round(g_ap) < std::round(attack::CostFor(active)))
                 why = "can't afford another attack";
             else if (now - g_lastActivity >= kNpcIdleMs)
             {
