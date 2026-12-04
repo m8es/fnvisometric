@@ -41,6 +41,8 @@ namespace fnviso
         c.zoomStep            = rf("Camera", "fZoomStep", c.zoomStep);
         c.focusHeight         = rf("Camera", "fFocusHeight", c.focusHeight);
         c.rotateSpeed         = rf("Camera", "fRotateSpeed", c.rotateSpeed);
+        c.hideCrosshair       = ri("Camera", "bHideCrosshair", c.hideCrosshair) != 0;
+        c.lockHeadingToCamera = ri("Camera", "bScreenRelativeMovement", c.lockHeadingToCamera) != 0;
         c.keyToggle           = ri("Keys", "iToggleCamera", c.keyToggle);
         c.keyRotateLeft       = ri("Keys", "iRotateLeft", c.keyRotateLeft);
         c.keyRotateRight      = ri("Keys", "iRotateRight", c.keyRotateRight);

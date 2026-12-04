@@ -7,6 +7,7 @@
 
 #include "common/IDebugLog.h"
 #include "nvse/GameObjects.h"
+#include "nvse/GameSettings.h"
 
 #include "Addresses.h"
 #include "Config.h"
@@ -44,6 +45,7 @@ namespace fnviso::camera
         float  g_targetYaw = 45.0f * kDeg;   // snapped target yaw
         float  g_distance = 1600.0f;
         DWORD  g_lastTick = 0;
+        double g_savedCrosshair = -1.0;      // bCrosshair:GamePlay before we hid it
         bool   g_keyDown[256] = {};
 
         bool GameHasFocus()
@@ -113,6 +115,14 @@ namespace fnviso::camera
             const float blend = 1.0f - std::exp(-c.rotateSpeed * dt);
             g_yaw += (g_targetYaw - g_yaw) * (dt > 0 ? blend : 1.0f);
 
+            // Face the player "up the screen" so W/A/S/D move up/left/down/right on screen.
+            // Interim until click-to-move; the mouse no longer turns the player in this view.
+            if (c.lockHeadingToCamera)
+            {
+                using SetHeadingFn = void(__thiscall*)(void*, float);
+                reinterpret_cast<SetHeadingFn>(addr::MobileObject_SetHeading)(player, g_targetYaw);
+            }
+
             const float pitch = c.pitchDegrees * kDeg;
             // Direction the camera looks: Bethesda yaw 0 = +Y (north), clockwise.
             const Vec3 dir = Normalize({ std::cos(pitch) * std::sin(g_yaw),
@@ -140,6 +150,26 @@ namespace fnviso::camera
 
             NiUpdateDataStub data{};
             reinterpret_cast<NiUpdateFn>(addr::NiAVObject_Update)(root, data);
+        }
+
+        void SetCrosshairHidden(bool hide)
+        {
+            Setting* setting = nullptr;
+            if (!GetIniSetting("bCrosshair:GamePlay", &setting) || !setting)
+                return;
+            if (hide)
+            {
+                double current = 1.0;
+                setting->Get(current);
+                if (g_savedCrosshair < 0.0)
+                    g_savedCrosshair = current;
+                setting->Set(0.0);
+            }
+            else if (g_savedCrosshair >= 0.0)
+            {
+                setting->Set(g_savedCrosshair);
+                g_savedCrosshair = -1.0;
+            }
         }
 
         void __fastcall Hook_UpdateCamera(void* player, void* /*edx*/, bool force, bool skip)
@@ -182,6 +212,8 @@ namespace fnviso::camera
         if (on && !g_detour.installed)
             return;
         g_active = on;
+        if (GetConfig().hideCrosshair)
+            SetCrosshairHidden(on);
         // The isometric view needs the player's body drawn, so force third person.
         PlayerCharacter* player = *g_thePlayer;
         if (on && player && !player->bThirdPerson)

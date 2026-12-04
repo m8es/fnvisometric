@@ -25,6 +25,9 @@ namespace fnviso::addr
     // NiAVObject::Update(NiUpdateData&). src/gamebryo2.2/corelibs/nimain/niavobject.cpp
     constexpr std::uintptr_t NiAVObject_Update                 = 0x00A59C90;
 
+    // MobileObject::SetHeading(float radians), vtable slot. src/fallout/ai/mobileobject.cpp
+    constexpr std::uintptr_t MobileObject_SetHeading           = 0x00931B60;
+
     // --- Picking / mouse (M1) ---------------------------------------------
     // NiPick::PickObjects. src/gamebryo2.2/corelibs/nicollision/nipick.cpp
     constexpr std::uintptr_t NiPick_PickObjects                = 0x00E98E20;

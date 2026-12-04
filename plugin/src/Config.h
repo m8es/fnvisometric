@@ -14,6 +14,8 @@ namespace fnviso
         float zoomStep            = 150.0f;
         float focusHeight         = 90.0f;  // look at the player's chest, not the feet
         float rotateSpeed         = 10.0f;  // how fast yaw eases to the target, per second
+        bool  hideCrosshair       = true;   // the aiming reticle means nothing from above
+        bool  lockHeadingToCamera = true;   // WASD move relative to the screen
         int   keyToggle           = 0x79;   // VK_F10
         int   keyRotateLeft       = 0xDB;   // VK_OEM_4  '['
         int   keyRotateRight      = 0xDD;   // VK_OEM_6  ']'
