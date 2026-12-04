@@ -113,14 +113,16 @@ namespace fnviso::bar
         // Children of ActionPoints, matched by name, y and (if >= 0) x since names repeat:
         // the AP gauge and the weapon condition (CND) meter hide (there is no room for CND
         // between the bar and the ammo count, which is laid out from this tile).
-        struct ChildOverride { const char* name; float y, x; UInt32 id; float value; Tile* tile; float saved; bool active; };
+        // weaponVis: the HUD shows this part only with a weapon equipped and sets it on equip, not
+        // every frame, so on restore it gets 1/0 from the current weapon instead of the saved value.
+        struct ChildOverride { const char* name; float y, x; UInt32 id; float value; Tile* tile; float saved; bool active; bool weaponVis = false; };
         ChildOverride g_apParts[] = {
             { "right_bracket",      -1.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
             { "meter",              41.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
             { "justify_right_text",  8.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
-            { "justify_right_text", 80.0f, 80.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
-            { "MeterBackground",    83.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
-            { "meter",              83.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "justify_right_text", 80.0f, 80.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false, true },
+            { "MeterBackground",    83.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false, true },
+            { "meter",              83.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false, true },
         };
 
         void FindApParts(Tile* ap)
@@ -194,7 +196,15 @@ namespace fnviso::bar
             for (auto& part : g_apParts)
             {
                 if (part.tile && part.active)
-                    SetF(part.tile, part.id, part.saved);
+                {
+                    float v = part.saved;
+                    if (part.weaponVis)
+                    {
+                        PlayerCharacter* p = *g_thePlayer;
+                        v = p && p->GetEquippedWeapon() ? 1.0f : 0.0f;
+                    }
+                    SetF(part.tile, part.id, v);
+                }
                 part.active = false;
             }
         }
