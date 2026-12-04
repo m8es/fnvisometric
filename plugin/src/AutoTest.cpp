@@ -327,6 +327,79 @@ namespace fnviso::autotest
                      foe && turns::PlayerAttack(foe) ? "started" : "refused");
         }
         void CutsOn() { occlusion::SetSuspended(false); }
+        // Shooting at things (Back in the Saddle): a bottle placed in front of the player,
+        // shot with the out-of-combat free shot. Test only, never saved.
+        TESObjectREFR* g_bottle = nullptr;
+        float g_bottleWas[3] = {};
+        UInt32 g_bottleBase = 0;
+        void BottleSpawn()
+        {
+            RunConsole("killall");
+            g_bottle = nullptr;
+            g_bottleBase = 0;
+            for (UInt32 id = 0x800; id < 0x00200000 && !g_bottleBase; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != kFormType_TESObjectMISC)
+                    continue;
+                const char* name = GetFullName(f);
+                if (name && std::strstr(name, "Bottle"))
+                {
+                    g_bottleBase = id;
+                    _MESSAGE("AutoTest:   bottle base \"%s\" %08X", name, id);
+                }
+            }
+            if (!g_bottleBase)
+                return;
+            char line[96];
+            std::snprintf(line, sizeof(line), "player.placeatme %08X 1", g_bottleBase);
+            RunConsole(line);
+            ArmPistol();
+        }
+        void BottleFind()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            TESObjectCELL* cell = p ? p->parentCell : nullptr;
+            float best = 1e9f;
+            if (cell)
+                for (auto* node = cell->objectList.Head(); node; node = node->next)
+                {
+                    TESObjectREFR* r = node->data;
+                    if (!r || !r->baseForm || r->baseForm->refID != g_bottleBase)
+                        continue;
+                    const float d = std::hypot(r->posX - p->posX, r->posY - p->posY);
+                    if (d < best)
+                    {
+                        best = d;
+                        g_bottle = r;
+                    }
+                }
+            if (!g_bottle)
+            {
+                _MESSAGE("AutoTest:   placed bottle not found in the cell");
+                return;
+            }
+            g_bottleWas[0] = g_bottle->posX; g_bottleWas[1] = g_bottle->posY; g_bottleWas[2] = g_bottle->posZ;
+            _MESSAGE("AutoTest:   bottle %08X at (%.0f, %.0f, %.0f), %.0f units away; shooting", g_bottle->refID,
+                     g_bottle->posX, g_bottle->posY, g_bottle->posZ, best);
+            float pt[3] = { g_bottle->posX, g_bottle->posY, g_bottle->posZ + 8.0f };
+            if (NiNode* n = g_bottle->GetNiNode())
+            {
+                const float* c = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x20);
+                if (std::isfinite(c[0]) && std::fabs(c[0] - g_bottle->posX) < 100.0f)
+                    { pt[0] = c[0]; pt[1] = c[1]; pt[2] = c[2]; }
+            }
+            _MESSAGE("AutoTest:   free shot -> %s", attack::StartAtPoint(pt, g_bottle) ? "started" : "refused");
+        }
+        void BottleAfter()
+        {
+            if (!g_bottle)
+                return;
+            const float dx = g_bottle->posX - g_bottleWas[0], dy = g_bottle->posY - g_bottleWas[1],
+                        dz = g_bottle->posZ - g_bottleWas[2];
+            _MESSAGE("AutoTest:   bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d", std::sqrt(dx * dx + dy * dy + dz * dz),
+                     dx, dy, dz, (g_bottle->flags & 0x800) ? 1 : 0);
+        }
 
         // Travel map test. Vanilla fast travel autosaves (bSaveOnTravel); tests never save,
         // so that setting is switched off in memory first (Setting at 0x011D8980: vtbl, value, name).
@@ -463,6 +536,9 @@ namespace fnviso::autotest
             { "09d_map_walk",      MapClick, 2500 },
             { "09e_travelled",     LogPlace, 15000 },
             { "09f_travelled2",    LogPlace, 3000 },
+            { "10a_bottle_spawn",  BottleSpawn, 2500 },
+            { "10b_bottle_shoot",  BottleFind, 2500 },
+            { "10c_bottle_after",  BottleAfter, 1000 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },

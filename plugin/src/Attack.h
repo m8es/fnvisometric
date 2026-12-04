@@ -11,12 +11,16 @@
 //   costs apply.
 
 class Actor;
+class TESObjectREFR;
 
 namespace fnviso::attack
 {
     bool Install();                 // plugin load: projectile aim hook
     void Update();                  // main loop, every frame
     bool Start(Actor* target);      // player attacks target; false if refused (logged)
+    // Out of combat: shoot (or swing) at a world point, e.g. a bottle on a fence. No to-hit roll;
+    // the weapon's own spread applies. ref is what was clicked (for the log), may be null.
+    bool StartAtPoint(const float point[3], TESObjectREFR* ref);
     void Cancel(const char* why);
     bool Busy();                    // player attack in progress
     bool HeadingOverride(float& heading);

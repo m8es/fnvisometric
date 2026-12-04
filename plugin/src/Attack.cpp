@@ -64,6 +64,11 @@ namespace fnviso::attack
         bool g_drawKeyDown = false;
         float g_targetHpBefore = 0.0f;
         int g_aimPart = -1;             // body part of the current attack, -1 = not aimed
+        // Free shot: out of combat, at a point (a bottle on a fence, a can, a barrel) instead of an actor.
+        bool g_free = false;
+        float g_point[3] = {};
+        TESObjectREFR* g_freeRef = nullptr;
+        bool HasTarget() { return g_target != nullptr || g_free; }
 
         struct Part { const char* name; int modifier; const char* nodes[3]; };
         const Part kPartList[kParts] = {
@@ -171,6 +176,8 @@ namespace fnviso::attack
         void Finish()
         {
             g_aimPart = -1;
+            g_free = false;
+            g_freeRef = nullptr;
             cursor::PassAttackKey(false);
             g_phase = Phase::Idle;
             g_target = nullptr;
@@ -186,11 +193,11 @@ namespace fnviso::attack
                                   float zAngle, float xAngle, void* pick, void* homing, int alwaysHit, int noDamage,
                                   float spreadHeading, float spreadLooking, void* cell)
         {
-            if (shooter && shooter == Player() && g_target &&
+            if (shooter && shooter == Player() && HasTarget() &&
                 (g_phase == Phase::Press || g_phase == Phase::Swing))
             {
-                float c[3];
-                if (TargetCenter(g_target, c))
+                float c[3] = { g_point[0], g_point[1], g_point[2] };
+                if (g_free || TargetCenter(g_target, c))
                 {
                     const float dx = c[0] - ox, dy = c[1] - oy, dz = c[2] - oz;
                     const float len = std::sqrt(dx * dx + dy * dy + dz * dz);
@@ -207,7 +214,7 @@ namespace fnviso::attack
             }
             // A missed roll also lands no damage: beam weapons (lasers) can still clip a
             // target near the muzzle even when aimed wide.
-            if (shooter && shooter == Player() && g_target && !g_willHit &&
+            if (shooter && shooter == Player() && HasTarget() && !g_willHit &&
                 (g_phase == Phase::Press || g_phase == Phase::Swing))
             {
                 noDamage = 1;
@@ -363,6 +370,39 @@ namespace fnviso::attack
         return StartImpl(target);
     }
 
+    bool StartAtPoint(const float point[3], TESObjectREFR* ref)
+    {
+        PlayerCharacter* player = Player();
+        if (!player || g_phase != Phase::Idle)
+            return false;
+        g_aimPart = -1;
+        g_target = nullptr;
+        g_targetId = ref ? ref->refID : 0;
+        g_free = true;
+        g_freeRef = ref;
+        for (int i = 0; i < 3; ++i)
+            g_point[i] = point[i];
+        g_sawAttack = false;
+        g_aimedShots = 0;
+        g_retries = 0;
+        g_meleeWhiffs = 0;
+        g_startTick = GetTickCount();
+        g_lastChance = 100;
+        g_willHit = true;   // no Fallout roll at things: the weapon's own spread decides
+        TESObjectWEAP* w = player->GetEquippedWeapon();
+        const float dist = std::hypot(point[0] - player->posX, point[1] - player->posY);
+        _MESSAGE("Attack: free shot at %08X (%.0f, %.0f, %.0f), %.0f units, %s", g_targetId, point[0], point[1],
+                 point[2], dist, w ? "weapon" : "unarmed");
+        if (IsMelee(w) && dist > kMeleeRange)
+        {
+            move::Start(point);
+            SetPhase(Phase::Approach);
+        }
+        else
+            SetPhase(Phase::Face);
+        return true;
+    }
+
     bool StartAimed(Actor* target, int part)
     {
         if (part < 0 || part >= kParts || !PartAvailable(target, part))
@@ -446,9 +486,10 @@ namespace fnviso::attack
     bool HeadingOverride(float& heading)
     {
         PlayerCharacter* player = Player();
-        if (g_phase == Phase::Idle || g_phase == Phase::Approach || !g_target || !player)
+        if (g_phase == Phase::Idle || g_phase == Phase::Approach || !HasTarget() || !player)
             return false;
-        heading = std::atan2(g_target->posX - player->posX, g_target->posY - player->posY);
+        heading = g_free ? std::atan2(g_point[0] - player->posX, g_point[1] - player->posY)
+                         : std::atan2(g_target->posX - player->posX, g_target->posY - player->posY);
         // Without the melee hook, a lost roll swings wide of the target instead.
         if (!g_findMelee.installed && !g_willHit && (g_phase == Phase::Press || g_phase == Phase::Swing) &&
             IsMelee(player->GetEquippedWeapon()))
@@ -461,7 +502,7 @@ namespace fnviso::attack
         if (g_phase == Phase::Idle)
             return;
         PlayerCharacter* player = Player();
-        if (!player || !g_target)
+        if (!player || !HasTarget())
         {
             Cancel("no player/target");
             return;
@@ -484,7 +525,7 @@ namespace fnviso::attack
         switch (g_phase)
         {
         case Phase::Approach:
-            if (Dist2D(player, g_target) <= kMeleeRange)
+            if ((g_free ? std::hypot(g_point[0] - player->posX, g_point[1] - player->posY) : Dist2D(player, g_target)) <= kMeleeRange)
             {
                 move::Stop("in melee range");
                 SetPhase(Phase::Face);
@@ -561,7 +602,9 @@ namespace fnviso::attack
             {
                 _MESSAGE("Attack: done (%s, %d shots aimed, %lu ms)", g_sawAttack ? "attack seen" : "no attack anim",
                          g_aimedShots, now - g_startTick);
-                if (g_sawAttack)
+                if (g_sawAttack && g_free)
+                    _MESSAGE("Attack: free shot at %08X done", g_freeRef ? g_freeRef->refID : 0u);
+                else if (g_sawAttack)
                 {
                     const char* name = GetFullName(g_target->baseForm);
                     if (!name || !*name)

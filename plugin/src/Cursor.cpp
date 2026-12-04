@@ -135,6 +135,42 @@ namespace fnviso::cursor
         }
     }
 
+    // With the weapon drawn outside combat, a click on one of these shoots at it instead of
+    // picking it up or using it: bottles and cans on a fence (Back in the Saddle), barrels,
+    // targets. Alt+click shoots at whatever is under the cursor.
+    bool IsShootable(TESObjectREFR* ref)
+    {
+        if (!ref || !ref->baseForm)
+            return false;
+        switch (ref->baseForm->typeID)
+        {
+        case kFormType_TESObjectMISC: case kFormType_TESObjectACTI: case kFormType_BGSMovableStatic:
+            return true;   // not plain statics: floors, rocks and walls still mean "walk there"
+        default:
+            return false;
+        }
+    }
+
+    // Point to shoot at: the middle of a small object (its world bound), else the clicked point.
+    bool ShotPoint(TESObjectREFR* ref, float out[3])
+    {
+        if (ref)
+            if (NiNode* n = ref->GetNiNode())
+            {
+                const float* c = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x20);
+                const float r = *reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x2C);
+                if (std::isfinite(c[0]) && std::isfinite(c[1]) && std::isfinite(c[2]) && r > 0.0f && r < 80.0f)
+                {
+                    out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+                    return true;
+                }
+            }
+        if (!g_hoverHit)
+            return false;
+        for (int i = 0; i < 3; ++i) out[i] = g_hoverPoint[i];
+        return true;
+    }
+
     void PassAttackKey(bool pass)
     {
         g_passAttack = pass;
@@ -164,6 +200,19 @@ namespace fnviso::cursor
             if (Actor* foe = turns::CombatantFor(target))
             {
                 turns::PlayerAttack(foe);
+                return;
+            }
+        }
+        if (!turns::InCombat() && !attack::Busy() && player->IsWeaponOut())
+        {
+            const bool force = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+            float p[3];
+            if ((force || IsShootable(target)) && ShotPoint(target, p))
+            {
+                _MESSAGE("Click: shoot at %08X (type %u)%s", target ? target->refID : 0u,
+                         target && target->baseForm ? static_cast<unsigned>(target->baseForm->typeID) : 0u,
+                         force ? " [Alt]" : "");
+                attack::StartAtPoint(p, target);
                 return;
             }
         }

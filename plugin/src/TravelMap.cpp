@@ -18,6 +18,7 @@
 #include "nvse/GameUI.h"
 #include "nvse/NiPoint.h"
 
+#include "Addresses.h"
 #include "AutoTest.h"
 #include "Config.h"
 #include "Cursor.h"
@@ -86,6 +87,7 @@ namespace fnviso::travelmap
 
         TESWorldSpace* g_world = nullptr;
         float g_nwX = 0, g_nwY = 0, g_seX = 1, g_seY = 1;
+        float g_pixelAspect = 1.0f;
         float g_imgL = kFrameL, g_imgT = kFrameT, g_imgW = kFrameW, g_imgH = kFrameH;
         std::vector<Marker> g_markers;
         int g_hover = -1;
@@ -284,9 +286,18 @@ namespace fnviso::travelmap
             g_nwY = static_cast<float>(md->nwY * 4096 + 4096);
             g_seX = static_cast<float>(md->seX * 4096 + 4096);
             g_seY = static_cast<float>(md->seY * 4096);
-            const float s = (std::min)(kFrameW / md->w, kFrameH / md->h);
-            g_imgW = md->w * s;
-            g_imgH = md->h * s;
+            // HUD space is 1280 x 960 whatever the screen shape, so on a wide screen one HUD
+            // unit is wider than it is tall: g_pixelAspect = width / height of a HUD unit on
+            // screen. Keep the map square in pixels.
+            {
+                using ScreenFn = float(__cdecl*)();
+                const float sw = reinterpret_cast<ScreenFn>(addr::InterfaceManager_GetRealScreenWidth)();
+                const float sh = reinterpret_cast<ScreenFn>(addr::InterfaceManager_GetRealScreenHeight)();
+                g_pixelAspect = (sw > 0.0f && sh > 0.0f) ? (sw / 1280.0f) / (sh / 960.0f) : 1.0f;
+            }
+            const float hPerW = static_cast<float>(md->h) / md->w * g_pixelAspect;   // HUD height per HUD width
+            g_imgW = (std::min)(kFrameW, kFrameH / hPerW);
+            g_imgH = g_imgW * hPerW;
             g_imgL = kFrameL + (kFrameW - g_imgW) * 0.5f;
             g_imgT = kFrameT + (kFrameH - g_imgH) * 0.5f;
             const char* tex = reinterpret_cast<TexFn>(kGetWorldMapTexture)(world);
@@ -369,11 +380,12 @@ namespace fnviso::travelmap
                         }
                         float u, v;
                         fog::SquareUV(c, r, u, v);
+                        const float sizeH = size * g_pixelAspect;   // round on screen
                         SetF(t, Tile::kTileValue_width, size);
-                        SetF(t, Tile::kTileValue_height, size);
-                        Place(t, HudX(u) - size * 0.5f, HudY(v) - size * 0.5f);
+                        SetF(t, Tile::kTileValue_height, sizeH);
+                        Place(t, HudX(u) - size * 0.5f, HudY(v) - sizeH * 0.5f);
                         SetF(t, Tile::kTileValue_rotateaxisx, size * 0.5f);
-                        SetF(t, Tile::kTileValue_rotateaxisy, size * 0.5f);
+                        SetF(t, Tile::kTileValue_rotateaxisy, sizeH * 0.5f);
                         SetF(t, Tile::kTileValue_rotateangle, static_cast<float>((c * 97 + r * 61) % 360));
                     }
                     SetF(t, Tile::kTileValue_alpha, style > 0 && mojave && !fog::Explored(c, r) ? 255.0f : 0.0f);
