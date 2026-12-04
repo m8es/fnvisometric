@@ -36,9 +36,9 @@ namespace fnviso::attack
         constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
-        constexpr DWORD kRangedHoldMaxMs = 900;     // longest trigger hold waiting for a shot
+        constexpr DWORD kRangedHoldMaxMs = 350;     // longest trigger hold waiting for a shot
         constexpr DWORD kSwingTimeoutMs = 3000;
-        constexpr DWORD kRetryAfterMs = 350;        // a swing shows up within a frame or two when the press lands
+        constexpr DWORD kRetryAfterMs = 150;        // a swing shows up within a frame or two when the press lands
         constexpr int kMaxRetries = 2;              // the first press of a turn is often dropped (cause unknown)
 
         enum class Phase { Idle, Approach, Face, Draw, Press, Swing };
@@ -58,6 +58,7 @@ namespace fnviso::attack
         int g_lastChance = 0;
         DWORD g_drawnAt = 0;
         int g_retries = 0;
+        DWORD g_startTick = 0;
 
         PlayerCharacter* Player() { return *g_thePlayer; }
 
@@ -288,6 +289,7 @@ namespace fnviso::attack
         g_aimedShots = 0;
         g_retries = 0;
         g_meleeWhiffs = 0;
+        g_startTick = GetTickCount();
         // Fallout-style to-hit roll for ranged attacks; a miss steers the shot
         // just wide of the target (enough to clear a man-sized body at range).
         g_lastChance = g_forceChance >= 0 ? g_forceChance : HitChance(player, target);
@@ -397,15 +399,15 @@ namespace fnviso::attack
             {
                 // The press was swallowed (still in a draw/stance transition): one more try.
                 ++g_retries;
-                _MESSAGE("Attack: no swing seen, pressing again (%d)", g_retries);
+                _MESSAGE("Attack: no swing seen, pressing again (%d, %lu ms since start)", g_retries, now - g_startTick);
                 PressAttack(true);
                 SetPhase(Phase::Press);
                 break;
             }
             else if (g_sawAttack || inPhase >= kRetryAfterMs)
             {
-                _MESSAGE("Attack: done (%s, %d shots aimed)", g_sawAttack ? "attack seen" : "no attack anim",
-                         g_aimedShots);
+                _MESSAGE("Attack: done (%s, %d shots aimed, %lu ms)", g_sawAttack ? "attack seen" : "no attack anim",
+                         g_aimedShots, now - g_startTick);
                 Finish();
                 break;
             }
