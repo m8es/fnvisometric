@@ -16,6 +16,7 @@
 #include "nvse/GameTiles.h"
 #include "nvse/GameTypes.h"
 #include "nvse/GameUI.h"
+#include "nvse/GameOSDepend.h"
 #include "nvse/NiPoint.h"
 
 #include "Addresses.h"
@@ -292,9 +293,15 @@ namespace fnviso::travelmap
             // unit is wider than it is tall: g_pixelAspect = width / height of a HUD unit on
             // screen. Keep the map square in pixels.
             {
-                using ScreenFn = float(__cdecl*)();
-                const float sw = reinterpret_cast<ScreenFn>(addr::InterfaceManager_GetRealScreenWidth)();
-                const float sh = reinterpret_cast<ScreenFn>(addr::InterfaceManager_GetRealScreenHeight)();
+                // The game's window, not GetRealScreenWidth/Height: those report 1920 x 1440 for a
+                // 1920 x 1080 window (the HUD is laid out 4:3 and stretched over the real window).
+                float sw = 0.0f, sh = 0.0f;
+                RECT rc;
+                if (g_osGlobals && *g_osGlobals && (*g_osGlobals)->window && GetClientRect((*g_osGlobals)->window, &rc))
+                {
+                    sw = static_cast<float>(rc.right - rc.left);
+                    sh = static_cast<float>(rc.bottom - rc.top);
+                }
                 g_pixelAspect = (sw > 0.0f && sh > 0.0f) ? (sw / 1280.0f) / (sh / 960.0f) : 1.0f;
                 _MESSAGE("Map: screen %.0f x %.0f, HUD unit aspect %.3f", sw, sh, g_pixelAspect);
             }

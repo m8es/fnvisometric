@@ -354,7 +354,33 @@ namespace fnviso::autotest
             char line[96];
             std::snprintf(line, sizeof(line), "player.placeatme %08X 1", g_bottleBase);
             RunConsole(line);
-            ArmPistol();
+            // Back in the Saddle hands you a Varmint Rifle: use that (a bullet, not a beam).
+            UInt32 rifle = 0, ammo = 0;
+            for (UInt32 id = 0x800; id < 0x00200000 && !rifle; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != kFormType_TESObjectWEAP)
+                    continue;
+                const char* name = GetFullName(f);
+                auto* w = static_cast<TESObjectWEAP*>(f);
+                if (name && !std::strcmp(name, "Varmint Rifle") && w->ammo.ammo && w->ammo.ammo->typeID == kFormType_TESAmmo)
+                {
+                    rifle = id;
+                    ammo = w->ammo.ammo->refID;
+                }
+            }
+            if (!rifle)
+            {
+                ArmPistol();
+                return;
+            }
+            _MESSAGE("AutoTest:   arming Varmint Rifle %08X", rifle);
+            std::snprintf(line, sizeof(line), "player.additem %08X 1", rifle);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.additem %08X 40", ammo);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.equipitem %08X 0 1", rifle);
+            RunConsole(line);
         }
         void BottleFind()
         {
@@ -401,7 +427,9 @@ namespace fnviso::autotest
             if (NiNode* n = g_bottle->GetNiNode())
             {
                 const float* c = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x20);
-                if (std::isfinite(c[0]) && std::fabs(c[0] - g_bottle->posX) < 100.0f)
+                const float r = *reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x2C);
+                _MESSAGE("AutoTest:   bottle bound centre (%.0f, %.0f, %.0f) radius %.1f", c[0], c[1], c[2], r);
+                if (std::isfinite(c[0]) && std::fabs(c[0] - g_bottle->posX) < 100.0f && std::fabs(c[2] - g_bottle->posZ) < 100.0f)
                     { pt[0] = c[0]; pt[1] = c[1]; pt[2] = c[2]; }
             }
             _MESSAGE("AutoTest:   free shot -> %s", attack::StartAtPoint(pt, g_bottle) ? "started" : "refused");
@@ -549,6 +577,8 @@ namespace fnviso::autotest
             { "10a2_bottle_place", BottleFind, 2000 },
             { "10b_bottle_shoot",  BottleShoot, 2500 },
             { "10c_bottle_after",  BottleAfter, 1000 },
+            { "10d_bottle_shoot2", BottleShoot, 2500 },
+            { "10e_bottle_after2", BottleAfter, 1000 },
             { "09a_clear_foes",    ClearFoes, 4000 },
             { "09b_map_open",      MapOpen, 1500 },
             { "09c_map_hover",     MapHover, 800 },
