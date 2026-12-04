@@ -795,6 +795,139 @@ namespace fnviso::autotest
         void SheetTraitScreen() { RunConsole("ShowTraitSelectMenu"); }
         void SheetMenus() { LogOpenMenus("now"); }
 
+        // ---- Goodsprings tutorial checks: campfire crafting, thrown dynamite, a fight with allies ----
+        TESObjectREFR* FindNearbyNamed(const char* needle, float& bestDist)
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            TESObjectCELL* here = p ? p->parentCell : nullptr;
+            TESObjectREFR* best = nullptr;
+            bestDist = 1e12f;
+            if (!here)
+                return nullptr;
+            TESWorldSpace* ws = here->worldSpace;
+            using CellAtFn = TESObjectCELL*(__thiscall*)(TESWorldSpace*, SInt32, SInt32);
+            const SInt32 cx = static_cast<SInt32>(std::floor(p->posX / 4096.0f)), cy = static_cast<SInt32>(std::floor(p->posY / 4096.0f));
+            for (SInt32 gx = cx - 2; gx <= cx + 2; ++gx)
+                for (SInt32 gy = cy - 2; gy <= cy + 2; ++gy)
+                {
+                    TESObjectCELL* c = ws ? reinterpret_cast<CellAtFn>(0x005875A0)(ws, gx, gy) : here;
+                    if (c)
+                        for (auto* node = c->objectList.Head(); node; node = node->next)
+                        {
+                            TESObjectREFR* r = node->data;
+                            const char* n = r && r->baseForm ? GetFullName(r->baseForm) : nullptr;
+                            if (!n || !std::strstr(n, needle) || (r->flags & 0x800))
+                                continue;
+                            const float d = std::hypot(r->posX - p->posX, r->posY - p->posY);
+                            if (d < bestDist) { bestDist = d; best = r; }
+                        }
+                    if (!ws)
+                        return best;
+                }
+            return best;
+        }
+        TESObjectREFR* g_campfire = nullptr;
+        void TutGoToTown()
+        {
+            RunConsole("killall");
+            RunConsole("player.setpos x -68300");
+            RunConsole("player.setpos y 4300");
+            RunConsole("player.setpos z 8600");
+        }
+        void TutCampfire()
+        {
+            float d;
+            g_campfire = FindNearbyNamed("Campfire", d);
+            if (!g_campfire)
+                g_campfire = FindNearbyNamed("campfire", d);
+            PlayerCharacter* p = *g_thePlayer;
+            if (!g_campfire || !p)
+            {
+                _MESSAGE("AutoTest:   no campfire within two cells of (%.0f, %.0f)", p ? p->posX : 0.0f, p ? p->posY : 0.0f);
+                return;
+            }
+            _MESSAGE("AutoTest:   campfire %08X \"%s\" type %u at (%.0f, %.0f, %.0f), %.0f away, interactive %d",
+                     g_campfire->refID, GetFullName(g_campfire->baseForm), static_cast<unsigned>(g_campfire->baseForm->typeID),
+                     g_campfire->posX, g_campfire->posY, g_campfire->posZ, d, cursor::IsInteractive(g_campfire) ? 1 : 0);
+            char line[64];
+            std::snprintf(line, sizeof(line), "player.setpos x %.0f", g_campfire->posX + 120.0f);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.setpos y %.0f", g_campfire->posY);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.setpos z %.0f", g_campfire->posZ + 30.0f);
+            RunConsole(line);
+        }
+        void TutCampfireUse()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!g_campfire || !p)
+                return;
+            // What a click on it does in the iso view (cursor.cpp: activate when in reach).
+            CALL_MEMBER_FN(g_campfire, Activate)(p, 0, 0, 1);
+        }
+        void TutCampfireMenu()
+        {
+            LogOpenMenus("campfire");
+            TileMenu*** arr = reinterpret_cast<TileMenu***>(0x011F350C);
+            _MESSAGE("AutoTest:   crafting menu open: %s", *arr && (*arr)[kMenuType_Recipe - kMenuType_Min] ? "yes" : "no");
+        }
+        void TutCloseMenus() { RunConsole("CloseAllMenus"); }
+        void TutDynamiteArm()
+        {
+            UInt32 dyn = 0;
+            for (UInt32 id = 0x800; id < 0x00200000 && !dyn; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                const char* n = f && f->typeID == kFormType_TESObjectWEAP ? GetFullName(f) : nullptr;
+                if (n && !std::strcmp(n, "Dynamite"))
+                    dyn = id;
+            }
+            _MESSAGE("AutoTest:   dynamite %08X", dyn);
+            if (!dyn)
+                return;
+            char line[64];
+            std::snprintf(line, sizeof(line), "player.additem %08X 6", dyn);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.equipitem %08X 0 1", dyn);
+            RunConsole(line);
+        }
+        void TutDynamiteThrow()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p)
+                return;
+            TESObjectWEAP* w = p->GetEquippedWeapon();
+            const float h = p->rotZ;
+            const float pt[3] = { p->posX + 600.0f * std::sin(h), p->posY + 600.0f * std::cos(h), p->posZ };
+            _MESSAGE("AutoTest:   throwing %s at 600 units -> %s", w ? GetFullName(w) : "nothing",
+                     attack::StartAtPoint(pt, nullptr) ? "started" : "refused");
+        }
+        void TutFightSpawn()
+        {
+            RunConsole("killall");
+            RunConsole("player.setav health 400");
+            // Two townsfolk on your side, then the hostiles.
+            TESForm* settler = LookupFormByID(0x00104F08);
+            if (settler && settler->typeID == kFormType_TESObjectREFR && static_cast<TESObjectREFR*>(settler)->baseForm)
+            {
+                char line[64];
+                std::snprintf(line, sizeof(line), "player.placeatme %08X 2", static_cast<TESObjectREFR*>(settler)->baseForm->refID);
+                RunConsole(line);
+            }
+            SpawnHostile();
+            SpawnHostile();
+        }
+        void TutFightTurn()
+        {
+            turns::LogState("fight");
+            if (turns::InCombat() && turns::IsPlayerTurn() && !attack::Busy())
+            {
+                Actor* foe = turns::NearestCombatant();
+                _MESSAGE("AutoTest:   player attacks %08X -> %s", foe ? foe->refID : 0u, foe && turns::PlayerAttack(foe) ? "started" : "refused");
+            }
+        }
+        void TutFightEnd() { turns::LogState("fight end"); RunConsole("killall"); }
+
         const Step kSteps[] = {
             { "01_loaded",    Announce },
             { "02_rotated",   RotateRight },
@@ -869,6 +1002,24 @@ namespace fnviso::autotest
             { "09h2_hover3",       MapHover, 500 },
             { "09h3_walk3",        MapClick, 15000 },
             { "09h4_there",        LogPlace, 2000 },
+            { "12a_town",          TutGoToTown, 4000 },
+            { "12b_campfire_find", TutCampfire, 3000 },
+            { "12c_campfire_use",  TutCampfireUse, 2500 },
+            { "12d_campfire_menu", TutCampfireMenu, 1000 },
+            { "12e_close",         TutCloseMenus, 1500 },
+            { "12f_dynamite_arm",  TutDynamiteArm, 2500 },
+            { "12g_dynamite_throw", TutDynamiteThrow, 4000 },
+            { "12h_dynamite_after", CombatLog, 1500 },
+            { "12i_fight_spawn",   TutFightSpawn, 3000 },
+            { "12j_fight1",        TutFightTurn, 4000 },
+            { "12j_fight2",        TutFightTurn, 4000 },
+            { "12j_fight3",        TutFightTurn, 4000 },
+            { "12j_fight4",        TutFightTurn, 4000 },
+            { "12j_fight5",        TutFightTurn, 4000 },
+            { "12j_fight6",        TutFightTurn, 4000 },
+            { "12j_fight7",        TutFightTurn, 4000 },
+            { "12j_fight8",        TutFightTurn, 4000 },
+            { "12k_fight_end",     TutFightEnd, 2000 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },
