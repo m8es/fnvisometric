@@ -138,6 +138,14 @@ namespace fnviso::attack
                     }
                 }
             }
+            // A missed roll also lands no damage: beam weapons (lasers) can still clip a
+            // target near the muzzle even when aimed wide.
+            if (shooter && shooter == Player() && g_target && !g_willHit &&
+                (g_phase == Phase::Press || g_phase == Phase::Swing))
+            {
+                noDamage = 1;
+                homing = nullptr;
+            }
             return reinterpret_cast<LaunchFn>(g_launch.trampoline)(proj, shooter, cc, weap, ox, oy, oz, zAngle,
                                                                    xAngle, pick, homing, alwaysHit, noDamage,
                                                                    spreadHeading, spreadLooking, cell);

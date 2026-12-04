@@ -141,6 +141,8 @@ namespace fnviso::turns
         }
 
         DWORD g_lastPanel = 0;
+        Actor* g_debugHover = nullptr;   // AutoTest: pretend the cursor is on this actor
+        DWORD g_debugHoverAt = 0;
         void UpdatePanel(PlayerCharacter* player, bool force)
         {
             const DWORD now = GetTickCount();
@@ -190,7 +192,9 @@ namespace fnviso::turns
 
             // Hovering a combatant on your turn shows the odds, Fallout style.
             Actor* hovered = nullptr;
-            if (mine)
+            if (mine && g_debugHover && now - g_debugHoverAt < 3000)
+                hovered = g_debugHover;
+            else if (mine)
                 for (auto& c : g_order)
                     if (reinterpret_cast<TESObjectREFR*>(c.actor) == cursor::Hovered() &&
                         c.actor != reinterpret_cast<Actor*>(player))
@@ -424,6 +428,12 @@ namespace fnviso::turns
             if (reinterpret_cast<TESObjectREFR*>(c.actor) == ref)
                 return c.actor;
         return nullptr;
+    }
+
+    void DebugHover(Actor* a)
+    {
+        g_debugHover = a;
+        g_debugHoverAt = GetTickCount();
     }
 
     Actor* NearestCombatant()

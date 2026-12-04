@@ -131,6 +131,12 @@ namespace fnviso::autotest
         }
         void CombatLog() { turns::LogState("step"); }
         void CombatEndTurn() { turns::EndPlayerTurn(); turns::LogState("after end turn"); }
+        void CombatHover()
+        {
+            Actor* foe = turns::NearestCombatant();
+            turns::DebugHover(foe);
+            _MESSAGE("AutoTest:   hover %08X", foe ? foe->refID : 0u);
+        }
         void CombatAttack()
         {
             Actor* foe = turns::NearestCombatant();
@@ -182,6 +188,7 @@ namespace fnviso::autotest
             { "08a_arm_pistol",    ArmPistol, 1500 },
             { "08_spawn_hostile",  SpawnHostile, 4000 },
             { "08b_combat",        CombatLog, 3000 },
+            { "08b1_hover",        CombatHover, 800 },
             { "08b2_attack",       CombatAttack, 2500 },
             { "08b3_after_attack", CombatLog, 2500 },
             { "08b4_attack2",      CombatAttack, 2500 },
