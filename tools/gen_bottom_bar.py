@@ -45,6 +45,8 @@ for i in range(10):
     image(f'FNVIsoPip{i}', 686 + 19 * i, 46, 15, 12, tex='solid', alpha=60, depth=53)
 text('FNVIsoWeapon', 600, 68)
 text('FNVIsoWeapInfo', 600, 99)
+# Hover label just above the bar (bottles and cans you can shoot), centred.
+text('FNVIsoHover', BW // 2, -34, justify=2)
 # Buttons (left column): background (HUD-tinted, alpha set by the plugin for hover) + centred label.
 # Rects are mirrored in BottomBar.cpp (kButtons) for click hit-testing.
 for i, label in enumerate(['PIP-BOY', 'END TURN', 'WAIT']):

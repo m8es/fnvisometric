@@ -49,6 +49,27 @@ namespace fnviso::cursor
         bool g_attackKeyDisabled = false;
         bool g_lmbWasDown = false;
         bool g_passAttack = false;
+        bool g_rmbWasDown = false;
+
+        // Right-click on a bottle or can out of combat: shoot it (weapon drawn), or say how.
+        void RightClick()
+        {
+            PlayerCharacter* player = *g_thePlayer;
+            TESObjectREFR* target = g_hovered;
+            if (!player || turns::InCombat() || attack::Busy() || travelmap::IsOpen() || !IsTarget(target))
+                return;
+            if (!player->IsWeaponOut())
+            {
+                bar::Log("Draw your weapon to shoot that.");
+                return;
+            }
+            float p[3];
+            if (ShotPoint(target, p))
+            {
+                _MESSAGE("Click: right-click shoot at %08X", target->refID);
+                attack::StartAtPoint(p, target);
+            }
+        }
 
         bool GameHasFocus()
         {
@@ -115,6 +136,10 @@ namespace fnviso::cursor
         if (down && !g_lmbWasDown)
             Click();
         g_lmbWasDown = down;
+        const bool rdown = GameHasFocus() && (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+        if (rdown && !g_rmbWasDown)
+            RightClick();
+        g_rmbWasDown = rdown;
     }
 
     bool IsInteractive(TESObjectREFR* ref)
@@ -151,6 +176,15 @@ namespace fnviso::cursor
         default:
             return false;
         }
+    }
+
+    bool IsTarget(TESObjectREFR* ref)
+    {
+        if (!IsShootable(ref))
+            return false;
+        const auto* b = static_cast<TESBoundObject*>(ref->baseForm);
+        const float height = static_cast<float>(b->bounds[5] - b->bounds[2]);
+        return height > 0.0f && height < 80.0f;
     }
 
     // Point to shoot at: just above a small object's origin (its rendered position), else the

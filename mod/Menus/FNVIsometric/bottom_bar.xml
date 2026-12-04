@@ -239,6 +239,15 @@
 		<alpha>255</alpha>
 		<string> </string>
 	</text>
+	<text name="FNVIsoHover">
+		<x><copy src="screen()" trait="width"/><div>2</div><sub>50</sub></x>
+		<y><copy src="screen()" trait="height"/><sub>182</sub></y>
+		<font>1</font>
+		<justify>2</justify>
+		<depth>55</depth>
+		<alpha>255</alpha>
+		<string> </string>
+	</text>
 	<image name="FNVIsoBtnBg0">
 		<filename>interface\shared\solid.dds</filename>
 		<x><copy src="screen()" trait="width"/><div>2</div><sub>492</sub></x>

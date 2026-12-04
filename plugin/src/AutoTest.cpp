@@ -439,8 +439,8 @@ namespace fnviso::autotest
                 return;
             const float dx = g_bottle->posX - g_bottleWas[0], dy = g_bottle->posY - g_bottleWas[1],
                         dz = g_bottle->posZ - g_bottleWas[2];
-            _MESSAGE("AutoTest:   bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d", std::sqrt(dx * dx + dy * dy + dz * dz),
-                     dx, dy, dz, (g_bottle->flags & 0x800) ? 1 : 0);
+            _MESSAGE("AutoTest:   bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p", std::sqrt(dx * dx + dy * dy + dz * dz),
+                     dx, dy, dz, (g_bottle->flags & 0x800) ? 1 : 0, static_cast<void*>(g_bottle->GetNiNode()));
         }
 
         // Travel map test. Vanilla fast travel autosaves (bSaveOnTravel); tests never save,

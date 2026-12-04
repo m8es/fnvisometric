@@ -47,7 +47,7 @@ namespace fnviso::bar
         Tile* g_root = nullptr;
         Tile* g_log[kLogLines] = {};
         Tile* g_pip[kPips] = {};
-        Tile *g_hp = nullptr, *g_ap = nullptr, *g_weap = nullptr, *g_info = nullptr;
+        Tile *g_hp = nullptr, *g_ap = nullptr, *g_weap = nullptr, *g_info = nullptr, *g_hoverLbl = nullptr;
         bool g_failed = false, g_visible = false;
 
         // Message log: kept here even while the bar is not built yet.
@@ -55,7 +55,7 @@ namespace fnviso::bar
         bool g_logDirty = true;
 
         // Last values pushed to tiles (only changes are sent).
-        char g_cHp[32], g_cAp[32], g_cWeap[kLineLen], g_cInfo[kLineLen];
+        char g_cHp[32], g_cAp[32], g_cWeap[kLineLen], g_cInfo[kLineLen], g_cHover[kLineLen];
         int g_cLit = -1;
 
         void SetF(Tile* t, UInt32 id, float v)
@@ -271,7 +271,8 @@ namespace fnviso::bar
             g_ap = g_root->GetChild("FNVIsoAPLabel");
             g_weap = g_root->GetChild("FNVIsoWeapon");
             g_info = g_root->GetChild("FNVIsoWeapInfo");
-            g_cHp[0] = g_cAp[0] = g_cWeap[0] = g_cInfo[0] = 0;
+            g_hoverLbl = g_root->GetChild("FNVIsoHover");
+            g_cHp[0] = g_cAp[0] = g_cWeap[0] = g_cInfo[0] = g_cHover[0] = 0;
             g_cLit = -1;
             g_logDirty = true;
             g_visible = false;
@@ -306,6 +307,18 @@ namespace fnviso::bar
             SetIfChanged(g_weap, g_cWeap, sizeof(g_cWeap), wn && *wn ? wn : "Unarmed");
             std::snprintf(buf, sizeof(buf), "Attack: %.0f AP", attack::CostFor(reinterpret_cast<Actor*>(p)));
             SetIfChanged(g_info, g_cInfo, sizeof(g_cInfo), buf);
+
+            // Hover label above the bar: names a bottle or can under the cursor and how to shoot it.
+            buf[0] = 0;
+            TESObjectREFR* h = cursor::Hovered();
+            if (h && !turns::InCombat() && cursor::IsTarget(h))
+            {
+                const char* hn = GetFullName(h->baseForm);
+                if (!hn || !*hn)
+                    hn = "Target";
+                std::snprintf(buf, sizeof(buf), p->IsWeaponOut() ? "[ %s ]  Right-click to shoot" : "[ %s ]  Draw your weapon to shoot", hn);
+            }
+            SetIfChanged(g_hoverLbl, g_cHover, sizeof(g_cHover), buf[0] ? buf : " ");
 
             // Buttons: hover brightens the background; END TURN is dim unless it can be used.
             float sx = -1, sy = -1;

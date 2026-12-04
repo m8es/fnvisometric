@@ -69,6 +69,27 @@ namespace fnviso::attack
         float g_point[3] = {};
         TESObjectREFR* g_freeRef = nullptr;
         TESObjectCELL* g_freeCell = nullptr;
+        float g_freeRefPos[3] = {};
+
+        // Bottles and cans on Sunny's fence (Back in the Saddle) must break when shot. The
+        // projectile can graze a tiny target and leave it standing, so a shot at one that left it
+        // where it was counts as a hit: the object takes the damage directly.
+        void AssureHit(TESObjectREFR* ref)
+        {
+            if (!ref || !cursor::IsTarget(ref))
+                return;
+            const float moved = std::fabs(ref->posX - g_freeRefPos[0]) + std::fabs(ref->posY - g_freeRefPos[1]) +
+                                std::fabs(ref->posZ - g_freeRefPos[2]);
+            if (moved > 1.0f)
+            {
+                _MESSAGE("Attack: %08X was hit (moved %.0f units)", ref->refID, moved);
+                return;
+            }
+            char line[64];
+            std::snprintf(line, sizeof(line), "%08X.DamageObject 1000", ref->refID);
+            autotest::RunConsoleLine(line);
+            _MESSAGE("Attack: %08X still in place after the shot: applied the hit (%s)", ref->refID, line);
+        }
         bool HasTarget() { return g_target != nullptr || g_free; }
 
         struct Part { const char* name; int modifier; const char* nodes[3]; };
@@ -382,6 +403,10 @@ namespace fnviso::attack
         g_free = true;
         g_freeRef = ref;
         g_freeCell = player->parentCell;
+        if (ref)
+        {
+            g_freeRefPos[0] = ref->posX; g_freeRefPos[1] = ref->posY; g_freeRefPos[2] = ref->posZ;
+        }
         for (int i = 0; i < 3; ++i)
             g_point[i] = point[i];
         g_sawAttack = false;
@@ -610,7 +635,11 @@ namespace fnviso::attack
                 _MESSAGE("Attack: done (%s, %d shots aimed, %lu ms)", g_sawAttack ? "attack seen" : "no attack anim",
                          g_aimedShots, now - g_startTick);
                 if (g_sawAttack && g_free)
+                {
                     _MESSAGE("Attack: free shot at %08X done", g_freeRef ? g_freeRef->refID : 0u);
+                    if (g_freeRef && g_freeRef->parentCell == g_freeCell)
+                        AssureHit(g_freeRef);
+                }
                 else if (g_sawAttack)
                 {
                     const char* name = GetFullName(g_target->baseForm);
