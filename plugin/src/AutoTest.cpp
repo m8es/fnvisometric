@@ -210,9 +210,13 @@ namespace fnviso::autotest
         void CloseDialogue()
         {
             LogDialogue();
-            // Tab leaves a conversation; with none open it would open the Pip-Boy.
-            if (*reinterpret_cast<void* const*>(0x011D9510))
-                RunConsole("TapKey 15");
+            // TapKey doesn't reach menus. Ask the DialogMenu to say goodbye instead:
+            // eGoodbyeState (+0x2C) = eForceGoodbye (2), which it handles on its next update.
+            if (auto* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510))
+            {
+                *reinterpret_cast<int*>(menu + 0x2C) = 2;
+                _MESSAGE("AutoTest:   forcing goodbye");
+            }
         }
         void CombatHover()
         {
