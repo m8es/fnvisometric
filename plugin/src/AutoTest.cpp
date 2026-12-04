@@ -2,6 +2,7 @@
 
 #include <Windows.h>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 
@@ -144,6 +145,18 @@ namespace fnviso::autotest
         }
         // M4 groundwork: what does dialogue look like in the iso view today?
         // Talk to the nearest NPC (the saloon has Trudy), then close with Tab.
+        void LogDialogue()
+        {
+            const std::uint8_t* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510);
+            if (!menu)
+            {
+                _MESSAGE("AutoTest:   no dialogue open");
+                return;
+            }
+            _MESSAGE("AutoTest:   dialogue state %d, goodbye %d, zoomed %.2f, response shown %d",
+                     *reinterpret_cast<const int*>(menu + 0x28), *reinterpret_cast<const int*>(menu + 0x2C),
+                     *reinterpret_cast<const float*>(menu + 0x128), menu[0x104]);
+        }
         void TalkNearest()
         {
             PlayerCharacter* p = *g_thePlayer;
@@ -169,7 +182,11 @@ namespace fnviso::autotest
                      std::sqrt(bestD));
             CALL_MEMBER_FN(best, Activate)(p, 0, 0, 1);
         }
-        void CloseDialogue() { RunConsole("TapKey 15"); }
+        void CloseDialogue()
+        {
+            LogDialogue();
+            RunConsole("TapKey 15");
+        }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -248,8 +265,9 @@ namespace fnviso::autotest
             { "07f_path_mid",      LogMove, 2500 },
             { "07g_path_end",      LogMove, 4000 },
             { "07h_talk",          TalkNearest, 3000 },
-            { "07i_talking",       LogMove, 2500 },
+            { "07i_talking",       LogDialogue, 4000 },
             { "07j_close_talk",    CloseDialogue, 2500 },
+            { "07k_close_again",   CloseDialogue, 2500 },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;

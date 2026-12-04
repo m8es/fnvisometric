@@ -214,11 +214,30 @@ namespace fnviso::camera
                 reinterpret_cast<TileSetFloatFn>(addr::Tile_SetFloat)(tile, kTileValueVisible, visible ? 1.0f : 0.0f, true);
         }
 
+        // DialogMenu singleton (0x011D9510, null when no conversation). The menu starts in
+        // eCameraZoomIn and waits for the game's dialogue camera to frame the speaker's
+        // face; with the iso rig on top that never finished and the text never showed.
+        // So while it exists the game's own camera runs: the face close-up is our
+        // talking head. +0x28 = DialogState.
+        bool g_inDialogue = false;
+        bool DialogueOpen()
+        {
+            const void* menu = *reinterpret_cast<void* const*>(0x011D9510);
+            const bool open = menu != nullptr;
+            if (open != g_inDialogue)
+            {
+                g_inDialogue = open;
+                _MESSAGE("Camera: dialogue %s, %s", open ? "opened" : "closed",
+                         open ? "handing the camera to the game's dialogue close-up" : "iso view back");
+            }
+            return open;
+        }
+
         void __fastcall Hook_UpdateCamera(void* player, void* /*edx*/, bool force, bool skip)
         {
             reinterpret_cast<UpdateCameraFn>(g_detour.trampoline)(player, force, skip);
             HandleInput();
-            if (g_active)
+            if (g_active && !DialogueOpen())
             {
                 ApplyRig();
                 if (GetConfig().hideCrosshair)
@@ -245,6 +264,7 @@ namespace fnviso::camera
     }
 
     bool IsActive() { return g_active; }
+    bool InDialogue() { return g_inDialogue; }
 
     namespace
     {
