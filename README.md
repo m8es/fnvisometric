@@ -34,6 +34,24 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Toolset v143
 The build copies `FNVIsometric.dll` to `E:\MO2 Isometric Fallout New Vegas\mods\FNV Isometric\NVSE\Plugins\`.
 Enable **FNV Isometric** in MO2's left pane. To deploy somewhere else, pass `/p:FNVIsoModDir=<folder>\`.
 
+## Controls (isometric view)
+
+| Key | Action |
+| --- | --- |
+| F10 | Isometric view on or off |
+| [ and ] | Rotate the view 45 degrees |
+| = and - | Zoom in and out |
+| W A S D | Move up, left, down and right on screen |
+
+All keys and camera values are in `NVSE\Plugins\FNVIsometric.ini`.
+
+## Unattended testing
+
+With `[AutoTest] bEnabled=1` in the ini, the plugin loads the named save, steps the camera through rotate, zoom and
+off, saves a screenshot after each step, logs the results to `FNVIsometric.log` and quits without saving. It needs
+`bAllowScreenShot=1` in Fallout.ini and anti-aliasing off, and it runs fine with the monitor off when the game is
+windowed.
+
 ## Runtime requirements
 
 - xNVSE 6.4.9 or newer
@@ -43,8 +61,8 @@ Enable **FNV Isometric** in MO2's left pane. To deploy somewhere else, pass `/p:
 
 | | Milestone | Status |
 | --- | --- | --- |
-| M0 | Toolchain: the plugin loads and prints its version in the console | In progress |
-| M1 | Isometric camera, cursor, click-to-move, roof hiding | Not started |
+| M0 | Toolchain: the plugin loads and prints its version in the console | Done |
+| M1 | Isometric camera, cursor, click-to-move, roof hiding | Camera done (0.1.4); cursor, click-to-move, roofs next |
 | M2 | Turn-based prototype (go or no-go gate) | Not started |
 | M3 | Full turn-based combat | Not started |
 | M4 | Talking-head dialogue | Not started |
