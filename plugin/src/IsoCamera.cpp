@@ -14,6 +14,7 @@
 #include "Config.h"
 #include "Cursor.h"
 #include "Move.h"
+#include "Attack.h"
 #include "Occlusion.h"
 #include "Turns.h"
 #include "Detour.h"
@@ -151,7 +152,9 @@ namespace fnviso::camera
             // - WASD held: face up-screen so keys move relative to the screen;
             // - idle: keep whatever we faced last (no snap back after a click-move).
             float moveHeading;
-            if (move::HeadingOverride(moveHeading))
+            if (attack::HeadingOverride(moveHeading))
+                g_idleHeading = moveHeading;
+            else if (move::HeadingOverride(moveHeading))
                 g_idleHeading = moveHeading;
             else if (c.lockHeadingToCamera && (!g_idleHeadingValid || ManualMoveHeld()))
                 g_idleHeading = g_targetYaw;
@@ -397,6 +400,7 @@ namespace fnviso::camera
         if (!on)
         {
             move::Stop("camera off");
+            attack::Cancel("camera off");
             occlusion::RestoreAll();
             turns::Reset();
             cursor::Hide();

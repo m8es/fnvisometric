@@ -15,6 +15,7 @@
 #include "Occlusion.h"
 #include "Turns.h"
 #include "Freeze.h"
+#include "Attack.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -59,6 +60,7 @@ namespace
             {
                 fnviso::cursor::Update();
                 fnviso::move::Update();
+                fnviso::attack::Update();
                 fnviso::occlusion::Update();
                 fnviso::turns::Update();
             }
@@ -120,6 +122,7 @@ bool NVSEPlugin_Load(NVSEInterface* nvse)
     fnviso::autotest::Init(static_cast<NVSEConsoleInterface*>(nvse->QueryInterface(kInterface_Console)));
     if (!fnviso::camera::Install())
         _ERROR("Isometric camera disabled: could not hook PlayerCharacter::UpdateCamera.");
+    fnviso::attack::Install();
     if (!fnviso::freeze::Install())
         _MESSAGE("Turn-based freeze hooks unavailable; falling back to SetRestrained.");
     return true;

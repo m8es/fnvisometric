@@ -88,6 +88,12 @@ namespace fnviso::autotest
         }
         void CombatLog() { turns::LogState("step"); }
         void CombatEndTurn() { turns::EndPlayerTurn(); turns::LogState("after end turn"); }
+        void CombatAttack()
+        {
+            Actor* foe = turns::NearestCombatant();
+            _MESSAGE("AutoTest:   attack %08X -> %s", foe ? foe->refID : 0u,
+                     foe && turns::PlayerAttack(foe) ? "started" : "refused");
+        }
         void CutsOn() { occlusion::SetSuspended(false); }
 
         // Pick at a grid of screen points and log what the game's activation caster finds.
@@ -132,11 +138,18 @@ namespace fnviso::autotest
             { "05g_arrived",       LogMove },
             { "08_spawn_hostile",  SpawnHostile, 4000 },
             { "08b_combat",        CombatLog, 3000 },
+            { "08b2_attack",       CombatAttack, 2500 },
+            { "08b3_after_attack", CombatLog, 2500 },
+            { "08b4_attack2",      CombatAttack, 2500 },
+            { "08b5_after_attack2", CombatLog, 1500 },
             { "08c_end_turn",      CombatEndTurn, 1500 },
             { "08d_npc_turn",      CombatLog, 3000 },
             { "08d2_end_turn",     CombatEndTurn, 5000 },
             { "08e_later",         CombatLog, 3000 },
             { "08f_later",         CombatLog, 3000 },
+            { "08g_round2",        CombatLog, 20000 },
+            { "08h_attack_r2",     CombatAttack, 4000 },
+            { "08i_after_r2",      CombatLog, 1500 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },
