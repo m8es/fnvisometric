@@ -12,6 +12,7 @@
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Cursor.h"
+#include "Move.h"
 #include "Picking.h"
 #include "Version.h"
 
@@ -39,6 +40,12 @@ namespace fnviso::autotest
         void CursorCrate() { cursor::SetPos(0.70f, 0.50f); }
         void CursorGround() { cursor::SetPos(0.30f, 0.35f); }
         void ClickGround() { cursor::Click(); }
+        void LogMove()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            _MESSAGE("AutoTest:   player at (%.0f, %.0f, %.0f), %s", p ? p->posX : 0.f, p ? p->posY : 0.f,
+                     p ? p->posZ : 0.f, move::IsMoving() ? "moving" : "stopped");
+        }
 
         // Pick at a grid of screen points and log what the game's activation caster finds.
         void PickGrid()
@@ -75,6 +82,8 @@ namespace fnviso::autotest
             { "05c_cursor_crate",  CursorCrate },
             { "05d_cursor_ground", CursorGround },
             { "05e_click_ground",  ClickGround },
+            { "05f_walking",       LogMove },
+            { "05g_arrived",       LogMove },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;

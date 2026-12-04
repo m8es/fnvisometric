@@ -13,6 +13,7 @@
 #include "Addresses.h"
 #include "Config.h"
 #include "Cursor.h"
+#include "Move.h"
 #include "Detour.h"
 
 namespace fnviso::camera
@@ -121,10 +122,14 @@ namespace fnviso::camera
 
             // Face the player "up the screen" so W/A/S/D move up/left/down/right on screen.
             // Interim until click-to-move; the mouse no longer turns the player in this view.
-            if (c.lockHeadingToCamera)
+            // While walking to a clicked point, face the destination instead.
+            float moveHeading;
+            const bool clickMoving = move::HeadingOverride(moveHeading);
+            if (c.lockHeadingToCamera || clickMoving)
             {
                 using SetHeadingFn = void(__thiscall*)(void*, float);
-                reinterpret_cast<SetHeadingFn>(addr::MobileObject_SetHeading)(player, g_targetYaw);
+                reinterpret_cast<SetHeadingFn>(addr::MobileObject_SetHeading)(player,
+                                                                             clickMoving ? moveHeading : g_targetYaw);
             }
 
             const float pitch = c.pitchDegrees * kDeg;
@@ -352,7 +357,10 @@ namespace fnviso::camera
         if (!on && GetConfig().hideCrosshair)
             SetReticleVisible(true);
         if (!on)
+        {
+            move::Stop("camera off");
             cursor::Hide();
+        }
         // The isometric view needs the player's body drawn, so force third person.
         PlayerCharacter* player = *g_thePlayer;
         if (on && player && !player->bThirdPerson)
