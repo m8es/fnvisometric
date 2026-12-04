@@ -8,6 +8,7 @@
 #include "nvse/GameUI.h"
 
 #include "Config.h"
+#include "HeadFilter.h"
 
 namespace fnviso::talkinghead
 {
@@ -110,8 +111,20 @@ namespace fnviso::talkinghead
         }
     }
 
+    bool IsFramed()
+    {
+        void* menu = *reinterpret_cast<void**>(kDialogMenuSingleton);
+        return menu && menu == g_framedMenu;
+    }
+
     void Update()
     {
+        static bool filterTried = false;
+        if (!filterTried)
+        {
+            filterTried = true;
+            headfilter::Install();
+        }
         void* menu = *reinterpret_cast<void**>(kDialogMenuSingleton);
         if (!menu)
         {

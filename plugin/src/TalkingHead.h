@@ -5,4 +5,5 @@
 namespace fnviso::talkinghead
 {
     void Update();   // main loop, every frame (also in menu mode)
+    bool IsFramed(); // a conversation is open and wears our frame (the head filter draws then)
 }

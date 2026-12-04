@@ -62,6 +62,15 @@ namespace fnviso
         if (c.fogStyle < 0 || c.fogStyle > 3) c.fogStyle = 1;
         if (c.travelSpeed < 500.0f) c.travelSpeed = 500.0f;
         if (c.walkSpeed < 50.0f) c.walkSpeed = 50.0f;
+        c.headFilter          = ri("Dialogue", "bHeadFilter", c.headFilter) != 0;
+        c.headFilterPreset    = ri("Dialogue", "iHeadFilterPreset", c.headFilterPreset);
+        c.headFilterPixel     = ri("Dialogue", "iHeadFilterPixel", c.headFilterPixel);
+        c.headFilterLevels    = ri("Dialogue", "iHeadFilterLevels", c.headFilterLevels);
+        c.headFilterDither    = rf("Dialogue", "fHeadFilterDither", c.headFilterDither);
+        c.headRect[0]         = rf("Dialogue", "fHeadRectLeft", c.headRect[0]);
+        c.headRect[1]         = rf("Dialogue", "fHeadRectTop", c.headRect[1]);
+        c.headRect[2]         = rf("Dialogue", "fHeadRectRight", c.headRect[2]);
+        c.headRect[3]         = rf("Dialogue", "fHeadRectBottom", c.headRect[3]);
         c.cutRoofs            = ri("View", "bCutRoofs", c.cutRoofs) != 0;
         c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
         c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);

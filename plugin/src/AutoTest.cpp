@@ -25,6 +25,7 @@
 #include "Move.h"
 #include "Occlusion.h"
 #include "Turns.h"
+#include "HeadFilter.h"
 #include "TravelMap.h"
 #include "CharSheet.h"
 #include "Picking.h"
@@ -1067,8 +1068,17 @@ namespace fnviso::autotest
             _MESSAGE("AutoTest:   no conversation yet with %08X, retrying (%s)", id, line);
             RunConsole(line);
         }
+        // Same conversation without the Fallout 1/2 filter, for a before/after pair.
+        void HeadRaw()
+        {
+            if (!g_shotName[0])
+                return;
+            headfilter::Suspend(true);
+            std::strncat(g_shotName, "_raw", sizeof(g_shotName) - std::strlen(g_shotName) - 1);
+        }
         void HeadClose()
         {
+            headfilter::Suspend(false);
             LogDialogue();
             _MESSAGE("AutoTest:   talking head %s: dialogue menu %s", g_shotName,
                      *reinterpret_cast<void* const*>(0x011D9510) ? "open" : "NOT open");
@@ -1076,7 +1086,7 @@ namespace fnviso::autotest
             CloseDialogue();
         }
 #define FNVISO_HEAD_STEPS(n) { "13_go" #n, HeadGo, 9000 }, { "13_talk" #n, HeadTalk, 2500 }, { "13_retry" #n, HeadRetry, 2500 }, \
-                             { "13_retry2" #n, HeadRetry, 4000 }, { "13_close" #n, HeadClose, 2500 }
+                             { "13_retry2" #n, HeadRetry, 4000 }, { "13_raw" #n, HeadRaw, 1500 }, { "13_close" #n, HeadClose, 2500 }
         const Step kHeadSteps[] = {
             { "13_find", HeadsFind, 500 },
             FNVISO_HEAD_STEPS(01), FNVISO_HEAD_STEPS(02), FNVISO_HEAD_STEPS(03), FNVISO_HEAD_STEPS(04),
