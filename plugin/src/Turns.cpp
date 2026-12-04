@@ -13,6 +13,7 @@
 #include "AutoTest.h"
 #include "Config.h"
 #include "Move.h"
+#include "Freeze.h"
 
 namespace fnviso::turns
 {
@@ -76,6 +77,17 @@ namespace fnviso::turns
         void Restrain(Actor* a, bool on)
         {
             const UInt32 id = a->refID;
+            if (freeze::Available())
+            {
+                // Time stop: the actor keeps its AI state and resumes where it left off.
+                auto it = std::find(g_restrained.begin(), g_restrained.end(), id);
+                freeze::Set(a, on);
+                if (on && it == g_restrained.end())
+                    g_restrained.push_back(id);
+                else if (!on && it != g_restrained.end())
+                    g_restrained.erase(it);
+                return;
+            }
             auto it = std::find(g_restrained.begin(), g_restrained.end(), id);
             if (on && it == g_restrained.end())
             {
@@ -141,7 +153,7 @@ namespace fnviso::turns
             for (auto& o : g_order)
                 if (o.actor != reinterpret_cast<Actor*>(player))
                     Restrain(o.actor, o.actor != c.actor);
-            if (c.actor != reinterpret_cast<Actor*>(player))
+            if (c.actor != reinterpret_cast<Actor*>(player) && !freeze::Available())
             {
                 // Released from SetRestrained, the AI does not pick its fight back up by
                 // itself: restart it against the target it already had.
@@ -190,8 +202,11 @@ namespace fnviso::turns
 
         void EndCombat(const char* why)
         {
-            for (UInt32 id : std::vector<UInt32>(g_restrained))
-                Console("%08X.SetRestrained %d", id, 0);
+            if (freeze::Available())
+                freeze::ReleaseAll();
+            else
+                for (UInt32 id : std::vector<UInt32>(g_restrained))
+                    Console("%08X.SetRestrained %d", id, 0);
             g_restrained.clear();
             SetPlayerControls(true);
             if (g_inCombat)
@@ -222,8 +237,10 @@ namespace fnviso::turns
     void LogState(const char* tag)
     {
         PlayerCharacter* player = *g_thePlayer;
-        _MESSAGE("Turns[%s]: combat %d, round %d, turn %u/%u, player AP %.1f", tag, g_inCombat,
-                 g_round, static_cast<unsigned>(g_turn), static_cast<unsigned>(g_order.size()), g_ap);
+        _MESSAGE("Turns[%s]: combat %d, round %d, turn %u/%u, player AP %.1f, player hp %.0f/%.0f, freeze %s", tag,
+                 g_inCombat, g_round, static_cast<unsigned>(g_turn), static_cast<unsigned>(g_order.size()), g_ap,
+                 player ? AV(player, kAV_Health) : -1.f, player ? BaseAV(player, kAV_Health) : -1.f,
+                 freeze::Available() ? "hooks" : "SetRestrained");
         for (auto& c : g_order)
         {
             const bool restrained =

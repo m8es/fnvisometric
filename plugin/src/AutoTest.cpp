@@ -81,7 +81,7 @@ namespace fnviso::autotest
             }
             // Test only (never saved): lots of health instead of god mode, so damage taken
             // during frozen turns shows up in the log.
-            RunConsole("player.setav health 3000");
+            RunConsole("player.setav health 400");
             char line[96];
             std::snprintf(line, sizeof(line), "player.placeatme %s 2", form);
             RunConsole(line);
