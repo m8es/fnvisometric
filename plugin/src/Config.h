@@ -19,6 +19,12 @@ namespace fnviso
         int   keyRotateRight      = 0xDD;   // VK_OEM_6  ']'
         int   keyZoomIn           = 0xBB;   // VK_OEM_PLUS '='
         int   keyZoomOut          = 0xBD;   // VK_OEM_MINUS '-'
+
+        // Unattended test run (for testing on the dev PC with nobody at the keyboard).
+        bool        autoTest = false;
+        char        autoTestSave[260] = {};      // save name as shown in the load menu, without extension
+        char        autoTestShotDir[260] = {};   // folder for .bmp screenshots
+        bool        autoTestQuit = true;         // quit the game when the run ends
     };
 
     const Config& GetConfig();

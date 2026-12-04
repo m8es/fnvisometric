@@ -165,6 +165,14 @@ namespace fnviso::camera
 
     bool IsActive() { return g_active; }
 
+    void RotateSteps(int steps) { g_targetYaw += steps * 45.0f * kDeg; }
+
+    void ZoomSteps(int steps)
+    {
+        const Config& c = GetConfig();
+        g_distance = (std::min)(c.maxDistance, (std::max)(c.minDistance, g_distance - steps * c.zoomStep));
+    }
+
     void SetActive(bool on)
     {
         if (on && !g_detour.installed)

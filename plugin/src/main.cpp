@@ -10,6 +10,7 @@
 #include "Addresses.h"
 #include "Config.h"
 #include "IsoCamera.h"
+#include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
 PluginHandle  g_pluginHandle = kPluginHandle_Invalid;
@@ -41,6 +42,10 @@ namespace
             fnviso::camera::OnGameLoaded();
             g_announced = false;
             Announce();
+            fnviso::autotest::OnGameLoaded();
+            break;
+        case NVSEMessagingInterface::kMessage_MainGameLoop:
+            fnviso::autotest::OnMainLoop();
             break;
         default:
             break;
@@ -83,6 +88,7 @@ bool NVSEPlugin_Query(const NVSEInterface* nvse, PluginInfo* info)
 
 bool NVSEPlugin_Load(NVSEInterface* nvse)
 {
+    IDebugLog::SetAutoFlush(true);
     _MESSAGE("FNV Isometric %s: load", FNVISO_VERSION_STRING);
 
     g_pluginHandle = nvse->GetPluginHandle();
@@ -94,6 +100,7 @@ bool NVSEPlugin_Load(NVSEInterface* nvse)
     }
 
     fnviso::LoadConfig();
+    fnviso::autotest::Init(static_cast<NVSEConsoleInterface*>(nvse->QueryInterface(kInterface_Console)));
     if (!fnviso::camera::Install())
         _ERROR("Isometric camera disabled: could not hook PlayerCharacter::UpdateCamera.");
     return true;

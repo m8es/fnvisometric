@@ -1,0 +1,177 @@
+#include "AutoTest.h"
+
+#include <Windows.h>
+#include <cstdio>
+
+#include "common/IDebugLog.h"
+#include "nvse/PluginAPI.h"
+#include "nvse/GameAPI.h"
+
+#include "Addresses.h"
+#include "Config.h"
+#include "IsoCamera.h"
+#include "Version.h"
+
+namespace fnviso::autotest
+{
+    namespace
+    {
+        using SaveScreenshotFn = void(__cdecl*)(const char* path);
+
+        enum class Stage { Off, WaitMenu, Loading, Settle, Steps, Quit, Done };
+
+        struct Step
+        {
+            const char* name;
+            void (*action)();
+        };
+
+        void NoOp() {}
+        void Announce() { QueueUIMessage("FNV Isometric " FNVISO_VERSION_STRING " loaded", 0, nullptr, nullptr, 4.0f, false); }
+        void RotateRight() { camera::RotateSteps(1); }
+        void RotateBack() { camera::RotateSteps(-1); }
+        void ZoomIn() { camera::ZoomSteps(2); }
+        void ZoomOut() { camera::ZoomSteps(-4); }
+        void CameraOff() { camera::SetActive(false); }
+
+        // Each step runs its action, waits kStepWaitMs, then takes a screenshot.
+        const Step kSteps[] = {
+            { "01_loaded",    Announce },
+            { "02_rotated",   RotateRight },
+            { "03_rotated_back", RotateBack },
+            { "04_zoom_in",   ZoomIn },
+            { "05_zoom_out",  ZoomOut },
+            { "06_vanilla",   CameraOff },
+        };
+        constexpr DWORD kMenuWaitMs   = 8000;
+        constexpr DWORD kLoadTimeout  = 90000;
+        constexpr DWORD kSettleMs     = 6000;
+        constexpr DWORD kStepWaitMs   = 2500;
+
+        NVSEConsoleInterface* g_console = nullptr;
+        Stage g_stage = Stage::Off;
+        DWORD g_stageStart = 0;
+        size_t g_step = 0;
+        bool g_actionDone = false;
+        int g_shots = 0;
+
+        void Enter(Stage s)
+        {
+            g_stage = s;
+            g_stageStart = GetTickCount();
+        }
+
+        DWORD Elapsed() { return GetTickCount() - g_stageStart; }
+
+        void RunConsole(const char* line)
+        {
+            _MESSAGE("AutoTest: console \"%s\"", line);
+            if (g_console)
+                g_console->RunScriptLine(line, nullptr);
+        }
+
+        void Screenshot(const char* name)
+        {
+            const Config& c = GetConfig();
+            char path[MAX_PATH];
+            std::snprintf(path, sizeof(path), "%s\\%s_%s.bmp",
+                          c.autoTestShotDir[0] ? c.autoTestShotDir : ".", FNVISO_VERSION_STRING, name);
+            CreateDirectoryA(c.autoTestShotDir[0] ? c.autoTestShotDir : ".", nullptr);
+            reinterpret_cast<SaveScreenshotFn>(addr::SaveScreenshot)(path);
+            const DWORD attrs = GetFileAttributesA(path);
+            const bool ok = attrs != INVALID_FILE_ATTRIBUTES;
+            g_shots += ok ? 1 : 0;
+            _MESSAGE("AutoTest: screenshot %s -> %s", path, ok ? "OK" : "MISSING (is bAllowScreenShot=1 and MSAA off?)");
+        }
+
+        void Finish(const char* why)
+        {
+            _MESSAGE("AutoTest: finished (%s). %d screenshots saved.", why, g_shots);
+            if (GetConfig().autoTestQuit)
+                Enter(Stage::Quit);
+            else
+                Enter(Stage::Done);
+        }
+    }
+
+    void Init(NVSEConsoleInterface* console)
+    {
+        g_console = console;
+        const Config& c = GetConfig();
+        if (!c.autoTest)
+            return;
+        if (!c.autoTestSave[0])
+        {
+            _ERROR("AutoTest: bEnabled=1 but sSave is empty; not running.");
+            return;
+        }
+        _MESSAGE("AutoTest: armed. Save \"%s\", screenshots to \"%s\".", c.autoTestSave, c.autoTestShotDir);
+        Enter(Stage::WaitMenu);
+    }
+
+    void OnGameLoaded()
+    {
+        if (g_stage == Stage::Loading)
+        {
+            _MESSAGE("AutoTest: save loaded after %lu ms.", Elapsed());
+            Enter(Stage::Settle);
+        }
+    }
+
+    void OnMainLoop()
+    {
+        switch (g_stage)
+        {
+        case Stage::WaitMenu:
+            if (Elapsed() > kMenuWaitMs)
+            {
+                char line[320];
+                std::snprintf(line, sizeof(line), "load \"%s\"", GetConfig().autoTestSave);
+                RunConsole(line);
+                Enter(Stage::Loading);
+            }
+            break;
+        case Stage::Loading:
+            if (Elapsed() > kLoadTimeout)
+                Finish("timed out waiting for the save to load");
+            break;
+        case Stage::Settle:
+            if (Elapsed() > kSettleMs)
+            {
+                g_step = 0;
+                g_actionDone = false;
+                Enter(Stage::Steps);
+            }
+            break;
+        case Stage::Steps:
+            if (g_step >= sizeof(kSteps) / sizeof(kSteps[0]))
+            {
+                Finish("all steps done");
+                break;
+            }
+            if (!g_actionDone)
+            {
+                _MESSAGE("AutoTest: step %s", kSteps[g_step].name);
+                kSteps[g_step].action();
+                g_actionDone = true;
+                g_stageStart = GetTickCount();
+            }
+            else if (Elapsed() > kStepWaitMs)
+            {
+                Screenshot(kSteps[g_step].name);
+                ++g_step;
+                g_actionDone = false;
+            }
+            break;
+        case Stage::Quit:
+            if (Elapsed() > 1000)
+            {
+                Enter(Stage::Done);
+                RunConsole("qqq");
+            }
+            break;
+        default:
+            break;
+        }
+    }
+}

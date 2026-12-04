@@ -46,6 +46,10 @@ namespace fnviso
         c.keyRotateRight      = ri("Keys", "iRotateRight", c.keyRotateRight);
         c.keyZoomIn           = ri("Keys", "iZoomIn", c.keyZoomIn);
         c.keyZoomOut          = ri("Keys", "iZoomOut", c.keyZoomOut);
+        c.autoTest     = ri("AutoTest", "bEnabled", 0) != 0;
+        c.autoTestQuit = ri("AutoTest", "bQuitWhenDone", 1) != 0;
+        GetPrivateProfileStringA("AutoTest", "sSave", "", c.autoTestSave, sizeof(c.autoTestSave), full);
+        GetPrivateProfileStringA("AutoTest", "sScreenshotDir", "", c.autoTestShotDir, sizeof(c.autoTestShotDir), full);
         g_config = c;
 
         _MESSAGE("Config from %s: pitch %.1f, yaw %.1f, distance %.0f (%.0f to %.0f)",

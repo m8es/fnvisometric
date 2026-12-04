@@ -43,6 +43,11 @@ namespace fnviso::addr
     constexpr std::uintptr_t VATSMenu_GetTargetPart            = 0x007F3CF0;
     constexpr std::uintptr_t VATSMenu_SetLimb                  = 0x007F3B40;
 
+    // --- Tools -----------------------------------------------------------
+    // SaveScreenshot(const char* path), cdecl. Writes a .bmp of the back buffer.
+    // src/staging/blk_00860000_od.cpp. Needs bAllowScreenShot=1 and no MSAA.
+    constexpr std::uintptr_t SaveScreenshot                    = 0x00878860;
+
     // --- Dialogue (M4) ------------------------------------------------------
     // DialogMenu::Create / DoIdle / Close. src/fallout/interface/menus/dialogmenu.cpp
     constexpr std::uintptr_t DialogMenu_Create                 = 0x00761A20;
