@@ -57,6 +57,7 @@ namespace fnviso::turns
         bool g_activeWasAttacking = false;
         int g_attacksThisTurn = 0;
         DWORD g_lastActivity = 0;      // last attack or real movement by the active NPC
+        bool g_playerDied = false;     // set when the player dies in a fight; no console calls on a corpse
         bool g_nudged = false;         // the idle NPC's AI was restarted once this turn
         DWORD g_attackEnded = 0;
         DWORD g_attackStarted = 0;
@@ -417,7 +418,7 @@ namespace fnviso::turns
                     Console("%08X.SetRestrained %d", id, 0);
             g_restrained.clear();
             SetPlayerControls(true);
-            if (g_inCombat && *g_thePlayer)
+            if (g_inCombat && *g_thePlayer && !g_playerDied)
                 autotest::RunConsoleLine("player.RestoreAV ActionPoints 1000");
             if (g_inCombat)
             {
@@ -538,6 +539,33 @@ namespace fnviso::turns
             return;
         const DWORD now = GetTickCount();
 
+        // The player died: let go of everything at once and stay out of the game's own
+        // death and reload path (the 0.17.11 test crashed in it while combat still held on).
+        if (g_inCombat && IsDead(reinterpret_cast<Actor*>(player)))
+        {
+            _MESSAGE("Turns: player died, combat released");
+            g_playerDied = true;
+            EndCombat("player died");
+            return;
+        }
+
+        // Balance diagnostics: every drop in the player's health, and who was swinging then.
+        {
+            static float lastHp = -1.0f;
+            const float hp = AV(reinterpret_cast<Actor*>(player), kAV_Health);
+            if (g_inCombat && lastHp > 0.0f && hp < lastHp - 0.5f)
+            {
+                char who[160] = "";
+                size_t len = 0;
+                for (auto& c : g_order)
+                    if (c.actor != reinterpret_cast<Actor*>(player) && attack::IsAttacking(c.actor) && len < sizeof(who) - 12)
+                        len += std::snprintf(who + len, sizeof(who) - len, " %08X", c.refID);
+                _MESSAGE("Turns: player hit for %.0f (%.0f -> %.0f) on %08X's turn; attacking now:%s", lastHp - hp, lastHp,
+                         hp, g_order.empty() ? 0u : g_order[g_turn].refID, len ? who : " nobody");
+            }
+            lastHp = hp;
+        }
+
         if (now - g_lastScan >= kScanMs)
         {
             g_lastScan = now;
@@ -545,8 +573,9 @@ namespace fnviso::turns
             std::vector<Actor*> foes = ScanCombatants(player, hostile);
             if (hostile > 0 && !IsDead(player))
                 g_lastSeenCombat = now;
-            if (!g_inCombat && hostile > 0)
+            if (!g_inCombat && hostile > 0 && !IsDead(player))
             {
+                g_playerDied = false;
                 g_inCombat = true;
                 g_round = 1;
                 g_playerMaxAP = AV(reinterpret_cast<Actor*>(player), kAV_ActionPoints);

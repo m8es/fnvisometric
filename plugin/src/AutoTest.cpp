@@ -931,7 +931,7 @@ namespace fnviso::autotest
         void TutFightSpawn()
         {
             RunConsole("killall");
-            RunConsole("player.setav health 400");
+            RunConsole("player.setav health 1500");   // see the whole fight; damage per hit is logged for balance
             // Two townsfolk on your side, then the hostiles.
             const UInt32 settler = FindBaseNamed(kFormType_TESNPC, kFormType_TESNPC, "Goodsprings Settler");
             _MESSAGE("AutoTest:   ally base %08X", settler);
@@ -1218,6 +1218,13 @@ namespace fnviso::autotest
             if (g_step >= sizeof(kSteps) / sizeof(kSteps[0]))
             {
                 Finish("all steps done");
+                break;
+            }
+            if (*g_thePlayer && reinterpret_cast<Actor*>(*g_thePlayer)->avOwner.Fn_03(16) <= 0.0f)
+            {
+                // The game's own death screen and reload take over: stop here (no console calls).
+                Screenshot("player_dead");
+                Finish("the player died");
                 break;
             }
             if (!g_actionDone)
