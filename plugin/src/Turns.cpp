@@ -54,10 +54,79 @@ namespace fnviso::turns
         int g_attacksThisTurn = 0;
         DWORD g_lastActivity = 0;      // last attack or real movement by the active NPC
         DWORD g_attackEnded = 0;
+        DWORD g_attackStarted = 0;
+        constexpr DWORD kMaxSwingMs = 1500;     // an attack animation longer than this no longer holds the turn
         float g_npcLastPos[2] = {};
         constexpr float kNpcFallbackAP = 60.0f;
         constexpr DWORD kNpcIdleMs = 3000;      // NPC that neither moves nor attacks for this long is done
         constexpr DWORD kAfterAttackMs = 400;   // let the hit land before the next turn
+
+        // The vanilla HUD AP meter shows the player's ActionPoints actor value. In
+        // combat we keep that value equal to the turn's AP, so the meter is the
+        // combat AP display. Actor::DamageActorValue (vtable 0x3AC); the sign
+        // convention is checked on first use by reading the value back.
+        int g_damageSign = 0;          // 0 = unknown, +1/-1 = multiply delta by this
+        DWORD g_lastApSync = 0;
+        bool DamageAV(Actor* a, UInt32 av, float v)
+        {
+            using Fn = void(__thiscall*)(Actor*, UInt32, float, Actor*);
+            __try
+            {
+                reinterpret_cast<Fn>((*reinterpret_cast<void***>(a))[0x3AC / 4])(a, av, v, nullptr);
+                return true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return false;
+            }
+        }
+        void SyncPlayerAPMeter(PlayerCharacter* player, float target, bool force)
+        {
+            const DWORD now = GetTickCount();
+            if (!force && now - g_lastApSync < 100)
+                return;
+            g_lastApSync = now;
+            Actor* a = reinterpret_cast<Actor*>(player);
+            if (target < 0.0f) target = 0.0f;
+            const float cur = AV(a, kAV_ActionPoints);
+            const float delta = target - cur;
+            if (std::fabs(delta) < 0.5f)
+                return;
+            if (g_damageSign == 0)
+            {
+                if (!DamageAV(a, kAV_ActionPoints, delta))
+                {
+                    g_damageSign = 2; // unusable
+                    _MESSAGE("Turns: AP meter sync unavailable (DamageActorValue faulted)");
+                    return;
+                }
+                const float after = AV(a, kAV_ActionPoints);
+                if (std::fabs(after - target) < std::fabs(delta) * 0.5f)
+                    g_damageSign = 1;
+                else
+                {
+                    g_damageSign = -1;
+                    DamageAV(a, kAV_ActionPoints, -(after - cur)); // undo
+                    DamageAV(a, kAV_ActionPoints, -delta);
+                }
+                _MESSAGE("Turns: AP meter sync: %.1f -> %.1f (target %.1f), sign %d", cur,
+                         AV(a, kAV_ActionPoints), target, g_damageSign);
+                return;
+            }
+            if (g_damageSign == 1 || g_damageSign == -1)
+                DamageAV(a, kAV_ActionPoints, delta * g_damageSign);
+        }
+
+        // Full AP for a player turn: the permanent value (base + perks/stats), not the
+        // live value, which our meter sync lowers. (ActorValueOwner slot 4,
+        // GetPermanentActorValueFloat, per the decomp's vtable.)
+        float PlayerMaxAP(PlayerCharacter* player)
+        {
+            Actor* a = reinterpret_cast<Actor*>(player);
+            const float cur = AV(a, kAV_ActionPoints);
+            const float perm = a->avOwner.Fn_04(kAV_ActionPoints);
+            return (perm > cur && perm < 1000.0f) ? perm : cur;
+        }
 
         void Hud(const char* fmt, ...)
         {
@@ -205,7 +274,7 @@ namespace fnviso::turns
             g_attacksThisTurn = 0;
             g_lastActivity = g_turnStart;
             g_attackEnded = 0;
-            g_ap = AV(c.actor, kAV_ActionPoints);
+            g_ap = c.actor == reinterpret_cast<Actor*>(player) ? PlayerMaxAP(player) : AV(c.actor, kAV_ActionPoints);
             if (c.actor == reinterpret_cast<Actor*>(player))
             {
                 g_lastPos[0] = player->posX;
@@ -258,6 +327,8 @@ namespace fnviso::turns
                     Console("%08X.SetRestrained %d", id, 0);
             g_restrained.clear();
             SetPlayerControls(true);
+            if (g_inCombat && *g_thePlayer)
+                autotest::RunConsoleLine("player.RestoreAV ActionPoints 1000");
             if (g_inCombat)
                 _MESSAGE("Turns: combat over (%s) after %d rounds", why, g_round);
             g_inCombat = false;
@@ -329,9 +400,11 @@ namespace fnviso::turns
     void LogState(const char* tag)
     {
         PlayerCharacter* player = *g_thePlayer;
-        _MESSAGE("Turns[%s]: combat %d, round %d, turn %u/%u, player AP %.1f, player hp %.0f/%.0f, freeze %s", tag,
-                 g_inCombat, g_round, static_cast<unsigned>(g_turn), static_cast<unsigned>(g_order.size()), g_ap,
+        _MESSAGE("Turns[%s]: combat %d, round %d, turn %u/%u, %s AP %.1f, player hp %.0f/%.0f, AP meter %.0f, freeze %s", tag,
+                 g_inCombat, g_round, static_cast<unsigned>(g_turn), static_cast<unsigned>(g_order.size()),
+                 IsPlayerTurn() ? "player" : "active NPC", g_ap,
                  player ? AV(player, kAV_Health) : -1.f, player ? BaseAV(player, kAV_Health) : -1.f,
+                 player ? AV(player, kAV_ActionPoints) : -1.f,
                  freeze::Available() ? "hooks" : "SetRestrained");
         for (auto& c : g_order)
         {
@@ -409,14 +482,26 @@ namespace fnviso::turns
             freeze::PinFrozen();
 
         Actor* active = g_order[g_turn].actor;
+        // While others act, the meter shows empty (as in Fallout, AP is spent until your turn).
+        SyncPlayerAPMeter(player, IsPlayerTurn() ? g_ap : 0.0f, false);
         // Attacks cost AP: charged once when the attack animation starts.
         const bool attacking = attack::IsAttacking(active);
         if (attacking && !g_activeWasAttacking)
         {
             const float cost = attack::CostFor(active);
+            g_attackStarted = now;
+            g_lastActivity = now;
+            if (!IsPlayerTurn() && g_ap < cost)
+            {
+                // The AI swung without the AP for it: the turn is over, the swing waits.
+                _MESSAGE("Turns: %08X ends turn (tried an attack with %.0f AP, needs %.0f)", active->refID,
+                         g_ap < 0 ? 0.0f : g_ap, cost);
+                g_activeWasAttacking = false;
+                NextTurn();
+                return;
+            }
             g_ap -= cost;
             ++g_attacksThisTurn;
-            g_lastActivity = now;
             _MESSAGE("Turns: %08X attacks (-%.0f AP, %.0f left)", active->refID, cost, g_ap < 0 ? 0.0f : g_ap);
             if (IsPlayerTurn())
                 Hud("%.0f AP left", g_ap < 0 ? 0.0f : g_ap);
@@ -424,7 +509,8 @@ namespace fnviso::turns
         if (!attacking && g_activeWasAttacking)
             g_attackEnded = now;
         g_activeWasAttacking = attacking;
-        const bool settling = attacking || (g_attackEnded && now - g_attackEnded < kAfterAttackMs);
+        const bool settling = (attacking && now - g_attackStarted < kMaxSwingMs) ||
+                              (!attacking && g_attackEnded && now - g_attackEnded < kAfterAttackMs);
 
         if (IsPlayerTurn())
         {
@@ -459,7 +545,7 @@ namespace fnviso::turns
         // and the turn ends when it cannot afford another attack, runs dry, or idles.
         const float dx = active->posX - g_npcLastPos[0], dy = active->posY - g_npcLastPos[1];
         const float moved = std::sqrt(dx * dx + dy * dy);
-        if (moved > 1.0f && moved < 500.0f)
+        if (moved > 1.0f && moved < 500.0f && !attacking)
         {
             g_ap -= moved / cfg.moveUnitsPerAP;
             if (moved > 2.0f)

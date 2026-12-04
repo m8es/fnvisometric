@@ -29,7 +29,8 @@ namespace fnviso::attack
         constexpr float kUnarmedCost = 20.0f;       // creature natural attacks, fallback
         constexpr float kMeleeRange = 150.0f;       // units, center to center
         constexpr DWORD kFaceMs = 200;              // turn toward the target before swinging
-        constexpr DWORD kDrawMs = 900;              // weapon draw when it was holstered
+        constexpr DWORD kReadyMs = 350;             // after the weapon is out, before swinging
+        constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 120;             // how long the attack key is held
         constexpr DWORD kSwingTimeoutMs = 2500;
 
@@ -42,6 +43,8 @@ namespace fnviso::attack
         DWORD g_phaseStart = 0;
         bool g_sawAttack = false;
         int g_aimedShots = 0;
+        DWORD g_drawnAt = 0;
+        bool g_retried = false;
 
         PlayerCharacter* Player() { return *g_thePlayer; }
 
@@ -205,6 +208,7 @@ namespace fnviso::attack
         g_targetId = target->refID;
         g_sawAttack = false;
         g_aimedShots = 0;
+        g_retried = false;
         TESObjectWEAP* w = player->GetEquippedWeapon();
         const float dist = Dist2D(player, target);
         _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP)", g_targetId, dist,
@@ -258,6 +262,7 @@ namespace fnviso::attack
                 if (!player->IsWeaponOut())
                 {
                     autotest::RunConsoleLine("player.SetAlert 1");
+                    g_drawnAt = 0;
                     SetPhase(Phase::Draw);
                 }
                 else
@@ -268,7 +273,10 @@ namespace fnviso::attack
             }
             break;
         case Phase::Draw:
-            if (inPhase >= kDrawMs)
+            // Wait for the draw to finish (weapon out), then a beat for the ready pose.
+            if (player->IsWeaponOut() && !g_drawnAt)
+                g_drawnAt = now;
+            if ((g_drawnAt && now - g_drawnAt >= kReadyMs) || inPhase >= kDrawMaxMs)
             {
                 PressAttack(true);
                 SetPhase(Phase::Press);
@@ -286,6 +294,15 @@ namespace fnviso::attack
         case Phase::Swing:
             if (IsAttacking(player))
                 g_sawAttack = true;
+            else if (!g_sawAttack && inPhase >= 600 && !g_retried)
+            {
+                // The press was swallowed (still in a draw/stance transition): one more try.
+                g_retried = true;
+                _MESSAGE("Attack: no swing seen, pressing again");
+                PressAttack(true);
+                SetPhase(Phase::Press);
+                break;
+            }
             else if (g_sawAttack || inPhase >= 600)
             {
                 _MESSAGE("Attack: done (%s, %d shots aimed)", g_sawAttack ? "attack seen" : "no attack anim",
