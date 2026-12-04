@@ -134,6 +134,7 @@ namespace fnviso::autotest
             { "08b_combat",        CombatLog, 3000 },
             { "08c_end_turn",      CombatEndTurn, 1500 },
             { "08d_npc_turn",      CombatLog, 3000 },
+            { "08d2_end_turn",     CombatEndTurn, 5000 },
             { "08e_later",         CombatLog, 3000 },
             { "08f_later",         CombatLog, 3000 },
             { "07_interior",       GoInterior, 8000 },

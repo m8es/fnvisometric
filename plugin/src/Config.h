@@ -23,7 +23,7 @@ namespace fnviso
         bool  cutOccluders        = true;   // hide pieces between the camera and the player
         bool  turnBased           = true;   // M2 prototype: turn-based combat
         float moveUnitsPerAP      = 64.0f;  // in combat, walking this far costs 1 AP
-        float npcTurnSeconds      = 2.5f;   // prototype: how long an NPC acts on its turn
+        float npcTurnSeconds      = 4.0f;   // prototype: how long an NPC acts on its turn
         int   keyEndTurn          = 0x20;   // Space
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen
         int   keyToggle           = 0x79;   // VK_F10

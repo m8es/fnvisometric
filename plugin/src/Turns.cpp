@@ -55,6 +55,16 @@ namespace fnviso::turns
         }
 
         bool IsDead(Actor* a) { return AV(a, kAV_Health) <= 0.0f; }
+        float BaseAV(Actor* a, UInt32 code) { return a->avOwner.Fn_01(code); }
+
+        bool ManualMove()
+        {
+            const int keys[] = { 'W', 'A', 'S', 'D', VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT };
+            for (int k : keys)
+                if (GetAsyncKeyState(k) & 0x8000)
+                    return true;
+            return false;
+        }
 
         void Console(const char* fmt, UInt32 id, int v)
         {
@@ -208,8 +218,9 @@ namespace fnviso::turns
             const bool restrained =
                 std::find(g_restrained.begin(), g_restrained.end(), c.refID) != g_restrained.end();
             Actor* tgt = c.actor == reinterpret_cast<Actor*>(player) ? nullptr : CombatTarget(c.actor);
-            _MESSAGE("Turns[%s]:   %08X seq %d hp %.0f at (%.0f, %.0f) target %08X%s", tag, c.refID, c.sequence,
-                     AV(c.actor, kAV_Health), c.actor->posX, c.actor->posY, tgt ? tgt->refID : 0u,
+            _MESSAGE("Turns[%s]:   %08X seq %d hp %.0f/%.0f at (%.0f, %.0f) target %08X%s", tag, c.refID, c.sequence,
+                     AV(c.actor, kAV_Health), BaseAV(c.actor, kAV_Health), c.actor->posX, c.actor->posY,
+                     tgt ? tgt->refID : 0u,
                      restrained ? " frozen" : "");
         }
     }
@@ -279,7 +290,8 @@ namespace fnviso::turns
             // Moving costs AP: 1 AP per fMoveUnitsPerAP units walked.
             const float dx = player->posX - g_lastPos[0], dy = player->posY - g_lastPos[1];
             const float moved = std::sqrt(dx * dx + dy * dy);
-            if (moved > 1.0f && moved < 500.0f) // ignore teleports
+            // Only walking the player chose costs AP (not being shoved by a foe).
+            if (moved > 1.0f && moved < 500.0f && (move::IsMoving() || ManualMove()))
                 g_ap -= moved / cfg.moveUnitsPerAP;
             g_lastPos[0] = player->posX;
             g_lastPos[1] = player->posY;
