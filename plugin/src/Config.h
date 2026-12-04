@@ -41,6 +41,10 @@ namespace fnviso
         int   headFilterPixel     = 0;      // cell size in screen pixels, 0 = from the preset and resolution
         int   headFilterLevels    = 0;      // levels per colour channel, 0 = from the preset
         float headFilterDither    = -1.0f;  // 0..1.5, below 0 = from the preset
+        bool  portraits           = true;   // painted, lip-synced portraits for speakers that have a set (Textures\FNVIsometric\Portraits)
+        bool  portraitHideSpeaker = true;   // hide the speaker's 3D while their portrait shows
+        float portraitScale       = 1.0f;   // 1 = cover the head window
+        float portraitOffsetY     = 0.0f;   // fraction of the window height, + moves down
         float headRect[4]         = { 0.3354f, 0.1431f, 0.6646f, 0.5569f };   // inside of the head frame, screen fractions
         bool  bottomBar           = true;
         bool  wheelZoom           = true;   // mouse wheel zooms the iso camera

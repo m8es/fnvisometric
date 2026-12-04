@@ -93,6 +93,7 @@
     <ClCompile Include="src\Pathing.cpp" />
     <ClCompile Include="src\TalkingHead.cpp" />
     <ClCompile Include="src\HeadFilter.cpp" />
+    <ClCompile Include="src\Portrait.cpp" />
     <ClCompile Include="src\BottomBar.cpp" />
     <ClCompile Include="src\AimedShot.cpp" />
     <ClCompile Include="src\TravelMap.cpp" />

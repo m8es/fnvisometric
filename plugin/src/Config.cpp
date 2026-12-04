@@ -79,6 +79,11 @@ namespace fnviso
         c.headFilterPixel     = ri("Dialogue", "iHeadFilterPixel", c.headFilterPixel);
         c.headFilterLevels    = ri("Dialogue", "iHeadFilterLevels", c.headFilterLevels);
         c.headFilterDither    = rf("Dialogue", "fHeadFilterDither", c.headFilterDither);
+        c.portraits           = ri("Dialogue", "bPortraits", c.portraits) != 0;
+        c.portraitHideSpeaker = ri("Dialogue", "bPortraitHideSpeaker", c.portraitHideSpeaker) != 0;
+        c.portraitScale       = rf("Dialogue", "fPortraitScale", c.portraitScale);
+        c.portraitOffsetY     = rf("Dialogue", "fPortraitOffsetY", c.portraitOffsetY);
+        if (c.portraitScale < 0.3f || c.portraitScale > 3.0f) c.portraitScale = 1.0f;
         c.headRect[0]         = rf("Dialogue", "fHeadRectLeft", c.headRect[0]);
         c.headRect[1]         = rf("Dialogue", "fHeadRectTop", c.headRect[1]);
         c.headRect[2]         = rf("Dialogue", "fHeadRectRight", c.headRect[2]);

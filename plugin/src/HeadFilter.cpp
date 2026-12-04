@@ -16,6 +16,7 @@
 #include "IsoCamera.h"
 #include "TravelMap.h"
 #include "TalkingHead.h"
+#include "Portrait.h"
 
 namespace fnviso::headfilter
 {
@@ -499,7 +500,18 @@ float4 main(float2 px : TEXCOORD0) : COLOR
                     g_worldFailed = true;
                 }
             }
-            if (!g_failed && Wanted())
+            if (GetConfig().portraits)
+            {
+                __try
+                {
+                    portrait::Draw(dev);
+                }
+                __except (EXCEPTION_EXECUTE_HANDLER)
+                {
+                    _MESSAGE("Portrait: exception while drawing");
+                }
+            }
+            if (!g_failed && !portrait::Showing() && Wanted())
             {
                 __try
                 {
@@ -520,6 +532,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             // Default-pool resources must go before a reset (alt-tab, resolution change).
             if (dev == g_dev)
                 Release();
+            portrait::OnReset();
             using Fn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
             return reinterpret_cast<Fn>(g_reset.trampoline)(dev, pp);
         }
@@ -529,7 +542,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
     {
         if (g_ok)
             return true;
-        if (!GetConfig().headFilter && !GetConfig().worldGrade)
+        if (!GetConfig().headFilter && !GetConfig().worldGrade && !GetConfig().portraits)
             return false;
         // The Present and Reset code lives in d3d9.dll (or a proxy such as ENB's in the game
         // folder) and is shared by every device: make a throwaway device to find it.

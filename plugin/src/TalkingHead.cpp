@@ -9,6 +9,7 @@
 
 #include "Config.h"
 #include "HeadFilter.h"
+#include "Portrait.h"
 
 namespace fnviso::talkinghead
 {
@@ -125,6 +126,7 @@ namespace fnviso::talkinghead
             filterTried = true;
             headfilter::Install();
         }
+        portrait::Update();
         void* menu = *reinterpret_cast<void**>(kDialogMenuSingleton);
         if (!menu)
         {
