@@ -16,7 +16,7 @@ base=aligned(2)
 mouthmask=ell(620,395,95,70)
 eyemask=np.maximum(ell(551,250,48,30),ell(683,243,48,30))
 picks=[2,37,25,21,107,47]
-frames=[base*(1-mouthmask)+aligned(i)*mouthmask for i in picks]
+frames=[base*(1-mouthmask)+aligned(i)*mouthmask for i in picks]  # decontaminated below
 blink=base*(1-eyemask)+aligned(17)*eyemask
 # key the checkerboard background from the base frame
 rgb=base
@@ -31,13 +31,28 @@ while st:
         if 0<=ny<h and 0<=nx<w and not seen[ny,nx] and bg[ny,nx]:
             seen[ny,nx]=True; st.append((ny,nx))
 face=(((xx-620)/112)**2+((yy-310)/165)**2)<1
-alpha=np.where(seen|(bg&~face),0.0,1.0)
+loose=(chroma<34)&(rgb.min(-1)>140)&(yy<470)&~face
+alpha=np.where(seen|(bg&~face)|loose,0.0,1.0)
 # 1px erode + soften to lose the checker fringe
 er=alpha.copy()
 for d in ((1,0),(-1,0),(0,1),(0,-1)): er=np.minimum(er,np.roll(alpha,d,(0,1)))
 soft=er.copy()
 for d in ((1,0),(-1,0),(0,1),(0,-1)): soft+=np.roll(er,d,(0,1))
-alpha=np.clip(soft/5,0,1)*255
+alpha=np.clip(soft/5,0,1)
+# second erode pass, then decontaminate: edge pixels take the colour of the opaque
+# interior next to them (kills the light checker halo around hair strands)
+er2=alpha.copy()
+for d in ((1,0),(-1,0),(0,1),(0,-1)): er2=np.minimum(er2,np.roll(alpha,d,(0,1)))
+alpha=np.maximum(er2, alpha*0.5)
+solid=(er2>0.99).astype(np.float32)
+acc=np.zeros(base.shape,np.float32); wsum=np.zeros(base.shape[:2],np.float32)
+for dy in range(-4,5):
+    for dx in range(-4,5):
+        acc+=np.roll(base*solid[...,None],(dy,dx),(0,1)); wsum+=np.roll(solid,(dy,dx),(0,1))
+interior=acc/np.maximum(wsum,1e-3)[...,None]
+fringe=((alpha>0.02)&(er2<0.99)&(wsum>0))[...,None]
+def decon(img): return np.where(fringe, interior*0.85, img)
+alpha=alpha*255
 ys,xs=np.nonzero(alpha>8); l,t,r,b=xs.min(),ys.min(),xs.max()+1,ys.max()+1
 print("bounds",l,t,r,b)
 Wd=720; sc=Wd/(r-l); size=(Wd,int(round((b-t)*sc)))
@@ -49,7 +64,7 @@ import os
 od="out/Sunny_Smiles"; os.makedirs(od,exist_ok=True)
 names=["rest","slight","open","aah","ee","oo"]
 for k,f in enumerate(frames):
-    o=fin(f,alpha); mp.write_dds(f"{od}/mouth{k}.dds",o)
+    o=fin(decon(f),alpha); mp.write_dds(f"{od}/mouth{k}.dds",o)
     Image.fromarray(o.astype(np.uint8),"RGBA").save(f"out/prev_{k}_{names[k]}.png")
 eb=fin(blink,alpha*eyemask[...,0]); mp.write_dds(f"{od}/eyes.dds",eb)
 Image.fromarray(eb.astype(np.uint8),"RGBA").save("out/prev_eyes.png")
