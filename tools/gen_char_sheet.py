@@ -62,7 +62,8 @@ for i in range(SPECIAL):
     text(f'FNVIsoSheetSpVal{i}', SP_L + 182, y)
     text(f'FNVIsoSheetSpWord{i}', SP_L + 220, y)
     image(f'FNVIsoSheetSpMinusBg{i}', SP_MINUS_X, y, BTN_W, BTN_H, 'solid', 40, 102)
-    text(f'FNVIsoSheetSpMinus{i}', SP_MINUS_X + BTN_W // 2, y + 2, '-', 1, 106, 0, 2)
+    # A lone '-' string doesn't draw, so the minus is a short bar.
+    image(f'FNVIsoSheetSpMinus{i}', SP_MINUS_X + BTN_W // 2 - 7, y + BTN_H // 2 - 2, 14, 3, 'solid', 255, 106)
     image(f'FNVIsoSheetSpPlusBg{i}', SP_PLUS_X, y, BTN_W, BTN_H, 'solid', 40, 102)
     text(f'FNVIsoSheetSpPlus{i}', SP_PLUS_X + BTN_W // 2, y + 2, '+', 1, 106, 0, 2)
 text('FNVIsoSheetPoints', SP_L, SP_T + SPECIAL * SP_ROW + 14, ' ', 1)
