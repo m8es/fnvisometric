@@ -1,6 +1,7 @@
 #include "AutoTest.h"
 
 #include <Windows.h>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -141,6 +142,34 @@ namespace fnviso::autotest
             const float goal[3] = { p->posX + 420.0f, p->posY + 420.0f, p->posZ };
             move::Start(goal);
         }
+        // M4 groundwork: what does dialogue look like in the iso view today?
+        // Talk to the nearest NPC (the saloon has Trudy), then close with Tab.
+        void TalkNearest()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            auto** data = *reinterpret_cast<TESObjectREFR***>(0x011E0E88);
+            const UInt16 n = *reinterpret_cast<const UInt16*>(0x011E0E8E);
+            TESObjectREFR* best = nullptr;
+            float bestD = 1500.0f * 1500.0f;
+            for (UInt16 i = 0; p && data && i < n; ++i)
+            {
+                TESObjectREFR* r = data[i];
+                if (!r || r == p || r->typeID != 0x3B)
+                    continue;
+                const float dx = r->posX - p->posX, dy = r->posY - p->posY, d = dx * dx + dy * dy;
+                if (d < bestD)
+                    best = r, bestD = d;
+            }
+            if (!best)
+            {
+                _MESSAGE("AutoTest:   nobody to talk to");
+                return;
+            }
+            _MESSAGE("AutoTest:   talking to %08X \"%s\" at %.0f units", best->refID, GetFullName(best->baseForm),
+                     std::sqrt(bestD));
+            CALL_MEMBER_FN(best, Activate)(p, 0, 0, 1);
+        }
+        void CloseDialogue() { RunConsole("TapKey 15"); }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -218,6 +247,9 @@ namespace fnviso::autotest
             { "07e_path_start",    PathInterior, 1500 },
             { "07f_path_mid",      LogMove, 2500 },
             { "07g_path_end",      LogMove, 4000 },
+            { "07h_talk",          TalkNearest, 3000 },
+            { "07i_talking",       LogMove, 2500 },
+            { "07j_close_talk",    CloseDialogue, 2500 },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
