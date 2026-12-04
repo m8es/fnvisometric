@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    FNV Isometric xNVSE plugin. 32-bit only (the game is 32-bit).
+    Needs xNVSE sources in ..\extern\xNVSE (run tools\setup.ps1 once).
+    Toolset: v145 to match xNVSE. With VS 2022 build with /p:PlatformToolset=v143.
+    Deploy: after a build the DLL is copied into the MO2 mod folder named by FNVIsoModDir.
+  -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6B1F3C2E-7A4D-4E8B-9C11-2F5A8D3E7B40}</ProjectGuid>
+    <RootNamespace>FNVIsometric</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XNVSEDir Condition="'$(XNVSEDir)'==''">$(MSBuildThisFileDirectory)..\extern\xNVSE\</XNVSEDir>
+    <FNVIsoModDir Condition="'$(FNVIsoModDir)'==''">E:\MO2 Isometric Fallout New Vegas\mods\FNV Isometric\</FNVIsoModDir>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <TargetName>FNVIsometric</TargetName>
+    <OutDir>$(MSBuildThisFileDirectory)..\build\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\build\obj\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)src;$(XNVSEDir);$(XNVSEDir)nvse;$(XNVSEDir)nvse\nvse;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_USRDLL;RUNTIME_VERSION=0x040020D0;RUNTIME;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PrecompiledHeader />
+      <WarningLevel>Level3</WarningLevel>
+      <ForcedIncludeFiles>nvse/prefix.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <ModuleDefinitionFile>$(MSBuildThisFileDirectory)exports.def</ModuleDefinitionFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+      <TargetMachine>MachineX86</TargetMachine>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <Link>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\containers.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameAPI.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameBSExtraData.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameData.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameExtraData.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameForms.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameObjects.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameOSDepend.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameProcess.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameRTTI.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameScript.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameSettings.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTasks.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTiles.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTypes.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\NiTypes.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\printf.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\SafeWrite.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\Utilities.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\utility.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Addresses.h" />
+    <ClInclude Include="src\Version.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="exports.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(XNVSEDir)common\common_vc9.vcxproj">
+      <Project>{20c6411c-596f-4b85-be4e-8bc91f59d8a6}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <!-- Copy the DLL into the MO2 mod folder, so MO2 shows it as the "FNV Isometric" mod. -->
+  <Target Name="DeployToMO2" AfterTargets="Build" Condition="'$(FNVIsoModDir)'!='' And Exists('$(FNVIsoModDir)..')">
+    <MakeDir Directories="$(FNVIsoModDir)NVSE\Plugins" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" />
+    <Copy SourceFiles="$(OutDir)$(TargetName).pdb" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="Exists('$(OutDir)$(TargetName).pdb')" />
+    <Message Importance="high" Text="FNV Isometric deployed to $(FNVIsoModDir)NVSE\Plugins" />
+  </Target>
+</Project>

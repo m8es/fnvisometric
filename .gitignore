@@ -1,0 +1,22 @@
+# Build output
+/build/
+/plugin/Debug/
+/plugin/Release/
+/Debug/
+/Release/
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.ipch
+*.tlog
+*.log
+.vs/
+*.user
+*.VC.db
+# xNVSE checkout (fetched by tools/setup.ps1)
+/extern/
+# Never commit game files
+*.bsa
+*.esm
+FalloutNV.exe
