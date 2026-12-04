@@ -22,7 +22,7 @@ namespace fnviso
         case 0xB8: case 0xB9: case 0xBA:                   // mov reg, imm32
             return 5;
         case 0x8B:                                         // mov r32, r/m32
-            if (p[1] == 0xEC || p[1] == 0xF1 || p[1] == 0xD9 || p[1] == 0xC1) return 2;  // reg-reg forms
+            if ((p[1] & 0xC0) == 0xC0) return 2;                                        // reg-reg forms (mov ebp,esp / mov ebx,esp ...)
             if ((p[1] & 0xC0) == 0x40 && (p[1] & 0x07) != 0x04) return 3;               // [reg+disp8]
             return 0;
         case 0x83:                                         // sub/and esp, imm8

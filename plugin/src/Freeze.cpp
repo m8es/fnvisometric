@@ -57,7 +57,9 @@ namespace fnviso::freeze
                                      "Actor::UpdateMovement");
         const bool c = InstallDetour(g_animation, kActorUpdateAnimation, reinterpret_cast<void*>(&Hook_Animation),
                                      "Actor::UpdateAnimation");
-        g_ok = a && b && c;
+        // Actor::Update is the one that matters (AI, combat, actions); movement and
+        // animation make the stop look complete but are optional.
+        g_ok = a;
         _MESSAGE("Freeze hooks: update %d, movement %d, animation %d", a, b, c);
         return g_ok;
     }
