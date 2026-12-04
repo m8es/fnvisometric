@@ -17,6 +17,10 @@ namespace fnviso
         bool  hideCrosshair       = true;   // the aiming reticle means nothing from above
         bool  showCursor          = true;   // mouse cursor in gameplay while the iso view is on
         float activateReach       = 300.0f; // left-click interacts with targets this close to the player
+        bool  cutRoofs            = true;   // interiors: hide geometry above the player's head
+        float roofCutHeight       = 200.0f; // units above the player's feet
+        float roofCutRadius       = 4000.0f;
+        bool  cutOccluders        = true;   // hide pieces between the camera and the player
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen
         int   keyToggle           = 0x79;   // VK_F10
         int   keyRotateLeft       = 0xDB;   // VK_OEM_4  '['
@@ -27,6 +31,7 @@ namespace fnviso
         // Unattended test run (for testing on the dev PC with nobody at the keyboard).
         bool        autoTest = false;
         char        autoTestSave[260] = {};      // save name as shown in the load menu, without extension
+        char        autoTestInterior[128] = {};  // optional interior cell editor ID for the roof-cut steps
         char        autoTestShotDir[260] = {};   // folder for .bmp screenshots
         bool        autoTestQuit = true;         // quit the game when the run ends
     };

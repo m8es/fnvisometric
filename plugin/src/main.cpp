@@ -12,6 +12,7 @@
 #include "IsoCamera.h"
 #include "Cursor.h"
 #include "Move.h"
+#include "Occlusion.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -41,6 +42,7 @@ namespace
             break;
         case NVSEMessagingInterface::kMessage_PostLoadGame:
         case NVSEMessagingInterface::kMessage_NewGame:
+            fnviso::occlusion::RestoreAll();
             fnviso::camera::OnGameLoaded();
             g_announced = false;
             Announce();
@@ -54,6 +56,7 @@ namespace
             {
                 fnviso::cursor::Update();
                 fnviso::move::Update();
+                fnviso::occlusion::Update();
             }
             fnviso::autotest::OnMainLoop();
             break;

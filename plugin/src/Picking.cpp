@@ -118,13 +118,13 @@ namespace fnviso::picking
         // Casts against one root. Calls onRecord(obj, point, dist) for each hit
         // in near-to-far order until it returns true.
         template <class F>
-        bool PickRoot(void* root, const NiPoint3Raw& o, const NiPoint3Raw& d, F&& onRecord)
+        bool PickRoot(void* root, const NiPoint3Raw& o, const NiPoint3Raw& d, F&& onRecord, bool observeCull = true)
         {
             if (!root)
                 return false;
             NiPickRaw pick;
             reinterpret_cast<CtorFn>(addr::NiPick_Ctor)(&pick, 0, 8);
-            pick.observeAppCull = 1;
+            pick.observeAppCull = observeCull ? 1 : 0;
             pick.sortType = 0;
             // NiPointer assignment: take a reference; ~NiPick releases it.
             InterlockedIncrement(reinterpret_cast<volatile LONG*>(static_cast<std::uint8_t*>(root) + 4));
@@ -221,5 +221,20 @@ namespace fnviso::picking
         const std::size_t n = std::strlen(buf);
         if (n + 1 < size)
             std::snprintf(buf + n, size - n, "; terrain %.0f", hit.groundDistance);
+    }
+
+    void RayHits(const float o[3], const float d[3], float maxDist, std::vector<RayHit>& out)
+    {
+        out.clear();
+        const NiPoint3Raw origin{ o[0], o[1], o[2] };
+        const NiPoint3Raw dir{ d[0], d[1], d[2] };
+        auto findRef = reinterpret_cast<FindRefFn>(addr::TESObjectREFR_FindReferenceFor3D);
+        PickRoot(TesRoot(0xC), origin, dir, [&](void* obj, const float*, float dist) {
+            if (dist > maxDist)
+                return true; // sorted near to far: done
+            if (obj)
+                out.push_back({ obj, findRef(obj), dist });
+            return false;
+        }, false);
     }
 }
