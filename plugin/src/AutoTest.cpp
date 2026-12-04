@@ -337,6 +337,7 @@ namespace fnviso::autotest
             RunConsole("killall");
             g_bottle = nullptr;
             g_bottleBase = 0;
+            UInt32 anyBottle = 0;
             for (UInt32 id = 0x800; id < 0x00200000 && !g_bottleBase; ++id)
             {
                 TESForm* f = LookupFormByID(id);
@@ -345,9 +346,22 @@ namespace fnviso::autotest
                 const char* name = GetFullName(f);
                 if (name && std::strstr(name, "Bottle"))
                 {
-                    g_bottleBase = id;
-                    _MESSAGE("AutoTest:   bottle base \"%s\" %08X", name, id);
+                    // Prefer one that breaks when shot (has destruction data), like Sunny's.
+                    auto* d = DYNAMIC_CAST(f, TESForm, BGSDestructibleObjectForm);
+                    const bool breaks = d && d->data;
+                    if (!anyBottle)
+                        anyBottle = id;
+                    if (breaks)
+                    {
+                        g_bottleBase = id;
+                        _MESSAGE("AutoTest:   breakable bottle base \"%s\" %08X", name, id);
+                    }
                 }
+            }
+            if (!g_bottleBase && anyBottle)
+            {
+                g_bottleBase = anyBottle;
+                _MESSAGE("AutoTest:   no breakable bottle, using \"%s\" %08X", GetFullName(LookupFormByID(anyBottle)), anyBottle);
             }
             if (!g_bottleBase)
                 return;
@@ -467,17 +481,21 @@ namespace fnviso::autotest
             RunConsole("killall");
             RunConsole("tmm 1 1 1");   // test only, never saved: every map marker shown and travelable
         }
+        // The "revise your character" box (leaving Goodsprings) pauses the game and blocks travel:
+        // close it the way a player would (Enter picks its default button), then by command.
+        void CloseMenus()
+        {
+            if (!travelmap::MenuPaused())
+                return;
+            _MESSAGE("AutoTest:   a pausing menu is open, closing it");
+            RunConsole("TapKey 28");
+            RunConsole("CloseAllMenus");
+        }
         void MapOpen()
         {
             if (!g_travelOk)
                 return;
-            if (travelmap::MenuPaused())
-            {
-                // e.g. the "revise your character" box from leaving Goodsprings: journeys wait under it.
-                _MESSAGE("AutoTest:   a pausing menu is open, closing it first");
-                RunConsole("CloseAllMenus");
-                _MESSAGE("AutoTest:   pausing menu still open: %s", travelmap::MenuPaused() ? "yes" : "no");
-            }
+            _MESSAGE("AutoTest:   pausing menu open: %s", travelmap::MenuPaused() ? "yes" : "no");
             _MESSAGE("AutoTest:   travel map -> %s", travelmap::Open() ? "open" : "refused");
         }
         void MapHover()
@@ -592,10 +610,12 @@ namespace fnviso::autotest
             { "09e_travelled",     LogPlace, 15000 },
             { "09f_travelled2",    LogPlace, 3000 },
             // Journey stress: back and forth twice more (an earlier build hung mid-journey once).
+            { "09f3_close_menus",  CloseMenus, 1500 },
             { "09g_map_open2",     MapOpen, 1000 },
             { "09g2_hover2",       MapHover, 500 },
             { "09g3_walk2",        MapClick, 15000 },
             { "09g4_back",         LogPlace, 2000 },
+            { "09g5_close_menus",  CloseMenus, 1500 },
             { "09h_map_open3",     MapOpen, 1000 },
             { "09h2_hover3",       MapHover, 500 },
             { "09h3_walk3",        MapClick, 15000 },
