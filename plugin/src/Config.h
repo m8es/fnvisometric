@@ -36,7 +36,7 @@ namespace fnviso
         float moveUnitsPerAP      = 64.0f;  // in combat, walking this far costs 1 AP
         bool  pathfinding         = true;
         bool  talkingHeadFrame    = true;   // frame the dialogue close-up Fallout-style
-        bool  headFilter          = true;   // Fallout 1/2 look on the talking head (pixels, palette, dither)
+        bool  headFilter          = false;  // Fallout 1/2 look on the talking head (pixels, palette, dither)
         int   headFilterPreset    = 2;      // 1 subtle, 2 strong
         int   headFilterPixel     = 0;      // cell size in screen pixels, 0 = from the preset and resolution
         int   headFilterLevels    = 0;      // levels per colour channel, 0 = from the preset
