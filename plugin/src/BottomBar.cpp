@@ -103,20 +103,23 @@ namespace fnviso::bar
         struct Override { const char* name; UInt32 id; float value; Tile* tile; float saved; bool active; };
         Override g_over[] = {
             { "HitPoints",    Tile::kTileValue_visible, 0.0f,    nullptr, 0, false },
-            // ActionPoints also holds the weapon condition (CND) meter, and the ammo
-            // counter sits next to it: shift both right of the bar, hide only the AP parts.
-            { "ActionPoints", Tile::kTileValue_x,       1004.0f,  nullptr, 0, false },
-            { "AmmoTypeLabel", Tile::kTileValue_x,      1058.0f, nullptr, 0, false },
+            // ActionPoints itself stays put (the ammo count is laid out from it); only
+            // its parts are changed, see g_apParts. The entry finds the tile.
+            { "ActionPoints", Tile::kTileValue_alpha,   255.0f,  nullptr, 0, false },
             { "Info",         Tile::kTileValue_y,       700.0f,  nullptr, 0, false },
             { "EnemyHealth",  Tile::kTileValue_y,       752.0f,  nullptr, 0, false },
             { "Subtitles",    Tile::kTileValue_y,       580.0f,  nullptr, 0, false },
         };
-        // Children of ActionPoints that make up the AP gauge (by name and y; names repeat).
-        struct ChildOverride { const char* name; float y; Tile* tile; float saved; bool active; };
+        // Children of ActionPoints, matched by name, y and (if >= 0) x since names repeat:
+        // the AP gauge parts hide; the weapon condition (CND) label and meter move right,
+        // clear of the bar (its right edge is x=1040; ActionPoints sits at x=894).
+        struct ChildOverride { const char* name; float y, x; UInt32 id; float value; Tile* tile; float saved; bool active; };
         ChildOverride g_apParts[] = {
-            { "right_bracket",      -1.0f, nullptr, 0, false },
-            { "meter",              41.0f, nullptr, 0, false },
-            { "justify_right_text",  8.0f, nullptr, 0, false },
+            { "right_bracket",      -1.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "meter",              41.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "justify_right_text",  8.0f, -1.0f, Tile::kTileValue_visible, 0.0f,   nullptr, 0, false },
+            { "justify_right_text", 80.0f, 80.0f, Tile::kTileValue_x,       156.0f, nullptr, 0, false },
+            { "MeterBackground",    83.0f, -1.0f, Tile::kTileValue_x,       166.0f, nullptr, 0, false },
         };
 
         void FindApParts(Tile* ap)
@@ -128,10 +131,14 @@ namespace fnviso::bar
                 if (!c || !c->name.m_data)
                     continue;
                 Tile::Value* y = c->GetValue(Tile::kTileValue_y);
+                Tile::Value* x = c->GetValue(Tile::kTileValue_x);
                 for (auto& part : g_apParts)
                     if (!part.tile && !std::strcmp(c->name.m_data, part.name) &&
-                        (part.y < 0 || (y && y->num == part.y)))
+                        (part.y < 0 || (y && y->num == part.y)) && (part.x < 0 || (x && x->num == part.x)))
+                    {
                         part.tile = c;
+                        break;
+                    }
             }
         }
 
@@ -162,7 +169,7 @@ namespace fnviso::bar
             {
                 if (!part.tile)
                     continue;
-                Tile::Value* v = part.tile->GetValue(Tile::kTileValue_visible);
+                Tile::Value* v = part.tile->GetValue(part.id);
                 if (!v)
                     continue;
                 if (!part.active)
@@ -170,8 +177,8 @@ namespace fnviso::bar
                     part.saved = v->num;
                     part.active = true;
                 }
-                if (v->num != 0.0f)
-                    SetF(part.tile, Tile::kTileValue_visible, 0.0f);
+                if (v->num != part.value)
+                    SetF(part.tile, part.id, part.value);
             }
         }
 
@@ -186,7 +193,7 @@ namespace fnviso::bar
             for (auto& part : g_apParts)
             {
                 if (part.tile && part.active)
-                    SetF(part.tile, Tile::kTileValue_visible, part.saved);
+                    SetF(part.tile, part.id, part.saved);
                 part.active = false;
             }
         }
