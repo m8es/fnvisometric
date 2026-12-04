@@ -57,6 +57,7 @@ namespace fnviso::turns
         bool g_activeWasAttacking = false;
         int g_attacksThisTurn = 0;
         DWORD g_lastActivity = 0;      // last attack or real movement by the active NPC
+        bool g_nudged = false;         // the idle NPC's AI was restarted once this turn
         DWORD g_attackEnded = 0;
         DWORD g_attackStarted = 0;
         constexpr DWORD kMaxSwingMs = 1500;     // an attack animation longer than this no longer holds the turn
@@ -357,6 +358,7 @@ namespace fnviso::turns
             }
             g_activeWasAttacking = false;
             g_attacksThisTurn = 0;
+            g_nudged = false;
             g_lastActivity = g_turnStart;
             g_attackEnded = 0;
             g_ap = c.actor == reinterpret_cast<Actor*>(player) ? PlayerMaxAP(player) : AV(c.actor, kAV_ActionPoints);
@@ -665,7 +667,22 @@ namespace fnviso::turns
             else if (g_attacksThisTurn > 0 && g_ap < attack::CostFor(active))
                 why = "can't afford another attack";
             else if (now - g_lastActivity >= kNpcIdleMs)
-                why = "idle";
+            {
+                // An NPC standing next to its target without swinging (seen with geckos that
+                // spawned on top of the player): restart its fight once before giving up.
+                Actor* t = CombatTarget(active);
+                if (!g_nudged && g_attacksThisTurn == 0 && t)
+                {
+                    g_nudged = true;
+                    g_lastActivity = now;
+                    char line[64];
+                    std::snprintf(line, sizeof(line), "%08X.StartCombat %08X", active->refID, t->refID);
+                    autotest::RunConsoleLine(line);
+                    _MESSAGE("Turns: %08X idle on its turn, restarting its attack on %08X", active->refID, t->refID);
+                }
+                else
+                    why = "idle";
+            }
         }
         if (!why && now - g_turnStart >= static_cast<DWORD>(cfg.npcTurnSeconds * 1000.0f))
             why = "time cap";

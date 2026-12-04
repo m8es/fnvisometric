@@ -827,6 +827,19 @@ namespace fnviso::autotest
             return best;
         }
         TESObjectREFR* g_campfire = nullptr;
+        UInt32 FindBaseNamed(UInt32 type1, UInt32 type2, const char* name)
+        {
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || (f->typeID != type1 && f->typeID != type2))
+                    continue;
+                const char* n = GetFullName(f);
+                if (n && !std::strcmp(n, name))
+                    return id;
+            }
+            return 0;
+        }
         void TutClear() { RunConsole("killall"); }
         void TutGoToTown()
         {
@@ -840,6 +853,19 @@ namespace fnviso::autotest
             g_campfire = FindNearbyNamed("Campfire", d);
             if (!g_campfire)
                 g_campfire = FindNearbyNamed("campfire", d);
+            if (!g_campfire)
+            {
+                // None in the loaded cells: put one down (test only, never saved).
+                const UInt32 base = FindBaseNamed(kFormType_TESObjectACTI, kFormType_TESFurniture, "Campfire");
+                _MESSAGE("AutoTest:   no campfire nearby, placing base %08X", base);
+                if (base)
+                {
+                    char line[64];
+                    std::snprintf(line, sizeof(line), "player.placeatme %08X 1", base);
+                    RunConsole(line);
+                    g_campfire = FindNearbyNamed("Campfire", d);
+                }
+            }
             PlayerCharacter* p = *g_thePlayer;
             if (!g_campfire || !p)
             {
@@ -907,11 +933,12 @@ namespace fnviso::autotest
             RunConsole("killall");
             RunConsole("player.setav health 400");
             // Two townsfolk on your side, then the hostiles.
-            TESForm* settler = LookupFormByID(0x00104F08);
-            if (settler && settler->typeID == kFormType_TESObjectREFR && static_cast<TESObjectREFR*>(settler)->baseForm)
+            const UInt32 settler = FindBaseNamed(kFormType_TESNPC, kFormType_TESNPC, "Goodsprings Settler");
+            _MESSAGE("AutoTest:   ally base %08X", settler);
+            if (settler)
             {
                 char line[64];
-                std::snprintf(line, sizeof(line), "player.placeatme %08X 2", static_cast<TESObjectREFR*>(settler)->baseForm->refID);
+                std::snprintf(line, sizeof(line), "player.placeatme %08X 2", settler);
                 RunConsole(line);
             }
             SpawnHostile();
@@ -1004,6 +1031,7 @@ namespace fnviso::autotest
             { "09h4_there",        LogPlace, 2000 },
             { "12a0_clear",        TutClear, 3000 },
             { "12a_town",          TutGoToTown, 6000 },
+            { "12a2_close",        TutCloseMenus, 1500 },
             { "12b_campfire_find", TutCampfire, 3000 },
             { "12c_campfire_use",  TutCampfireUse, 2500 },
             { "12d_campfire_menu", TutCampfireMenu, 1000 },
@@ -1011,6 +1039,7 @@ namespace fnviso::autotest
             { "12f_dynamite_arm",  TutDynamiteArm, 2500 },
             { "12g_dynamite_throw", TutDynamiteThrow, 4000 },
             { "12h_dynamite_after", CombatLog, 1500 },
+            { "12h2_dynamite_later", CombatLog, 3000 },
             { "12i_fight_spawn",   TutFightSpawn, 3000 },
             { "12j_fight1",        TutFightTurn, 4000 },
             { "12j_fight2",        TutFightTurn, 4000 },
