@@ -131,6 +131,16 @@ namespace fnviso::autotest
         }
         void CombatLog() { turns::LogState("step"); }
         void CombatEndTurn() { turns::EndPlayerTurn(); turns::LogState("after end turn"); }
+        // Pathing test indoors: walk to a spot 600 units away diagonally; the log shows
+        // whether the navmesh route was found and each waypoint reached.
+        void PathInterior()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p)
+                return;
+            const float goal[3] = { p->posX + 420.0f, p->posY + 420.0f, p->posZ };
+            move::Start(goal);
+        }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -205,6 +215,9 @@ namespace fnviso::autotest
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },
             { "07d_interior_zoom_in", ZoomIn },
+            { "07e_path_start",    PathInterior, 1500 },
+            { "07f_path_mid",      LogMove, 2500 },
+            { "07g_path_end",      LogMove, 4000 },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;

@@ -44,6 +44,7 @@ namespace fnviso
         c.hideCrosshair       = ri("Camera", "bHideCrosshair", c.hideCrosshair) != 0;
         c.showCursor          = ri("Camera", "bShowCursor", c.showCursor) != 0;
         c.activateReach       = rf("Camera", "fActivateReach", c.activateReach);
+        c.pathfinding         = ri("Camera", "bPathfinding", c.pathfinding) != 0;
         c.cutRoofs            = ri("View", "bCutRoofs", c.cutRoofs) != 0;
         c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
         c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);
