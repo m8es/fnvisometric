@@ -4,6 +4,8 @@
 
 #include "nvse/PluginAPI.h"
 #include "nvse/GameAPI.h"
+#include "nvse/GameForms.h"
+#include "nvse/GameObjects.h"
 #include "nvse/nvse_version.h"
 
 #include "Version.h"
@@ -25,6 +27,7 @@
 
 IDebugLog     gLog("FNVIsometric.log");
 PluginHandle  g_pluginHandle = kPluginHandle_Invalid;
+bool          g_isoAfterIntro = false;   // new game: turn the iso view on once outside
 NVSEMessagingInterface* g_messaging = nullptr;
 
 namespace
@@ -57,6 +60,17 @@ namespace
             g_announced = false;
             Announce();
             fnviso::autotest::OnGameLoaded();
+            if (msg->type == NVSEMessagingInterface::kMessage_NewGame)
+            {
+                // The opening in Doc Mitchell's house is the game's own character creation
+                // (Vit-o-matic, questionnaire, mirror): keep the normal camera until the
+                // player first steps outside.
+                fnviso::camera::SetActive(false);
+                g_isoAfterIntro = fnviso::GetConfig().cameraEnabledOnLoad;
+                _MESSAGE("New game: iso view waits until the player first goes outside");
+            }
+            else
+                g_isoAfterIntro = false;
             break;
         case NVSEMessagingInterface::kMessage_MainGameLoop:
             // The cursor and its hover pick run here, not in the camera hook: during the
@@ -84,6 +98,16 @@ namespace
                 fnviso::aimed::Release();
             }
             fnviso::fog::Tick();
+            if (g_isoAfterIntro)
+            {
+                PlayerCharacter* p = *g_thePlayer;
+                if (p && p->parentCell && p->parentCell->worldSpace)
+                {
+                    g_isoAfterIntro = false;
+                    fnviso::camera::SetActive(true);
+                    _MESSAGE("New game: outside for the first time, iso view on");
+                }
+            }
             fnviso::autotest::OnMainLoop();
             break;
         default:
