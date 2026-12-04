@@ -37,6 +37,8 @@ namespace fnviso
         float fogRevealRadius     = 6000.0f;
         float hudPixelAspect      = 1.3333f;// screen width/height of a HUD unit: 1.333 for 16:9, 1.2 for 16:10, 1 for 4:3// exploring clears the fog this far around you
         float travelHeight        = 800.0f; // ride this high above the ground (clear of mines and traps)
+        float creatureAttackAP    = 30.0f;  // AP a creature's bite or claw costs in a turn (60 AP: two bites)
+        bool  freezeBystanders    = true;   // people near a fight who aren't in it hold still until it ends
         bool  autoEndTurn         = true;   // pass the turn after an attack when AP can't pay for another
         float npcTurnSeconds      = 12.0f;  // safety cap on an NPC turn (normally ends on AP)
         int   keyEndTurn          = 0x20;   // Space

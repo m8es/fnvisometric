@@ -14,6 +14,7 @@
 
 #include "AutoTest.h"
 #include "BottomBar.h"
+#include "Config.h"
 #include "Cursor.h"
 #include "Detour.h"
 #include "Move.h"
@@ -593,6 +594,12 @@ namespace fnviso::attack
     {
         if (!actor)
             return kUnarmedCost;
+        // Creatures (geckos, coyotes...) bite and claw: their attacks cost fCreatureAttackAP.
+        // At the 20 AP of a punch a gecko bit three times a turn for 30 each, far deadlier
+        // than in real time, where you get two or three shots in for each bite.
+        if (const TESForm* base = reinterpret_cast<TESObjectREFR*>(actor)->baseForm;
+            base && base->typeID == kFormType_TESCreature && !actor->GetEquippedWeapon())
+            return GetConfig().creatureAttackAP;
         TESObjectWEAP* w = actor->GetEquippedWeapon();
         if (!w)
             return kUnarmedCost;

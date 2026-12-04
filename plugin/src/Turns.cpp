@@ -309,6 +309,46 @@ namespace fnviso::turns
         // Everyone near the player who is fighting anyone takes part (Fallout 1/2: the
         // whole fight is turn-based, settlers included). hostileToPlayer counts the
         // ones targeting the player, which decides when combat starts and ends.
+        std::vector<Actor*>* g_scanBystanders = nullptr;   // filled by ScanCombatants when set
+
+        // Fallout 2 style: during a fight, people nearby who aren't in it stand still too
+        // (bFreezeBystanders). One that gets hurt is let go so it can react, and joins the
+        // order the moment it picks a fight.
+        struct Bystander { Actor* actor; UInt32 id; float hp; };
+        std::vector<Bystander> g_bystanders;
+
+        void ReleaseBystander(size_t i, const char* why)
+        {
+            if (freeze::Available())
+                freeze::Set(g_bystanders[i].actor, false);
+            _MESSAGE("Turns: bystander %08X released (%s)", g_bystanders[i].id, why);
+            g_bystanders.erase(g_bystanders.begin() + i);
+        }
+
+        void UpdateBystanders(const std::vector<Actor*>& seen)
+        {
+            if (!GetConfig().freezeBystanders || !freeze::Available())
+                return;
+            for (Actor* a : seen)
+                if (std::none_of(g_bystanders.begin(), g_bystanders.end(), [a](const Bystander& b) { return b.actor == a; }))
+                {
+                    freeze::Set(a, true);
+                    g_bystanders.push_back({ a, a->refID, AV(a, kAV_Health) });
+                    _MESSAGE("Turns: bystander %08X (%s) holds still", a->refID, Name(a));
+                }
+            for (size_t i = 0; i < g_bystanders.size();)
+            {
+                Bystander& b = g_bystanders[i];
+                const bool stillThere = std::find(seen.begin(), seen.end(), b.actor) != seen.end();
+                if (!stillThere)
+                    ReleaseBystander(i, "joined the fight or left");
+                else if (AV(b.actor, kAV_Health) < b.hp - 0.5f)
+                    ReleaseBystander(i, "got hurt");
+                else
+                    ++i;
+            }
+        }
+
         std::vector<Actor*> ScanCombatants(PlayerCharacter* player, int& hostileToPlayer)
         {
             hostileToPlayer = 0;
@@ -330,7 +370,11 @@ namespace fnviso::turns
                     continue;
                 Actor* t = CombatTarget(a);
                 if (!t)
+                {
+                    if (g_inCombat && g_scanBystanders)
+                        g_scanBystanders->push_back(a);
                     continue;
+                }
                 // Fighting the player, or (once a fight is on) fighting anyone in it: geckos busy
                 // with the settlers on the player's side keep the fight going (the 0.17.15 run ended
                 // combat with three geckos alive because none was targeting the player that moment).
@@ -425,6 +469,9 @@ namespace fnviso::turns
                 for (UInt32 id : std::vector<UInt32>(g_restrained))
                     Console("%08X.SetRestrained %d", id, 0);
             g_restrained.clear();
+            if (!g_bystanders.empty())
+                _MESSAGE("Turns: %u bystanders released", static_cast<unsigned>(g_bystanders.size()));
+            g_bystanders.clear();   // freeze::ReleaseAll above let them go
             SetPlayerControls(true);
             if (g_inCombat && *g_thePlayer && !g_playerDied)
                 autotest::RunConsoleLine("player.RestoreAV ActionPoints 1000");
@@ -579,7 +626,12 @@ namespace fnviso::turns
         {
             g_lastScan = now;
             int hostile = 0;
+            std::vector<Actor*> bystanders;
+            g_scanBystanders = &bystanders;
             std::vector<Actor*> foes = ScanCombatants(player, hostile);
+            g_scanBystanders = nullptr;
+            if (g_inCombat)
+                UpdateBystanders(bystanders);
             if (hostile > 0 && !IsDead(player))
                 g_lastSeenCombat = now;
             if (!g_inCombat && hostile > 0 && !IsDead(player))
@@ -600,10 +652,12 @@ namespace fnviso::turns
                     {
                         TESForm* base = reinterpret_cast<TESObjectREFR*>(c.actor)->baseForm;
                         const bool creature = base && base->typeID == kFormType_TESCreature;
-                        _MESSAGE("Turns:   %08X base %08X %s hp %.0f AP %.0f%s%u", c.refID, base ? base->refID : 0u,
-                                 Name(c.actor), AV(c.actor, kAV_Health), AV(c.actor, kAV_ActionPoints),
-                                 creature ? " bite damage " : "",
-                                 creature ? static_cast<unsigned>(static_cast<TESCreature*>(base)->attackDmg.damage) : 0u);
+                        char bite[32] = "";
+                        if (creature)
+                            std::snprintf(bite, sizeof(bite), ", bite damage %u",
+                                          static_cast<unsigned>(static_cast<TESCreature*>(base)->attackDmg.damage));
+                        _MESSAGE("Turns:   %08X base %08X %s hp %.0f, attack %.0f AP%s", c.refID, base ? base->refID : 0u,
+                                 Name(c.actor), AV(c.actor, kAV_Health), attack::CostFor(c.actor), bite);
                     }
                 }
                 bar::Log("Combat!");

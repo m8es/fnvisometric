@@ -68,6 +68,9 @@ namespace fnviso
         c.cutOccluders        = ri("View", "bCutOccluders", c.cutOccluders) != 0;
         c.turnBased           = ri("Combat", "bTurnBased", c.turnBased) != 0;
         c.moveUnitsPerAP      = rf("Combat", "fMoveUnitsPerAP", c.moveUnitsPerAP);
+        c.creatureAttackAP    = rf("Combat", "fCreatureAttackAP", c.creatureAttackAP);
+        if (c.creatureAttackAP < 5.0f) c.creatureAttackAP = 5.0f;
+        c.freezeBystanders    = ri("Combat", "bFreezeBystanders", c.freezeBystanders) != 0;
         c.autoEndTurn         = ri("Combat", "bAutoEndTurn", c.autoEndTurn) != 0;
         c.npcTurnSeconds      = rf("Combat", "fNpcTurnSeconds", c.npcTurnSeconds);
         c.keyEndTurn          = ri("Keys", "iEndTurn", c.keyEndTurn);
