@@ -465,7 +465,7 @@ namespace fnviso::autotest
         {
             g_travelOk = NoTravelSave();
             RunConsole("killall");
-            RunConsole("tmm 1");   // test only, never saved: every map marker shown and travelable
+            RunConsole("tmm 1 1 1");   // test only, never saved: every map marker shown and travelable
         }
         void MapOpen()
         {
@@ -490,6 +490,12 @@ namespace fnviso::autotest
             if (g_travelDest >= 0)
                 cursor::Click();
             _MESSAGE("AutoTest:   map walking: %s", travelmap::Walking() ? "yes" : "no");
+        }
+        // The one-time "revise your character" box at the Goodsprings exit: keyboard
+        // Enter picks its highlighted button; tried until no menu is open.
+        void DismissBoxes()
+        {
+            RunConsole("TapKey 28");
         }
         void LogPlace()
         {
@@ -585,6 +591,8 @@ namespace fnviso::autotest
             { "09e_travelled",     LogPlace, 15000 },
             { "09f_travelled2",    LogPlace, 3000 },
             // Journey stress: back and forth twice more (an earlier build hung mid-journey once).
+            { "09f2_dismiss",      DismissBoxes, 1500 },
+            { "09f3_dismiss2",     DismissBoxes, 1500 },
             { "09g_map_open2",     MapOpen, 1000 },
             { "09g2_hover2",       MapHover, 500 },
             { "09g3_walk2",        MapClick, 15000 },
