@@ -94,6 +94,8 @@
     <ClCompile Include="src\TalkingHead.cpp" />
     <ClCompile Include="src\BottomBar.cpp" />
     <ClCompile Include="src\AimedShot.cpp" />
+    <ClCompile Include="src\TravelMap.cpp" />
+    <ClCompile Include="src\Roads.cpp" />
     <ClCompile Include="src\Detour.cpp" />
     <ClCompile Include="src\IsoCamera.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\containers.cpp" />
@@ -153,7 +155,8 @@
     <MakeDir Directories="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(OutDir)$(TargetName).pdb" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="Exists('$(OutDir)$(TargetName).pdb')" />
-    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\combat_hud.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\talking_head.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\bottom_bar.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\aimed_shot.xml" DestinationFolder="$(FNVIsoModDir)Menus\FNVIsometric" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\combat_hud.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\talking_head.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\bottom_bar.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\aimed_shot.xml;$(MSBuildThisFileDirectory)..\mod\Menus\FNVIsometric\travel_map.xml" DestinationFolder="$(FNVIsoModDir)Menus\FNVIsometric" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_nodes.tsv;$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_adj.tsv;$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_edges.tsv;$(MSBuildThisFileDirectory)..\mod\config\FNVIsometric\roads_points.tsv" DestinationFolder="$(FNVIsoModDir)config\FNVIsometric" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\Textures\Interface\FNVIsometric\black.dds" DestinationFolder="$(FNVIsoModDir)Textures\Interface\FNVIsometric" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\NVSE\Plugins\FNVIsometric.ini" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="!Exists('$(FNVIsoModDir)NVSE\Plugins\FNVIsometric.ini')" />
     <Message Importance="high" Text="FNV Isometric deployed to $(FNVIsoModDir)NVSE\Plugins" />

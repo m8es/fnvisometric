@@ -19,6 +19,7 @@
 #include "TalkingHead.h"
 #include "BottomBar.h"
 #include "AimedShot.h"
+#include "TravelMap.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -50,6 +51,7 @@ namespace
         case NVSEMessagingInterface::kMessage_NewGame:
             fnviso::occlusion::RestoreAll();
             fnviso::turns::Reset();
+            fnviso::travelmap::OnGameLoaded();
             fnviso::camera::OnGameLoaded();
             g_announced = false;
             Announce();
@@ -71,11 +73,13 @@ namespace
             {
                 fnviso::talkinghead::Update();
                 fnviso::bar::Update();
+                fnviso::travelmap::Update();
                 fnviso::aimed::Update();
             }
             else
             {
                 fnviso::bar::Hide();
+                fnviso::travelmap::Release();
                 fnviso::aimed::Release();
             }
             fnviso::autotest::OnMainLoop();

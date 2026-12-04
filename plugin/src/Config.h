@@ -26,7 +26,13 @@ namespace fnviso
         bool  pathfinding         = true;
         bool  talkingHeadFrame    = true;   // frame the dialogue close-up Fallout-style
         bool  bottomBar           = true;
-        bool  wheelZoom           = true;   // mouse wheel zooms the iso camera   // Fallout-style bottom bar (message log, HP, AP, weapon)
+        bool  wheelZoom           = true;   // mouse wheel zooms the iso camera
+        bool  travelMap           = true;   // Fallout-style overworld travel map
+        int   keyTravelMap        = 0x4D;   // M
+        bool  seamlessTravel      = true;   // ride the roads under the map instead of a loading screen
+        float travelSpeed         = 6000.0f;// journey speed, game units per real second
+        float walkSpeed           = 280.0f; // on-foot pace that sets how much game time a journey costs
+        float travelHeight        = 800.0f; // ride this high above the ground (clear of mines and traps)
         float npcTurnSeconds      = 12.0f;  // safety cap on an NPC turn (normally ends on AP)
         int   keyEndTurn          = 0x20;   // Space
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen
