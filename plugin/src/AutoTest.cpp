@@ -460,7 +460,7 @@ namespace fnviso::autotest
             { "09a_clear_foes",    ClearFoes, 4000 },
             { "09b_map_open",      MapOpen, 1500 },
             { "09c_map_hover",     MapHover, 800 },
-            { "09d_map_walk",      MapClick, 1200 },
+            { "09d_map_walk",      MapClick, 2500 },
             { "09e_travelled",     LogPlace, 15000 },
             { "09f_travelled2",    LogPlace, 3000 },
             { "07_interior",       GoInterior, 8000 },

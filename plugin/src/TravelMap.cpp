@@ -22,6 +22,7 @@
 #include "Config.h"
 #include "Cursor.h"
 #include "IsoCamera.h"
+#include "Roads.h"
 #include "Turns.h"
 
 namespace fnviso::travelmap
@@ -43,6 +44,10 @@ namespace fnviso::travelmap
         constexpr std::uintptr_t kWorldMapScale = 0x01075010;        // double, world map page uv scale
         constexpr std::uintptr_t kWorldMapOffset = 0x01075008;       // double, world map page uv offset
         constexpr UInt32 kWastelandNV = 0x000DA726;
+        constexpr std::uintptr_t kSetPosBase = 0x005C0740;          // Script::SetPosBase(ref, axis, value), cdecl
+        constexpr std::uintptr_t kCellAtGrid = 0x005875A0;          // TESWorldSpace::GetCellFromCellCoord(x, y)
+        constexpr std::uintptr_t kCellLandHeight = 0x005547C0;      // TESObjectCELL::GetLandHeight(const NiPoint3&, float&)
+        constexpr float kUnitsPerKm = 69991.25f;                    // Immersive Travel's in-game kilometre
 
         const char* const kPath = "Data\\Menus\\FNVIsometric\\travel_map.xml";
         // Mirrors tools/gen_travel_map.py.
@@ -90,6 +95,21 @@ namespace fnviso::travelmap
         DWORD g_walkStart = 0, g_walkMs = 0;
         float g_fromU = 0, g_fromV = 0;
         float g_travelHours = 0;
+
+        // Seamless journey (Immersive Travel): the player rides the road route in the world,
+        // hidden and high above the ground, while the map covers the screen. Each frame's step
+        // is far below a cell, so the world streams in as if walking: no loading screen.
+        bool g_journey = false;
+        std::vector<roads::Point> g_route;
+        float g_total = 0, g_done = 0, g_avgDt = 0.016f, g_lastZ = 0;
+        int g_seg = 0;
+        LARGE_INTEGER g_freq = {};
+        double g_lastNow = 0;
+        double g_holdUntil = 0;
+        float g_savedTimescale = 0;
+        int g_fallGuardFrames = 0;
+        int g_landMisses = 0;
+        bool g_journeyNeedsFinish = false;   // destination in another worldspace: vanilla hop at the end
 
         void SetF(Tile* t, UInt32 id, float v)
         {
@@ -433,6 +453,10 @@ namespace fnviso::travelmap
                 Text(g_info, "You can't travel right now.");
                 return;
             }
+            Text(g_name, " ");
+            SetF(g_hoverBox, Tile::kTileValue_alpha, 0.0f);
+            if (StartJourney(i))
+                return;
             g_dest = i;
             g_walking = true;
             g_walkStart = GetTickCount();
@@ -474,6 +498,238 @@ namespace fnviso::travelmap
             using ReqFn = void(__thiscall*)(PlayerCharacter*, void*);
             reinterpret_cast<ReqFn>(kRequestPositionPlayer)(p, loc);
             _MESSAGE("Map: fast travel requested to %08X", ref->refID);
+        }
+
+        TESGlobal* TimeScaleGlobal()
+        {
+            TESForm* f = LookupFormByID(0x3A);
+            return f && f->typeID == kFormType_TESGlobal ? static_cast<TESGlobal*>(f) : nullptr;
+        }
+        double Now()
+        {
+            LARGE_INTEGER t;
+            QueryPerformanceCounter(&t);
+            if (!g_freq.QuadPart)
+                QueryPerformanceFrequency(&g_freq);
+            return static_cast<double>(t.QuadPart) / static_cast<double>(g_freq.QuadPart);
+        }
+        // Ground height at (x, y) in the player's worldspace; false while that cell's land
+        // is not loaded yet.
+        bool LandHeight(float x, float y, float& z)
+        {
+            TESWorldSpace* w = PlayerWorld();
+            if (!w)
+                return false;
+            using CellFn = TESObjectCELL*(__thiscall*)(TESWorldSpace*, int, int);
+            using HFn = bool(__thiscall*)(TESObjectCELL*, const NiPoint3*, float*);
+            TESObjectCELL* c = reinterpret_cast<CellFn>(kCellAtGrid)(
+                w, static_cast<int>(std::floor(x / 4096.0f)), static_cast<int>(std::floor(y / 4096.0f)));
+            if (!c)
+                return false;
+            NiPoint3 pt;
+            pt.x = x;
+            pt.y = y;
+            pt.z = 0.0f;
+            __try
+            {
+                return reinterpret_cast<HFn>(kCellLandHeight)(c, &pt, &z) && z != 0.0f;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return false;
+            }
+        }
+        void SetPlayerPos(float x, float y, float z)
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            using Fn = void(__cdecl*)(TESObjectREFR*, char, float);
+            reinterpret_cast<Fn>(kSetPosBase)(p, 'X', x);
+            reinterpret_cast<Fn>(kSetPosBase)(p, 'Y', y);
+            reinterpret_cast<Fn>(kSetPosBase)(p, 'Z', z);
+        }
+
+        void LockForJourney(bool lock)
+        {
+            if (lock)
+            {
+                autotest::RunConsoleLine("DisablePlayerControls 1 1 1 0 1 1 1");
+                autotest::RunConsoleLine("DisableKey 1");    // Esc: no pause menu (saving) on the road
+                autotest::RunConsoleLine("DisableKey 63");   // F5 quicksave
+                autotest::RunConsoleLine("DisableKey 67");   // F9 quickload
+                autotest::RunConsoleLine("player.ModAV Invisibility 1");
+            }
+            else
+            {
+                autotest::RunConsoleLine("player.ModAV Invisibility -1");
+                autotest::RunConsoleLine("EnableKey 1");
+                autotest::RunConsoleLine("EnableKey 63");
+                autotest::RunConsoleLine("EnableKey 67");
+                autotest::RunConsoleLine("EnablePlayerControls");
+            }
+        }
+
+        void PlaceRouteDots()
+        {
+            for (int i = 0; i < kTrail; ++i)
+            {
+                const float c = g_total * (i + 1) / (kTrail + 1);
+                size_t k = 1;
+                while (k + 1 < g_route.size() && g_route[k].cum < c)
+                    ++k;
+                const roads::Point& a = g_route[k - 1];
+                const roads::Point& b = g_route[k];
+                const float f = b.cum > a.cum ? (c - a.cum) / (b.cum - a.cum) : 0.0f;
+                float u, v;
+                WorldToUV(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, u, v);
+                Place(g_trail[i], HudX(u) - 2.5f, HudY(v) - 2.5f);
+                SetF(g_trail[i], Tile::kTileValue_alpha, 200.0f);
+            }
+        }
+
+        void EndJourney(const char* why, bool arrived)
+        {
+            if (!g_journey)
+                return;
+            g_journey = false;
+            PlayerCharacter* p = *g_thePlayer;
+            TESObjectREFR* dest = g_dest >= 0 && g_dest < static_cast<int>(g_markers.size()) ? g_markers[g_dest].ref : nullptr;
+            float x = p ? p->posX : 0.0f, y = p ? p->posY : 0.0f, z = p ? p->posZ : 0.0f;
+            if (arrived && dest && !g_journeyNeedsFinish)
+            {
+                x = dest->posX;
+                y = dest->posY;
+                z = dest->posZ + 16.0f;
+            }
+            float ground;
+            if (LandHeight(x, y, ground))
+            {
+                if (!arrived || z > ground + 120.0f || z < ground)
+                    z = ground + 24.0f;
+            }
+            else if (!arrived)
+                z -= GetConfig().travelHeight;
+            if (p)
+                SetPlayerPos(x, y, z);
+            if (TESGlobal* ts = TimeScaleGlobal())
+                if (g_savedTimescale > 0.0f)
+                    ts->data = g_savedTimescale;
+            LockForJourney(false);
+            g_fallGuardFrames = 150;
+            _MESSAGE("Map: journey ended (%s) at (%.0f, %.0f, %.0f), %.0f of %.0f units", why, x, y, z, g_done, g_total);
+            const bool hop = arrived && g_journeyNeedsFinish;
+            g_walking = false;
+            Close(why);
+            if (hop && dest && p)
+            {
+                // The destination is in another worldspace (e.g. a walled city): the last step
+                // is the game's own fast travel from right outside it.
+                void* loc = FormHeap_Allocate(0x34);
+                if (loc)
+                {
+                    using CtorFn = void*(__thiscall*)(void*);
+                    reinterpret_cast<CtorFn>(kTargetLocCtor)(loc);
+                    *reinterpret_cast<TESObjectREFR**>(static_cast<char*>(loc) + 0x30) = dest;
+                    using ReqFn = void(__thiscall*)(PlayerCharacter*, void*);
+                    reinterpret_cast<ReqFn>(kRequestPositionPlayer)(p, loc);
+                    _MESSAGE("Map: last step into another worldspace by fast travel (%08X)", dest->refID);
+                }
+            }
+        }
+
+        bool StartJourney(int i)
+        {
+            const Marker& m = g_markers[i];
+            PlayerCharacter* p = *g_thePlayer;
+            TESWorldSpace* here = PlayerWorld();
+            if (!GetConfig().seamlessTravel || !p || !here || RootWorld(here) != g_world || !m.ref->parentCell)
+                return false;
+            g_journeyNeedsFinish = m.ref->parentCell->worldSpace != here;
+            g_total = roads::Plan(p->posX, p->posY, m.wx, m.wy, g_route);
+            if (g_route.size() < 2 || g_total < 1.0f)
+                return false;
+            g_done = 0.0f;
+            g_seg = 0;
+            g_landMisses = 0;
+            g_lastZ = p->posZ;
+            g_holdUntil = 0;
+            g_lastNow = 0;
+            g_avgDt = 0.016f;
+            if (TESGlobal* ts = TimeScaleGlobal())
+            {
+                g_savedTimescale = ts->data;
+                ts->data = g_savedTimescale * GetConfig().travelSpeed / GetConfig().walkSpeed;
+            }
+            LockForJourney(true);
+            PlaceRouteDots();
+            g_journey = true;
+            g_walking = true;
+            g_dest = i;
+            _MESSAGE("Map: journey to \"%s\" (%08X): %.2f km by road, time scale %.0f -> %.0f%s", m.name,
+                     m.ref->refID, g_total / kUnitsPerKm, g_savedTimescale, g_savedTimescale * GetConfig().travelSpeed / GetConfig().walkSpeed,
+                     g_journeyNeedsFinish ? ", fast travel for the last step" : "");
+            return true;
+        }
+
+        void UpdateJourney()
+        {
+            const double now = Now();
+            float dt = g_lastNow > 0 ? static_cast<float>(now - g_lastNow) : 0.016f;
+            g_lastNow = now;
+            // Crash guard (Immersive Travel): a slow frame means the engine is still streaming
+            // cells, so hold briefly instead of racing into half-loaded ground.
+            if (dt > 0.06f && dt > g_avgDt * 2.5f)
+                g_holdUntil = now + 0.3;
+            if (dt < 0.5f)
+                g_avgDt = g_avgDt * 0.95f + dt * 0.05f;
+            if (now < g_holdUntil)
+                dt = 0.0f;
+            dt = (std::max)(0.0f, (std::min)(dt, 0.05f));
+
+            if (turns::InCombat())
+            {
+                EndJourney("trouble on the road", false);
+                return;
+            }
+            float done = g_done + GetConfig().travelSpeed * dt;
+            if (done >= g_total)
+            {
+                g_done = g_total;
+                EndJourney("arrived", true);
+                return;
+            }
+            while (g_seg + 2 < static_cast<int>(g_route.size()) && g_route[g_seg + 1].cum < done)
+                ++g_seg;
+            const roads::Point& a = g_route[g_seg];
+            const roads::Point& b = g_route[g_seg + 1];
+            const float f = b.cum > a.cum ? (done - a.cum) / (b.cum - a.cum) : 0.0f;
+            const float x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+            float ground;
+            if (LandHeight(x, y, ground))
+            {
+                g_landMisses = 0;
+                g_lastZ = ground + GetConfig().travelHeight;
+            }
+            else if (++g_landMisses < 240)
+            {
+                // Ground ahead not loaded yet: wait for it (up to a few seconds).
+                return;
+            }
+            g_done = done;
+            SetPlayerPos(x, y, g_lastZ);
+
+            float u, v;
+            WorldToUV(x, y, u, v);
+            PlaceParty(u, v);
+            SetF(g_party, Tile::kTileValue_alpha, 255.0f);
+            SetF(g_ring, Tile::kTileValue_alpha, 200.0f);
+            const int gone = static_cast<int>(g_done / g_total * (kTrail + 1));
+            for (int t = 0; t < kTrail && t < gone; ++t)
+                SetF(g_trail[t], Tile::kTileValue_alpha, 0.0f);
+            g_travelHours = 0.0f;
+            SetClock();
+            char line[120];
+            std::snprintf(line, sizeof(line), "%s: %.1f km to go", g_markers[g_dest].name, (g_total - g_done) / kUnitsPerKm);
+            Text(g_info, line);
         }
 
         void UpdateWalk()
@@ -574,6 +830,11 @@ namespace fnviso::travelmap
 
     void Close(const char* why)
     {
+        if (g_journey)
+        {
+            EndJourney(why, false);   // puts the player down and closes the map
+            return;
+        }
         if (!g_open)
             return;
         g_open = false;
@@ -582,6 +843,19 @@ namespace fnviso::travelmap
             SetF(g_root, Tile::kTileValue_visible, 0.0f);
         HoldControls(false);
         _MESSAGE("Map: closed (%s)", why);
+    }
+
+    void OnGameLoaded()
+    {
+        if (g_journey || g_open)
+            _MESSAGE("Map: game loaded, travel state reset");
+        g_journey = false;
+        g_walking = false;
+        g_open = false;
+        g_controlsHeld = false;
+        g_fallGuardFrames = 0;
+        g_hudSeen = nullptr;
+        g_root = nullptr;
     }
 
     void Release()
@@ -609,7 +883,14 @@ namespace fnviso::travelmap
 
     void Update()
     {
-        TrackExterior();
+        if (g_fallGuardFrames > 0)
+        {
+            // No fall damage while the physics settles after a journey.
+            if (g_fallGuardFrames-- % 5 == 0)
+                autotest::RunConsoleLine("player.ResetFallDamageTimer");
+        }
+        if (!g_journey)
+            TrackExterior();
         if (!GetConfig().travelMap)
             return;
         const bool focus = GetForegroundWindow() != nullptr;
@@ -639,6 +920,11 @@ namespace fnviso::travelmap
         if (!g_walking && p && p->parentCell != g_openCell)
         {
             Close("player changed cell");
+            return;
+        }
+        if (g_journey)
+        {
+            UpdateJourney();
             return;
         }
         if (g_walking)

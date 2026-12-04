@@ -10,6 +10,7 @@ namespace fnviso::travelmap
     bool Open();                         // false if not possible now (logged)
     void Close(const char* why);
     void Release();                      // iso view off
+    void OnGameLoaded();                 // a save loaded: forget any journey (its state was never saved)
     bool IsOpen();
     bool OnClick(float sx, float sy);    // left click; true if the map took it
 

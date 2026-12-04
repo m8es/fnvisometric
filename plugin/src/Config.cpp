@@ -50,6 +50,12 @@ namespace fnviso
         c.bottomBar           = ri("Interface", "bBottomBar", c.bottomBar) != 0;
         c.travelMap           = ri("Interface", "bTravelMap", c.travelMap) != 0;
         c.keyTravelMap        = ri("Keys", "iTravelMap", c.keyTravelMap);
+        c.seamlessTravel      = ri("Travel", "bSeamless", c.seamlessTravel) != 0;
+        c.travelSpeed         = rf("Travel", "fTravelSpeed", c.travelSpeed);
+        c.walkSpeed           = rf("Travel", "fWalkSpeed", c.walkSpeed);
+        c.travelHeight        = rf("Travel", "fTravelHeight", c.travelHeight);
+        if (c.travelSpeed < 500.0f) c.travelSpeed = 500.0f;
+        if (c.walkSpeed < 50.0f) c.walkSpeed = 50.0f;
         c.cutRoofs            = ri("View", "bCutRoofs", c.cutRoofs) != 0;
         c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
         c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);

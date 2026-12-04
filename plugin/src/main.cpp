@@ -51,6 +51,7 @@ namespace
         case NVSEMessagingInterface::kMessage_NewGame:
             fnviso::occlusion::RestoreAll();
             fnviso::turns::Reset();
+            fnviso::travelmap::OnGameLoaded();
             fnviso::camera::OnGameLoaded();
             g_announced = false;
             Announce();
