@@ -58,7 +58,10 @@ namespace fnviso::turns
         int g_attacksThisTurn = 0;
         DWORD g_lastActivity = 0;      // last attack or real movement by the active NPC
         bool g_playerDied = false;     // set when the player dies in a fight; no console calls on a corpse
-        bool g_nudged = false;         // the idle NPC's AI was restarted once this turn
+        bool g_nudged = false;
+        int g_hitsThisSwing = 0;       // hits the active NPC landed since its attack animation started
+        struct HpMark { UInt32 id; float hp; };
+        std::vector<HpMark> g_lastHp;  // everyone's health last frame (hits during an NPC turn)         // the idle NPC's AI was restarted once this turn
         DWORD g_attackEnded = 0;
         DWORD g_attackStarted = 0;
         constexpr DWORD kMaxSwingMs = 1500;     // an attack animation longer than this no longer holds the turn
@@ -427,6 +430,7 @@ namespace fnviso::turns
             }
             g_inCombat = false;
             g_order.clear();
+            g_lastHp.clear();
             g_playerMaxAP = 0.0f;
             hud::Hide();
         }
@@ -654,6 +658,49 @@ namespace fnviso::turns
             ++g_attacksThisTurn;
             _MESSAGE("Turns: %08X attacks (-%.0f AP, %.0f left)", active->refID, cost, g_ap < 0 ? 0.0f : g_ap);
             UpdatePanel(*g_thePlayer, true);
+        }
+        // One paid attack, one hit. A gecko's bite animation can chain several bites while
+        // it reads as a single attack (seen: 2 paid attacks, 7 bites). Every hit after the
+        // first in a swing is charged as another attack, and the turn ends when AP runs out.
+        {
+            if (attacking && !g_activeWasAttacking)
+                g_hitsThisSwing = 0;
+            int hits = 0;
+            for (auto& c : g_order)
+            {
+                if (c.actor == active)
+                    continue;
+                const float hp = AV(c.actor, kAV_Health);
+                auto it = std::find_if(g_lastHp.begin(), g_lastHp.end(), [&](const HpMark& m) { return m.id == c.refID; });
+                if (it == g_lastHp.end())
+                    g_lastHp.push_back({ c.refID, hp });
+                else
+                {
+                    if (hp < it->hp - 0.5f)
+                        ++hits;
+                    it->hp = hp;
+                }
+            }
+            if (!IsPlayerTurn() && hits > 0)
+            {
+                g_hitsThisSwing += hits;
+                if (g_hitsThisSwing > 1 || g_attacksThisTurn == 0)
+                {
+                    const float cost = attack::CostFor(active);
+                    g_ap -= cost;
+                    ++g_attacksThisTurn;
+                    _MESSAGE("Turns: %08X landed another hit in the same swing (-%.0f AP, %.0f left)", active->refID, cost,
+                             g_ap < 0 ? 0.0f : g_ap);
+                    UpdatePanel(*g_thePlayer, true);
+                    if (std::round(g_ap) < std::round(cost))
+                    {
+                        _MESSAGE("Turns: %08X ends turn (hits used up its AP, %d attacks)", active->refID, g_attacksThisTurn);
+                        g_activeWasAttacking = false;
+                        NextTurn();
+                        return;
+                    }
+                }
+            }
         }
         if (!attacking && g_activeWasAttacking)
             g_attackEnded = now;

@@ -947,6 +947,21 @@ namespace fnviso::attack
                                        : bar::Log("You hit %s: -%.0f HP", name, dmg);
                     else if (!g_willHit)
                         bar::Log("You missed %s (%d%%).", name, g_lastChance);
+                    else if (TESObjectWEAP* w = player->GetEquippedWeapon(); w && !IsMelee(w) && w->attackDmg.damage > 0 &&
+                                                                           g_target->avOwner.Fn_03(16) > 0.0f)
+                    {
+                        // The roll said hit but the bullet found no body (it can slip between a frozen
+                        // creature's collision pieces): the roll decides, as in Fallout, so the damage lands.
+                        float d = static_cast<float>(w->attackDmg.damage);
+                        if (g_aimPart == 0)   // head
+                            d *= 2.0f;
+                        char line[64];
+                        std::snprintf(line, sizeof(line), "%08X.DamageAV Health %.0f", g_target->refID, d);
+                        autotest::RunConsoleLine(line);
+                        _MESSAGE("Attack: rolled hit on %08X found no body, applying %.0f weapon damage", g_target->refID, d);
+                        g_aimPart >= 0 ? bar::Log("You hit %s's %s: -%.0f HP", name, PartName(g_aimPart), d)
+                                       : bar::Log("You hit %s: -%.0f HP", name, d);
+                    }
                     else
                         bar::Log("You hit %s: no damage", name);
                 }
