@@ -975,18 +975,33 @@ namespace fnviso::autotest
         }
         void TutFightEnd() { turns::LogState("fight end"); RunConsole("killall"); }
 
-        // Talking-head gallery (sSuite=heads): every named Goodsprings speaker, one by one:
-        // walk up (moveto), talk (Activate), screenshot the talking head, close.
+        // Talking-head gallery (sSuite=heads): every named Goodsprings speaker, one by one.
+        // Up to 0.18.3 only one conversation ever opened, and on the wrong stop: Sunny's
+        // conversation came up during the Easy Pete stop (same saloon), while every console
+        // "Activate" on the others did nothing. Now each stop: move the player there, wait,
+        // check the speaker's 3D and distance (bring the speaker over if still far), wake
+        // their AI package, start the conversation the way a click does (TESObjectREFR::Activate),
+        // and name each screenshot from the speaker actually in the open conversation.
         const char* const kHeadNames[] = { "Doc Mitchell", "Sunny Smiles", "Trudy", "Chet", "Easy Pete", "Ringo",
                                             "Joe Cobb", "Victor", "Pretty Sarah", "Billy Knight",
                                             "Goodsprings Settler" };
         std::vector<UInt32> g_heads;
+        std::vector<TESObjectREFR*> g_allActors;   // every living actor ref, to recognise the speaker
+        std::vector<UInt32> g_headsShot;            // speakers already captured (filtered and raw)
         size_t g_headNext = 0;
+        int g_headTries = 0;
+        bool g_headRaw = false;
+        bool g_headsDone = false;
         char g_shotName[64] = "";
+        int g_speakerOffset = -1;                   // where in DialogMenu the speaker pointer was found
+        void* OpenDialogMenu() { return *reinterpret_cast<void* const*>(0x011D9510); }
         void HeadsFind()
         {
             g_heads.clear();
+            g_allActors.clear();
+            g_headsShot.clear();
             g_headNext = 0;
+            g_headTries = 0;
             bool settler = false;
             for (UInt32 id = 0x800; id < 0x00200000; ++id)
             {
@@ -994,7 +1009,10 @@ namespace fnviso::autotest
                 if (!f || (f->typeID != 0x3B && f->typeID != 0x3C))
                     continue;
                 auto* r = static_cast<TESObjectREFR*>(f);
-                if (!r->baseForm || (r->flags & 0x820) || static_cast<Actor*>(r)->avOwner.Fn_03(16) <= 0.0f)
+                if (!r->baseForm)
+                    continue;
+                g_allActors.push_back(r);
+                if ((r->flags & 0x820) || static_cast<Actor*>(r)->avOwner.Fn_03(16) <= 0.0f)
                     continue;
                 const char* name = GetFullName(r->baseForm);
                 if (!name || !*name)
@@ -1021,81 +1039,228 @@ namespace fnviso::autotest
                         break;
                     }
             }
-            _MESSAGE("AutoTest:   %u speakers to visit", static_cast<unsigned>(g_heads.size()));
+            _MESSAGE("AutoTest:   %u speakers to visit (%u actor refs known)", static_cast<unsigned>(g_heads.size()),
+                     static_cast<unsigned>(g_allActors.size()));
+        }
+        // The NPC the open conversation is with: DialogMenu holds a pointer to the speaker's
+        // ref somewhere in its first bytes. Find it by matching against the known actor refs
+        // (no guessing at unknown pointers), and remember the offset once found.
+        TESObjectREFR* CurrentSpeaker()
+        {
+            auto* menu = static_cast<std::uint8_t*>(OpenDialogMenu());
+            if (!menu)
+                return nullptr;
+            PlayerCharacter* player = *g_thePlayer;
+            auto known = [&](void* p) -> TESObjectREFR* {
+                if (!p || p == player)
+                    return nullptr;
+                for (TESObjectREFR* r : g_allActors)
+                    if (r == p)
+                        return r;
+                return nullptr;
+            };
+            if (g_speakerOffset >= 0)
+                if (TESObjectREFR* r = known(*reinterpret_cast<void**>(menu + g_speakerOffset)))
+                    return r;
+            for (int off = 0x28; off < 0x180; off += 4)
+                if (TESObjectREFR* r = known(*reinterpret_cast<void**>(menu + off)))
+                {
+                    if (off != g_speakerOffset)
+                        _MESSAGE("AutoTest:   speaker pointer found at DialogMenu+0x%X", off);
+                    g_speakerOffset = off;
+                    return r;
+                }
+            return nullptr;
+        }
+        bool HeadShot(UInt32 id)
+        {
+            for (UInt32 h : g_headsShot)
+                if (h == id)
+                    return true;
+            return false;
+        }
+        // Called just before every gallery screenshot: name it from the conversation that is
+        // actually open (head_<Speaker>[_raw]), or from the step when none is.
+        void HeadRefreshName()
+        {
+            g_shotName[0] = 0;
+            if (!OpenDialogMenu())
+                return;
+            TESObjectREFR* s = CurrentSpeaker();
+            const char* name = s && s->baseForm ? GetFullName(s->baseForm) : nullptr;
+            std::snprintf(g_shotName, sizeof(g_shotName), "head_%s%s", name && *name ? name : "unknown",
+                          g_headRaw ? "_raw" : "");
+            for (char* c = g_shotName; *c; ++c)
+                if (*c == ' ')
+                    *c = '_';
+            if (s && g_headRaw && !HeadShot(s->refID))
+                g_headsShot.push_back(s->refID);
+        }
+        TESObjectREFR* HeadTarget()
+        {
+            if (g_headNext >= g_heads.size())
+                return nullptr;
+            return static_cast<TESObjectREFR*>(LookupFormByID(g_heads[g_headNext]));
+        }
+        float DistToPlayer(TESObjectREFR* r)
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p || !r)
+                return -1.0f;
+            const float dx = r->posX - p->posX, dy = r->posY - p->posY, dz = r->posZ - p->posZ;
+            return std::sqrt(dx * dx + dy * dy + dz * dz);
+        }
+        void LogHeadTarget(const char* when, TESObjectREFR* r)
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!r || !p)
+                return;
+            auto* a = static_cast<Actor*>(r);
+            const int sitSleep = a->baseProcess ? a->baseProcess->GetSitSleepState() : -1;
+            const int level = a->baseProcess ? static_cast<int>(a->baseProcess->processLevel) : -1;
+            TESObjectREFR* s = OpenDialogMenu() ? CurrentSpeaker() : nullptr;
+            _MESSAGE("AutoTest:   [%s] %08X \"%s\": %.0f units away, cell %08X%s (player cell %08X%s), 3D %s, "
+                     "sit/sleep state %d, process level %d, dialogue %s%s",
+                     when, r->refID, GetFullName(r->baseForm), DistToPlayer(r),
+                     r->parentCell ? r->parentCell->refID : 0u, r->parentCell && r->parentCell->IsInterior() ? " interior" : "",
+                     p->parentCell ? p->parentCell->refID : 0u, p->parentCell && p->parentCell->IsInterior() ? " interior" : "",
+                     r->GetNiNode() ? "loaded" : "NOT loaded", sitSleep, level,
+                     OpenDialogMenu() ? "open with " : "not open", s ? GetFullName(s->baseForm) : (OpenDialogMenu() ? "?" : ""));
         }
         void HeadGo()
         {
-            g_shotName[0] = 0;
-            if (g_headNext >= g_heads.size())
+            g_headRaw = false;
+            headfilter::Suspend(false);
+            // Skip speakers already captured by an earlier stop (a conversation that opened by itself).
+            while (g_headNext < g_heads.size() && HeadShot(g_heads[g_headNext]))
+            {
+                _MESSAGE("AutoTest:   %08X already captured, skipping", g_heads[g_headNext]);
+                ++g_headNext;
+            }
+            TESObjectREFR* r = HeadTarget();
+            if (!r)
+            {
+                g_headsDone = true;
                 return;
-            const UInt32 id = g_heads[g_headNext];
-            auto* r = static_cast<TESObjectREFR*>(LookupFormByID(id));
-            const char* name = r && r->baseForm ? GetFullName(r->baseForm) : "?";
-            _MESSAGE("AutoTest:   visiting %08X \"%s\"", id, name);
-            // Bring the speaker to the player (test only, never saved): moving the player into
-            // other buildings left every conversation but Sunny's unopened.
+            }
+            _MESSAGE("AutoTest:   visiting %08X \"%s\" (attempt %d)", r->refID, GetFullName(r->baseForm), g_headTries + 1);
+            if (OpenDialogMenu())
+                CloseDialogue();
+            RunConsole("CloseAllMenus");
+            // Go to the speaker (test only, never saved).
             char line[64];
-            std::snprintf(line, sizeof(line), "%08X.moveto player", id);
+            std::snprintf(line, sizeof(line), "player.moveto %08X", r->refID);
+            RunConsole(line);
+        }
+        // Midday for the gallery: at night most of Goodsprings is asleep and would not talk.
+        void HeadsNoon() { RunConsole("set GameHour to 12"); }
+        // The iso world with and without the [Look] grade, at the default and a wide zoom.
+        void LookGraded() { headfilter::SuspendWorld(false); }
+        void LookRaw() { headfilter::SuspendWorld(true); }
+        void LookWide() { headfilter::SuspendWorld(false); camera::ZoomSteps(-4); }
+        void LookWideRaw() { headfilter::SuspendWorld(true); }
+        void LookDone() { headfilter::SuspendWorld(false); camera::ZoomSteps(4); }
+        // After the move: if the speaker's 3D isn't up, or they are more than ~200 units away
+        // or in another cell, bring them to the player; then have their AI re-pick its package
+        // (the hour was just changed to noon, but a sleeper keeps sleeping until re-evaluated).
+        void HeadNear()
+        {
+            TESObjectREFR* r = HeadTarget();
+            if (!r || OpenDialogMenu())
+            {
+                LogHeadTarget("near", r);
+                return;
+            }
+            LogHeadTarget("arrived", r);
+            PlayerCharacter* p = *g_thePlayer;
+            char line[64];
+            const float d = DistToPlayer(r);
+            if (!r->GetNiNode() || d > 200.0f || r->parentCell != p->parentCell)
+            {
+                std::snprintf(line, sizeof(line), "%08X.moveto player", r->refID);
+                RunConsole(line);
+            }
+            std::snprintf(line, sizeof(line), "%08X.evp", r->refID);
             RunConsole(line);
         }
         void HeadTalk()
         {
-            if (g_headNext >= g_heads.size())
+            TESObjectREFR* r = HeadTarget();
+            PlayerCharacter* p = *g_thePlayer;
+            LogHeadTarget("talk", r);
+            if (!r || !p || OpenDialogMenu())
                 return;
-            const UInt32 id = g_heads[g_headNext++];
-            auto* r = static_cast<TESObjectREFR*>(LookupFormByID(id));
-            const char* name = r && r->baseForm ? GetFullName(r->baseForm) : "unknown";
-            std::snprintf(g_shotName, sizeof(g_shotName), "head_%s", name);
-            for (char* c = g_shotName; *c; ++c)
-                if (*c == ' ')
-                    *c = '_';
-            char line[64];
-            std::snprintf(line, sizeof(line), "%08X.Activate player", id);
-            RunConsole(line);
+            // The same call a click on an NPC makes (Cursor.cpp).
+            CALL_MEMBER_FN(r, Activate)(p, 0, 0, 1);
+            _MESSAGE("AutoTest:   activated %08X: dialogue menu %s", r->refID, OpenDialogMenu() ? "open" : "not open (yet)");
         }
-        // Only Sunny's conversation opened on the first pass: the others were activated the
-        // moment the player landed in a freshly loaded cell. Try again, then have the NPC start it.
         void HeadRetry()
         {
-            if (*reinterpret_cast<void* const*>(0x011D9510) || g_headNext == 0 || !g_shotName[0])
+            TESObjectREFR* r = HeadTarget();
+            if (!r || OpenDialogMenu())
                 return;
-            const UInt32 id = g_heads[g_headNext - 1];
+            LogHeadTarget("retry", r);
             static int attempt = 0;
             char line[64];
             if (attempt++ % 2 == 0)
-                std::snprintf(line, sizeof(line), "%08X.Activate player", id);
+            {
+                // Bring them right up (out of a bed or chair) and click again.
+                std::snprintf(line, sizeof(line), "%08X.moveto player", r->refID);
+                RunConsole(line);
+                CALL_MEMBER_FN(r, Activate)(*g_thePlayer, 0, 0, 1);
+                _MESSAGE("AutoTest:   no conversation yet with %08X: moved them to the player and activated again", r->refID);
+            }
             else
-                std::snprintf(line, sizeof(line), "%08X.StartConversation player", id);
-            _MESSAGE("AutoTest:   no conversation yet with %08X, retrying (%s)", id, line);
-            RunConsole(line);
+            {
+                std::snprintf(line, sizeof(line), "%08X.StartConversation player", r->refID);
+                _MESSAGE("AutoTest:   no conversation yet with %08X, retrying (%s)", r->refID, line);
+                RunConsole(line);
+            }
         }
         // Same conversation without the Fallout 1/2 filter, for a before/after pair.
         void HeadRaw()
         {
-            if (!g_shotName[0])
+            if (!OpenDialogMenu())
                 return;
             headfilter::Suspend(true);
-            std::strncat(g_shotName, "_raw", sizeof(g_shotName) - std::strlen(g_shotName) - 1);
+            g_headRaw = true;
         }
         void HeadClose()
         {
             headfilter::Suspend(false);
-            if (g_headNext >= g_heads.size() && !g_shotName[0])
+            g_headRaw = false;
+            TESObjectREFR* r = HeadTarget();
+            if (!r)
                 return;   // past the last speaker
             LogDialogue();
-            _MESSAGE("AutoTest:   talking head %s: dialogue menu %s", g_shotName,
-                     *reinterpret_cast<void* const*>(0x011D9510) ? "open" : "NOT open");
-            g_shotName[0] = 0;
+            TESObjectREFR* s = OpenDialogMenu() ? CurrentSpeaker() : nullptr;
+            _MESSAGE("AutoTest:   stop for \"%s\": dialogue menu %s%s%s", GetFullName(r->baseForm),
+                     OpenDialogMenu() ? "open, speaker " : "NOT open", s ? GetFullName(s->baseForm) : (OpenDialogMenu() ? "unknown" : ""),
+                     s && s != r ? " (not the planned speaker)" : "");
             CloseDialogue();
+            // Next speaker once this one is captured, or after two tries.
+            if (HeadShot(r->refID) || ++g_headTries >= 2)
+            {
+                if (!HeadShot(r->refID))
+                    _MESSAGE("AutoTest:   giving up on \"%s\"", GetFullName(r->baseForm));
+                ++g_headNext;
+                g_headTries = 0;
+            }
         }
-#define FNVISO_HEAD_STEPS(n) { "13_go" #n, HeadGo, 9000 }, { "13_talk" #n, HeadTalk, 2500 }, { "13_retry" #n, HeadRetry, 2500 }, \
-                             { "13_retry2" #n, HeadRetry, 4000 }, { "13_raw" #n, HeadRaw, 1500 }, { "13_close" #n, HeadClose, 2500 }
+#define FNVISO_HEAD_STEPS(n) { "13_go" #n, HeadGo, 6000 }, { "13_near" #n, HeadNear, 2500 }, { "13_talk" #n, HeadTalk, 3000 }, \
+                             { "13_retry" #n, HeadRetry, 3000 }, { "13_retry2" #n, HeadRetry, 4000 }, \
+                             { "13_raw" #n, HeadRaw, 1500 }, { "13_close" #n, HeadClose, 2500 }
         const Step kHeadSteps[] = {
+            { "14_noon", HeadsNoon, 3000 },
+            { "14_look", LookGraded, 2000 }, { "14_look_raw", LookRaw, 1500 },
+            { "14_look_wide", LookWide, 2500 }, { "14_look_wide_raw", LookWideRaw, 1500 },
+            { "14_look_done", LookDone, 1500 },
             { "13_find", HeadsFind, 500 },
             FNVISO_HEAD_STEPS(01), FNVISO_HEAD_STEPS(02), FNVISO_HEAD_STEPS(03), FNVISO_HEAD_STEPS(04),
             FNVISO_HEAD_STEPS(05), FNVISO_HEAD_STEPS(06), FNVISO_HEAD_STEPS(07), FNVISO_HEAD_STEPS(08),
             FNVISO_HEAD_STEPS(09), FNVISO_HEAD_STEPS(10), FNVISO_HEAD_STEPS(11), FNVISO_HEAD_STEPS(12),
-            FNVISO_HEAD_STEPS(13), FNVISO_HEAD_STEPS(14),
+            FNVISO_HEAD_STEPS(13), FNVISO_HEAD_STEPS(14), FNVISO_HEAD_STEPS(15), FNVISO_HEAD_STEPS(16),
+            FNVISO_HEAD_STEPS(17), FNVISO_HEAD_STEPS(18), FNVISO_HEAD_STEPS(19), FNVISO_HEAD_STEPS(20),
         };
 #undef FNVISO_HEAD_STEPS
 
@@ -1360,6 +1525,11 @@ namespace fnviso::autotest
             const bool heads = !std::strcmp(GetConfig().autoTestSuite, "heads");
             const Step* steps = heads ? kHeadSteps : kSteps;
             const size_t stepCount = heads ? sizeof(kHeadSteps) / sizeof(kHeadSteps[0]) : sizeof(kSteps) / sizeof(kSteps[0]);
+            if (heads && g_headsDone)
+            {
+                Finish("every speaker visited");
+                break;
+            }
             if (g_step >= stepCount)
             {
                 Finish("all steps done");
@@ -1381,6 +1551,8 @@ namespace fnviso::autotest
             }
             else if (Elapsed() > (steps[g_step].waitMs ? steps[g_step].waitMs : kStepWaitMs))
             {
+                if (heads)
+                    HeadRefreshName();
                 Screenshot(g_shotName[0] ? g_shotName : steps[g_step].name);
                 ++g_step;
                 g_actionDone = false;

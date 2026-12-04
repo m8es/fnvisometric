@@ -10,4 +10,6 @@ namespace fnviso::headfilter
     bool Install();    // hooks IDirect3DDevice9::Present / Reset (call once at startup)
     bool Available();
     void Suspend(bool on);   // AutoTest: before/after screenshots
+    void SuspendWorld(bool on);   // AutoTest: the iso view without the world grade
+    // The iso view also gets a full-screen "pre-rendered" grade ([Look] in the ini).
 }

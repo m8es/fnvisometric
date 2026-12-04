@@ -6,7 +6,18 @@ namespace fnviso
     struct Config
     {
         bool  cameraEnabledOnLoad = true;   // start in isometric view after loading a save
-        float pitchDegrees        = 55.0f;  // angle below the horizon
+        float pitchDegrees        = 35.0f;  // angle below the horizon (35 = the pre-rendered Fallout look)
+        float isoFov              = 20.0f;  // iso view field of view (degrees); small = near-orthographic, 0 = game's own
+        // World look while the iso view is on (a full-screen grade, our own shader)
+        bool  worldGrade          = true;
+        float gradeSharpen        = 0.6f;   // fine detail ("crunchy" texture)
+        float gradeClarity        = 0.35f;  // local contrast over a wider radius
+        float gradeContrast       = 1.15f;
+        float gradeSaturation     = 0.6f;   // 1 = unchanged
+        float gradeCrush          = 0.04f;  // blacks below this go black
+        float gradeWarmth         = 0.4f;   // warm highlights, cool shadows (0 = neutral)
+        float gradeVignette       = 0.35f;
+        int   gradeLevels         = 0;      // >1: cut each channel to this many levels with fine dither
         float startYawDegrees     = 45.0f;  // 0 = looking north, clockwise
         float distance            = 1150.0f;// game units from the focus point (about 70 units = 1 m)
         float minDistance         = 450.0f;

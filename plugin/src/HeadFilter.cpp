@@ -8,9 +8,13 @@
 #include <cstring>
 
 #include "common/IDebugLog.h"
+#include "nvse/GameUI.h"
 
+#include "CharSheet.h"
 #include "Config.h"
 #include "Detour.h"
+#include "IsoCamera.h"
+#include "TravelMap.h"
 #include "TalkingHead.h"
 
 namespace fnviso::headfilter
@@ -40,12 +44,14 @@ namespace fnviso::headfilter
         // strong local contrast (sharpened skin detail), warm skin, deep shadows, darker edges.
         // c0: levels, dither, cell size (px), grade amount. c1: window x, y, w, h in pixels.
         // c2: 1/w, 1/h of the copy. c3: sharpen, contrast, saturation, shadow crush.
+        // c4: exposure, gamma, wide local contrast, vignette.
         const char* const kShader = R"(
 sampler2D src : register(s0);
 float4 p : register(c0);
 float4 r : register(c1);
 float4 t : register(c2);
 float4 k : register(c3);
+float4 e : register(c4);
 float3 tap(float2 px) { return tex2D(src, px * t.xy).rgb; }
 float4 main(float2 px : TEXCOORD0) : COLOR
 {
@@ -55,14 +61,17 @@ float4 main(float2 px : TEXCOORD0) : COLOR
     float3 c = (tap(ctr + float2(-o, -o)) + tap(ctr + float2(o, -o)) + tap(ctr + float2(-o, o)) + tap(ctr + float2(o, o))) * 0.25;
     float b = p.z * 2.0;
     float3 blur = (tap(ctr + float2(-b, 0)) + tap(ctr + float2(b, 0)) + tap(ctr + float2(0, -b)) + tap(ctr + float2(0, b))) * 0.25;
-    float3 g = c + (c - blur) * k.x;
-    float l = dot(g, float3(0.299, 0.587, 0.114));
+    float w6 = p.z * 6.0;
+    float3 wide = (tap(ctr + float2(-w6, -w6)) + tap(ctr + float2(w6, -w6)) + tap(ctr + float2(-w6, w6)) + tap(ctr + float2(w6, w6))) * 0.25;
+    float3 g = c + (c - blur) * k.x + (c - wide) * e.z;
+    float l = dot(saturate(g), float3(0.299, 0.587, 0.114));
     g = lerp(float3(l, l, l), g, k.z);
-    g = saturate((g - 0.5) * k.y + 0.5);
+    g = pow(saturate(g * e.x), e.y);
+    g = saturate((g - 0.42) * k.y + 0.42);
     g = saturate((g - k.w) / (1.0 - k.w));
-    g = pow(g, float3(0.95, 1.0, 1.08)) * float3(1.05, 1.0, 0.9);
+    g *= lerp(float3(0.97, 0.99, 1.04), float3(1.03, 1.0, 0.96), smoothstep(0.15, 0.75, l));
     float2 q = (ctr / r.zw) * 2.0 - 1.0;
-    g *= 1.0 - 0.5 * saturate(dot(q, q) - 0.3);
+    g *= 1.0 - e.w * saturate(dot(q, q) - 0.3);
     c = lerp(c, g, p.w);
     float d = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
     float L = p.x - 1.0;
@@ -71,11 +80,99 @@ float4 main(float2 px : TEXCOORD0) : COLOR
 }
 )";
 
+        // World look for the iso view, after Jeremy's pre-rendered Fallout references
+        // (2026-12-04): dusty, slightly desaturated colour, warm highlights over cool shadows,
+        // crushed blacks, crisp "crunchy" texture detail (fine sharpen plus wider local
+        // contrast), a vignette, and optionally a reduced palette with fine noise dither.
+        // c0: sharpen, clarity, contrast, saturation. c1: crush, warmth, vignette, levels.
+        // c2: 1/w, 1/h, w, h.
+        const char* const kWorldShader = R"(
+sampler2D src : register(s0);
+float4 a : register(c0);
+float4 b : register(c1);
+float4 t : register(c2);
+float3 tap(float2 px) { return tex2D(src, (px + 0.5) * t.xy).rgb; }
+float4 main(float2 px : TEXCOORD0) : COLOR
+{
+    float3 c = tap(px);
+    float3 n = (tap(px + float2(-1, 0)) + tap(px + float2(1, 0)) + tap(px + float2(0, -1)) + tap(px + float2(0, 1))) * 0.25;
+    float3 w = (tap(px + float2(-6, -6)) + tap(px + float2(6, -6)) + tap(px + float2(-6, 6)) + tap(px + float2(6, 6))) * 0.25;
+    float3 g = c + (c - n) * a.x + (c - w) * a.y;
+    float l = dot(saturate(g), float3(0.299, 0.587, 0.114));
+    g = lerp(float3(l, l, l), g, a.w);
+    g = saturate((g - 0.45) * a.z + 0.45);
+    g = saturate((g - b.x) / (1.0 - b.x));
+    float3 warm = float3(1.06, 1.0, 0.88);
+    float3 cool = float3(0.94, 0.98, 1.06);
+    float3 tint = lerp(cool, warm, smoothstep(0.1, 0.7, l));
+    g *= lerp(float3(1, 1, 1), tint, b.y);
+    float2 q = (px * t.xy) * 2.0 - 1.0;
+    g *= 1.0 - b.z * saturate(dot(q, q) * 0.6 - 0.15);
+    if (b.w > 1.0)
+    {
+        float d = frac(sin(dot(px, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        float L = b.w - 1.0;
+        g = floor(saturate(g) * L + d + 0.5) / L;
+    }
+    return float4(saturate(g), 1.0);
+}
+)";
+        IDirect3DPixelShader9* g_worldPs = nullptr;
+        IDirect3DTexture9* g_worldCopy = nullptr;
+        UINT g_worldW = 0, g_worldH = 0;
+        D3DFORMAT g_worldFmt = D3DFMT_UNKNOWN;
+        bool g_worldFailed = false;
+        bool g_worldSuspended = false;
+        DWORD g_worldLastLog = 0;
+
         void Release()
         {
             if (g_copy) { g_copy->Release(); g_copy = nullptr; }
+            if (g_worldCopy) { g_worldCopy->Release(); g_worldCopy = nullptr; }
             if (g_state) { g_state->Release(); g_state = nullptr; }
             g_copyW = g_copyH = 0;
+            g_worldW = g_worldH = 0;
+        }
+
+        IDirect3DPixelShader9* Compile(IDirect3DDevice9* dev, const char* source, const char* name)
+        {
+            using CompileFn = HRESULT(WINAPI*)(LPCVOID, SIZE_T, LPCSTR, const void*, void*, LPCSTR, LPCSTR, UINT, UINT,
+                                               ID3DBlob**, ID3DBlob**);
+            HMODULE dll = LoadLibraryA("d3dcompiler_47.dll");
+            if (!dll)
+                dll = LoadLibraryA("d3dcompiler_43.dll");
+            auto compile = dll ? reinterpret_cast<CompileFn>(GetProcAddress(dll, "D3DCompile")) : nullptr;
+            if (!compile)
+            {
+                _MESSAGE("HeadFilter: no shader compiler (d3dcompiler_47.dll) for %s", name);
+                return nullptr;
+            }
+            for (const char* profile : { "ps_3_0", "ps_2_a", "ps_2_b" })
+            {
+                ID3DBlob* code = nullptr;
+                ID3DBlob* errors = nullptr;
+                const HRESULT hr = compile(source, std::strlen(source), name, nullptr, nullptr, "main", profile,
+                                           0, 0, &code, &errors);
+                if (SUCCEEDED(hr) && code)
+                {
+                    IDirect3DPixelShader9* ps = nullptr;
+                    const HRESULT made = dev->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &ps);
+                    code->Release();
+                    if (errors) errors->Release();
+                    if (SUCCEEDED(made))
+                    {
+                        _MESSAGE("HeadFilter: %s shader ready (%s)", name, profile);
+                        return ps;
+                    }
+                    continue;
+                }
+                if (errors)
+                {
+                    _MESSAGE("HeadFilter: %s %s: %s", name, profile, static_cast<const char*>(errors->GetBufferPointer()));
+                    errors->Release();
+                }
+            }
+            return nullptr;
         }
 
         bool MakeShader(IDirect3DDevice9* dev)
@@ -202,7 +299,12 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             const float dither = cfg.headFilterDither >= 0.0f ? cfg.headFilterDither : 1.0f;
             const float grade = preset == 1 ? 0.6f : 1.0f;
             const float c0[4] = { levels, dither, cellPx, grade };
-            const float c3[4] = { preset == 1 ? 0.5f : 0.9f, 1.2f, 0.85f, 0.04f };
+            // 0.18.4: lighter, after Jeremy's note on 0.18.3 (too dark and orange, background
+            // crushed to black): exposure and a gamma lift instead of a shadow crush, contrast
+            // pivoting lower, a neutral split tone (cool shadows, barely warm highlights), a
+            // wider local contrast for the gritty pre-rendered texture, a lighter vignette.
+            const float c3[4] = { preset == 1 ? 0.5f : 0.9f, 1.2f, 0.88f, 0.0f };
+            const float c4[4] = { 1.18f, 0.88f, preset == 1 ? 0.2f : 0.35f, 0.25f };
             const float c1[4] = { static_cast<float>(rc.left), static_cast<float>(rc.top), static_cast<float>(w),
                                   static_cast<float>(h) };
             const float c2[4] = { 1.0f / w, 1.0f / h, 0.0f, 0.0f };
@@ -216,6 +318,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             dev->SetPixelShaderConstantF(1, c1, 1);
             dev->SetPixelShaderConstantF(2, c2, 1);
             dev->SetPixelShaderConstantF(3, c3, 1);
+            dev->SetPixelShaderConstantF(4, c4, 1);
             dev->SetTexture(0, g_copy);
             dev->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
             dev->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
@@ -260,8 +363,142 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             }
         }
 
+        bool WorldWanted()
+        {
+            const Config& c = GetConfig();
+            if (!c.worldGrade || g_worldSuspended || g_worldFailed || !camera::IsActive() || camera::InDialogue())
+                return false;
+            if (*reinterpret_cast<void* const*>(0x011D9510))
+                return false;   // a conversation (the talking head has its own look)
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+            if (!im || im[0x0C] != 1)
+                return false;   // Pip-Boy, message box or another menu
+            return !travelmap::IsOpen() && !charsheet::IsOpen();
+        }
+
+        void ApplyWorld(IDirect3DDevice9* dev)
+        {
+            const Config& cfg = GetConfig();
+            IDirect3DSurface9* back = nullptr;
+            if (FAILED(dev->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back)) || !back)
+                return;
+            D3DSURFACE_DESC bd = {};
+            back->GetDesc(&bd);
+            if (dev != g_dev)
+            {
+                Release();
+                if (g_ps) { g_ps->Release(); g_ps = nullptr; }
+                if (g_worldPs) { g_worldPs->Release(); g_worldPs = nullptr; }
+                g_dev = dev;
+            }
+            if (!g_worldPs && !(g_worldPs = Compile(dev, kWorldShader, "world")))
+            {
+                g_worldFailed = true;
+                back->Release();
+                return;
+            }
+            if (!g_worldCopy || g_worldW != bd.Width || g_worldH != bd.Height || g_worldFmt != bd.Format)
+            {
+                if (g_worldCopy) { g_worldCopy->Release(); g_worldCopy = nullptr; }
+                if (FAILED(dev->CreateTexture(bd.Width, bd.Height, 1, D3DUSAGE_RENDERTARGET, bd.Format, D3DPOOL_DEFAULT,
+                                              &g_worldCopy, nullptr)))
+                {
+                    _MESSAGE("HeadFilter: could not make a %ux%u world copy (format %d), world grade off", bd.Width,
+                             bd.Height, bd.Format);
+                    g_worldFailed = true;
+                    back->Release();
+                    return;
+                }
+                g_worldW = bd.Width;
+                g_worldH = bd.Height;
+                g_worldFmt = bd.Format;
+                _MESSAGE("HeadFilter: world grade on a %ux%u back buffer", bd.Width, bd.Height);
+            }
+            if (!g_state && FAILED(dev->CreateStateBlock(D3DSBT_ALL, &g_state)))
+            {
+                back->Release();
+                return;
+            }
+            IDirect3DSurface9* copy = nullptr;
+            g_worldCopy->GetSurfaceLevel(0, &copy);
+            if (!copy || FAILED(dev->StretchRect(back, nullptr, copy, nullptr, D3DTEXF_NONE)))
+            {
+                if (copy) copy->Release();
+                back->Release();
+                return;
+            }
+            copy->Release();
+
+            g_state->Capture();
+            const float W = static_cast<float>(bd.Width), H = static_cast<float>(bd.Height);
+            const float c0[4] = { cfg.gradeSharpen, cfg.gradeClarity, cfg.gradeContrast, cfg.gradeSaturation };
+            const float c1[4] = { cfg.gradeCrush, cfg.gradeWarmth, cfg.gradeVignette,
+                                  cfg.gradeLevels > 1 ? static_cast<float>(cfg.gradeLevels) : 0.0f };
+            const float c2[4] = { 1.0f / W, 1.0f / H, W, H };
+            dev->SetRenderTarget(0, back);
+            D3DVIEWPORT9 vp = { 0, 0, bd.Width, bd.Height, 0.0f, 1.0f };
+            dev->SetViewport(&vp);
+            dev->SetVertexShader(nullptr);
+            dev->SetPixelShader(g_worldPs);
+            dev->SetPixelShaderConstantF(0, c0, 1);
+            dev->SetPixelShaderConstantF(1, c1, 1);
+            dev->SetPixelShaderConstantF(2, c2, 1);
+            dev->SetTexture(0, g_worldCopy);
+            dev->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+            dev->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+            dev->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+            dev->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+            dev->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+            dev->SetSamplerState(0, D3DSAMP_SRGBTEXTURE, FALSE);
+            dev->SetRenderState(D3DRS_ZENABLE, FALSE);
+            dev->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+            dev->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+            dev->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+            dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+            dev->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+            dev->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
+            dev->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
+            dev->SetRenderState(D3DRS_COLORWRITEENABLE, 0x0F);
+            dev->SetRenderState(D3DRS_FOGENABLE, FALSE);
+            dev->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+            struct V { float x, y, z, rhw, u, v; };
+            const V quad[4] = {
+                { -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f },
+                { W - 0.5f, -0.5f, 0.0f, 1.0f, W, 0.0f },
+                { -0.5f, H - 0.5f, 0.0f, 1.0f, 0.0f, H },
+                { W - 0.5f, H - 0.5f, 0.0f, 1.0f, W, H },
+            };
+            if (SUCCEEDED(dev->BeginScene()))
+            {
+                dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(V));
+                dev->EndScene();
+            }
+            g_state->Apply();
+            back->Release();
+
+            const DWORD now = GetTickCount();
+            if (now - g_worldLastLog > 30000)
+            {
+                g_worldLastLog = now;
+                _MESSAGE("HeadFilter: world grade drawing (sharpen %.2f, clarity %.2f, contrast %.2f, saturation %.2f, levels %d)",
+                         cfg.gradeSharpen, cfg.gradeClarity, cfg.gradeContrast, cfg.gradeSaturation, cfg.gradeLevels);
+            }
+        }
+
         HRESULT WINAPI Hook_Present(IDirect3DDevice9* dev, const RECT* a, const RECT* b, HWND w, const RGNDATA* r)
         {
+            if (WorldWanted())
+            {
+                __try
+                {
+                    ApplyWorld(dev);
+                }
+                __except (EXCEPTION_EXECUTE_HANDLER)
+                {
+                    _MESSAGE("HeadFilter: exception in the world grade, world grade off");
+                    g_worldFailed = true;
+                }
+            }
             if (!g_failed && Wanted())
             {
                 __try
@@ -292,7 +529,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
     {
         if (g_ok)
             return true;
-        if (!GetConfig().headFilter)
+        if (!GetConfig().headFilter && !GetConfig().worldGrade)
             return false;
         // The Present and Reset code lives in d3d9.dll (or a proxy such as ENB's in the game
         // folder) and is shared by every device: make a throwaway device to find it.
@@ -348,4 +585,5 @@ float4 main(float2 px : TEXCOORD0) : COLOR
 
     bool Available() { return g_ok && !g_failed; }
     void Suspend(bool on) { g_suspended = on; }
+    void SuspendWorld(bool on) { g_worldSuspended = on; }
 }

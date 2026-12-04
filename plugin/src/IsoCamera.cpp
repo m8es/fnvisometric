@@ -4,12 +4,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 #include "common/IDebugLog.h"
 #include "nvse/GameObjects.h"
+#include "nvse/GameSettings.h"
 #include "nvse/GameUI.h"
 
+#include "AutoTest.h"
 #include "Addresses.h"
 #include "Config.h"
 #include "Cursor.h"
@@ -136,6 +139,43 @@ namespace fnviso::camera
             return len > 1e-6f ? Vec3{ v.x / len, v.y / len, v.z / len } : Vec3{ 0, 0, 1 };
         }
 
+        // ---- Field of view ---------------------------------------------------
+        // The player's world FOV comes from fDefaultWorldFOV; the console "fov" command sets it
+        // live (not saved in the save game). The iso view swaps in fFOV and puts the player's own
+        // value back for dialogue (the talking head close-up), menus and the normal camera.
+        float g_baseFov = 0.0f;       // the player's own world FOV
+        float g_fovApplied = -1.0f;   // what we last set, -1 = nothing yet
+
+        float BaseFov()
+        {
+            if (g_baseFov <= 0.0f)
+            {
+                double v = 0.0;
+                g_baseFov = (GetNumericIniSetting("fDefaultWorldFOV:Display", &v) && v >= 40.0 && v <= 120.0)
+                                ? static_cast<float>(v) : 75.0f;
+                _MESSAGE("Camera: player's world FOV %.0f, iso view FOV %.0f", g_baseFov, GetConfig().isoFov);
+            }
+            return g_baseFov;
+        }
+
+        float DistanceScale()
+        {
+            const float iso = GetConfig().isoFov;
+            if (iso <= 0.0f)
+                return 1.0f;
+            return std::tan(BaseFov() * 0.5f * kDeg) / std::tan(iso * 0.5f * kDeg);
+        }
+
+        void SetFov(float fov)
+        {
+            if (std::fabs(fov - g_fovApplied) < 0.01f)
+                return;
+            g_fovApplied = fov;
+            char line[32];
+            std::snprintf(line, sizeof(line), "fov %.1f", fov);
+            autotest::RunConsoleLine(line);
+        }
+
         void ApplyRig()
         {
             PlayerCharacter* player = *g_thePlayer;
@@ -183,15 +223,18 @@ namespace fnviso::camera
                 reinterpret_cast<SetHeadingFn>(addr::MobileObject_SetHeading)(player, g_idleHeading);
             }
 
+            // A narrow lens from farther away flattens perspective toward the orthographic look of
+            // pre-rendered isometric art; scale the distance so fDistance keeps the same framing.
+            const float distance = g_distance * DistanceScale();
             const float pitch = c.pitchDegrees * kDeg;
             // Direction the camera looks: Bethesda yaw 0 = +Y (north), clockwise.
             const Vec3 dir = Normalize({ std::cos(pitch) * std::sin(g_yaw),
                                          std::cos(pitch) * std::cos(g_yaw),
                                          -std::sin(pitch) });
             const Vec3 focus = { player->posX, player->posY, player->posZ + c.focusHeight };
-            const Vec3 pos = { focus.x - dir.x * g_distance,
-                               focus.y - dir.y * g_distance,
-                               focus.z - dir.z * g_distance };
+            const Vec3 pos = { focus.x - dir.x * distance,
+                               focus.y - dir.y * distance,
+                               focus.z - dir.z * distance };
 
             // The camera ROOT uses the game's object frame, not NiCamera's: local X = right,
             // Y = forward, Z = up (vanilla builds it as MakeZRotation(heading) * MakeXRotation(pitch)).
@@ -280,6 +323,20 @@ namespace fnviso::camera
         g_lastTick = 0;
         g_idleHeadingValid = false;
         SetActive(c.cameraEnabledOnLoad);
+    }
+
+    void UpdateFov()
+    {
+        const Config& c = GetConfig();
+        if (c.isoFov <= 0.0f)
+            return;
+        auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+        const bool gameMode = im && im[0x0C] == 1;   // no Pip-Boy, message box or other menu up
+        const bool dialogue = *reinterpret_cast<void* const*>(0x011D9510) != nullptr;
+        const bool iso = g_active && gameMode && !dialogue;
+        if (!iso && g_fovApplied < 0.0f)
+            return;   // never touched it: leave the player's FOV alone
+        SetFov(iso ? c.isoFov : BaseFov());
     }
 
     bool IsActive() { return g_active; }

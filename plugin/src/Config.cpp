@@ -34,6 +34,18 @@ namespace fnviso
 
         c.cameraEnabledOnLoad = ri("Camera", "bEnabledOnLoad", c.cameraEnabledOnLoad) != 0;
         c.pitchDegrees        = rf("Camera", "fPitch", c.pitchDegrees);
+        c.isoFov              = rf("Camera", "fFOV", c.isoFov);
+        if (c.isoFov != 0.0f && (c.isoFov < 5.0f || c.isoFov > 120.0f)) c.isoFov = 20.0f;
+        c.worldGrade          = ri("Look", "bWorldGrade", c.worldGrade) != 0;
+        c.gradeSharpen        = rf("Look", "fSharpen", c.gradeSharpen);
+        c.gradeClarity        = rf("Look", "fClarity", c.gradeClarity);
+        c.gradeContrast       = rf("Look", "fContrast", c.gradeContrast);
+        c.gradeSaturation     = rf("Look", "fSaturation", c.gradeSaturation);
+        c.gradeCrush          = rf("Look", "fCrushBlacks", c.gradeCrush);
+        if (c.gradeCrush < 0.0f || c.gradeCrush > 0.5f) c.gradeCrush = 0.04f;
+        c.gradeWarmth         = rf("Look", "fWarmth", c.gradeWarmth);
+        c.gradeVignette       = rf("Look", "fVignette", c.gradeVignette);
+        c.gradeLevels         = ri("Look", "iLevels", c.gradeLevels);
         c.startYawDegrees     = rf("Camera", "fStartYaw", c.startYawDegrees);
         c.distance            = rf("Camera", "fDistance", c.distance);
         c.minDistance         = rf("Camera", "fMinDistance", c.minDistance);
@@ -99,7 +111,8 @@ namespace fnviso
         GetPrivateProfileStringA("AutoTest", "sHostileForm", "", c.autoTestHostile, sizeof(c.autoTestHostile), full);
         g_config = c;
 
-        _MESSAGE("Config from %s: pitch %.1f, yaw %.1f, distance %.0f (%.0f to %.0f)",
-                 full, c.pitchDegrees, c.startYawDegrees, c.distance, c.minDistance, c.maxDistance);
+        _MESSAGE("Config from %s: pitch %.1f, yaw %.1f, distance %.0f (%.0f to %.0f), fov %.0f, world grade %d",
+                 full, c.pitchDegrees, c.startYawDegrees, c.distance, c.minDistance, c.maxDistance, c.isoFov,
+                 c.worldGrade ? 1 : 0);
     }
 }

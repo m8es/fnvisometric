@@ -104,6 +104,7 @@ namespace
                 fnviso::travelmap::Release();
                 fnviso::aimed::Release();
             }
+            fnviso::camera::UpdateFov();
             fnviso::fog::Tick();
             if (g_isoAfterIntro)
             {
