@@ -629,7 +629,9 @@ namespace fnviso::charsheet
     {
         if (!g_open)
             return false;
-        Act(ItemAt(sx, sy));
+        const int item = ItemAt(sx, sy);
+        _MESSAGE("Sheet: click at %.3f %.3f (sheet %.0f %.0f) -> item %d", sx, sy, sx * 1280.0f, sy * 960.0f, item);
+        Act(item);
         return true;
     }
 

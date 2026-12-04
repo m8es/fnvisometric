@@ -137,7 +137,8 @@ namespace fnviso::cursor
             g_hoverHit = false;
         }
 
-        SetAttackKeyDisabled(!g_passAttack);
+        // The character sheet holds player controls itself; leave the button alone while it's up.
+        SetAttackKeyDisabled(!g_passAttack && !charsheet::IsOpen());
         const bool down = GameHasFocus() && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
         if (down && !g_lmbWasDown)
             Click();
