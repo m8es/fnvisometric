@@ -6,6 +6,8 @@
 #include "nvse/GameAPI.h"
 #include "nvse/GameForms.h"
 #include "nvse/GameObjects.h"
+#include "nvse/GameUI.h"
+#include "nvse/GameTiles.h"
 #include "nvse/nvse_version.h"
 
 #include "Version.h"
@@ -27,7 +29,8 @@
 
 IDebugLog     gLog("FNVIsometric.log");
 PluginHandle  g_pluginHandle = kPluginHandle_Invalid;
-bool          g_isoAfterIntro = false;   // new game: turn the iso view on once outside
+bool          g_isoAfterIntro = false;   // new game: turn the iso view on after character creation
+bool          g_sawRaceSex = false;
 NVSEMessagingInterface* g_messaging = nullptr;
 
 namespace
@@ -67,6 +70,7 @@ namespace
                 // player first steps outside.
                 fnviso::camera::SetActive(false);
                 g_isoAfterIntro = fnviso::GetConfig().cameraEnabledOnLoad;
+                g_sawRaceSex = false;
                 _MESSAGE("New game: iso view waits until the player first goes outside");
             }
             else
@@ -100,12 +104,19 @@ namespace
             fnviso::fog::Tick();
             if (g_isoAfterIntro)
             {
+                // Iso view on as the player gets up: the face/body screen (RaceSexMenu) closing
+                // is when Doc helps you out of bed. Stepping outside is the fallback.
+                TileMenu*** menus = reinterpret_cast<TileMenu***>(0x011F350C);
+                const bool raceSexOpen = *menus && (*menus)[kMenuType_RaceSex - kMenuType_Min];
+                if (raceSexOpen)
+                    g_sawRaceSex = true;
                 PlayerCharacter* p = *g_thePlayer;
-                if (p && p->parentCell && p->parentCell->worldSpace)
+                const bool outside = p && p->parentCell && p->parentCell->worldSpace;
+                if ((g_sawRaceSex && !raceSexOpen) || outside)
                 {
                     g_isoAfterIntro = false;
                     fnviso::camera::SetActive(true);
-                    _MESSAGE("New game: outside for the first time, iso view on");
+                    _MESSAGE("New game: %s, iso view on", outside ? "outside for the first time" : "character created");
                 }
             }
             fnviso::autotest::OnMainLoop();
