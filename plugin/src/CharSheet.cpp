@@ -30,8 +30,8 @@ namespace fnviso::charsheet
         const char* const kPath = "Data\\Menus\\FNVIsometric\\char_sheet.xml";
 
         // Mirrors tools/gen_char_sheet.py.
-        constexpr float kSpL = 70, kSpT = 150, kSpRow = 50, kSpW = 390;
-        constexpr float kSpMinusX = 375, kSpPlusX = 420, kBtnW = 38, kBtnH = 34;
+        constexpr float kSpL = 70, kSpT = 150, kSpRow = 50, kSpW = 410;
+        constexpr float kSpMinusX = 395, kSpPlusX = 437, kBtnW = 38, kBtnH = 34;
         constexpr float kSkL = 880, kSkT = 150, kSkRow = 34, kSkW = 350;
         constexpr float kTrL = 70, kTrT = 640, kTrRow = 30, kTrColW = 360;
         constexpr int kTrRows = 8;
@@ -121,7 +121,8 @@ namespace fnviso::charsheet
 
         // Tag check: after SetPlayerTagSkill, add the +15 ourselves if the game didn't.
         int g_tagCheckFrames = 0;
-        int g_tagPhase = 0;               // 1: waiting to tag, 2: waiting to check the bonus
+        int g_tagPhase = 0;
+        int g_tagNext = 0;                // next skill to (un)tag in phase 1               // 1: waiting to tag, 2: waiting to check the bonus
         float g_tagBefore[kSkills] = {};
         bool g_tagChanged[kSkills] = {};
 
@@ -520,20 +521,31 @@ namespace fnviso::charsheet
             if (!p)
             {
                 g_tagPhase = 0;
+        g_tagNext = 0;
                 return;
             }
             char line[96];
             if (g_tagPhase == 1)
             {
-                for (int i = 0; i < kSkills; ++i)
+                // One tag change every few frames: several in the same frame, only the last took.
+                if (g_tagNext == 0)
+                    for (int i = 0; i < kSkills; ++i)
+                    {
+                        g_tagChanged[i] = g_tag[i] != g_appliedTag[i];
+                        if (g_tagChanged[i])
+                            g_tagBefore[i] = p->avOwner.Fn_01(kSkillList[i].avCode);
+                    }
+                while (g_tagNext < kSkills && !g_tagChanged[g_tagNext])
+                    ++g_tagNext;
+                if (g_tagNext < kSkills)
                 {
-                    g_tagChanged[i] = g_tag[i] != g_appliedTag[i];
-                    if (!g_tagChanged[i])
-                        continue;
-                    g_tagBefore[i] = p->avOwner.Fn_01(kSkillList[i].avCode);
-                    std::snprintf(line, sizeof(line), "SetPlayerTagSkill %s %d", kSkillList[i].av, g_tag[i] ? 1 : 0);
+                    std::snprintf(line, sizeof(line), "SetPlayerTagSkill %s %d", kSkillList[g_tagNext].av, g_tag[g_tagNext] ? 1 : 0);
                     autotest::RunConsoleLine(line);
+                    ++g_tagNext;
+                    g_tagCheckFrames = 3;
+                    return;
                 }
+                g_tagNext = 0;
                 g_tagPhase = 2;
                 g_tagCheckFrames = 5;
                 return;

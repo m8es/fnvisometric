@@ -17,12 +17,12 @@
 	</text>
 	<image name="FNVIsoSheetSpFT">
 		<filename>interface\shared\solid.dds</filename>
-		<x>56</x> <y>100</y> <width>418</width> <height>2</height>
+		<x>56</x> <y>100</y> <width>438</width> <height>2</height>
 		<zoom>-1</zoom> <depth>103</depth> <alpha>200</alpha>
 	</image>
 	<image name="FNVIsoSheetSpFB">
 		<filename>interface\shared\solid.dds</filename>
-		<x>56</x> <y>558</y> <width>418</width> <height>2</height>
+		<x>56</x> <y>558</y> <width>438</width> <height>2</height>
 		<zoom>-1</zoom> <depth>103</depth> <alpha>200</alpha>
 	</image>
 	<image name="FNVIsoSheetSpFL">
@@ -32,7 +32,7 @@
 	</image>
 	<image name="FNVIsoSheetSpFR">
 		<filename>interface\shared\solid.dds</filename>
-		<x>472</x> <y>100</y> <width>2</width> <height>460</height>
+		<x>492</x> <y>100</y> <width>2</width> <height>460</height>
 		<zoom>-1</zoom> <depth>103</depth> <alpha>200</alpha>
 	</image>
 	<text name="FNVIsoSheetSpHead">
@@ -41,7 +41,7 @@
 	</text>
 	<image name="FNVIsoSheetSpHi0">
 		<filename>interface\shared\solid.dds</filename>
-		<x>64</x> <y>146</y> <width>402</width> <height>44</height>
+		<x>64</x> <y>146</y> <width>422</width> <height>44</height>
 		<zoom>-1</zoom> <depth>101</depth> <alpha>0</alpha>
 	</image>
 	<text name="FNVIsoSheetSpName0">
@@ -49,34 +49,34 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpVal0">
-		<x>230</x> <y>150</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
+		<x>252</x> <y>150</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpWord0">
-		<x>270</x> <y>150</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>120</wrapwidth>
+		<x>290</x> <y>150</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>105</wrapwidth>
 		<string> </string>
 	</text>
 	<image name="FNVIsoSheetSpMinusBg0">
 		<filename>interface\shared\solid.dds</filename>
-		<x>375</x> <y>150</y> <width>38</width> <height>34</height>
+		<x>395</x> <y>150</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpMinus0">
-		<x>394</x> <y>152</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&lt;</string>
+		<x>414</x> <y>152</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>-</string>
 	</text>
 	<image name="FNVIsoSheetSpPlusBg0">
 		<filename>interface\shared\solid.dds</filename>
-		<x>420</x> <y>150</y> <width>38</width> <height>34</height>
+		<x>437</x> <y>150</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpPlus0">
-		<x>439</x> <y>152</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&gt;</string>
+		<x>456</x> <y>152</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>+</string>
 	</text>
 	<image name="FNVIsoSheetSpHi1">
 		<filename>interface\shared\solid.dds</filename>
-		<x>64</x> <y>196</y> <width>402</width> <height>44</height>
+		<x>64</x> <y>196</y> <width>422</width> <height>44</height>
 		<zoom>-1</zoom> <depth>101</depth> <alpha>0</alpha>
 	</image>
 	<text name="FNVIsoSheetSpName1">
@@ -84,34 +84,34 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpVal1">
-		<x>230</x> <y>200</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
+		<x>252</x> <y>200</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpWord1">
-		<x>270</x> <y>200</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>120</wrapwidth>
+		<x>290</x> <y>200</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>105</wrapwidth>
 		<string> </string>
 	</text>
 	<image name="FNVIsoSheetSpMinusBg1">
 		<filename>interface\shared\solid.dds</filename>
-		<x>375</x> <y>200</y> <width>38</width> <height>34</height>
+		<x>395</x> <y>200</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpMinus1">
-		<x>394</x> <y>202</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&lt;</string>
+		<x>414</x> <y>202</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>-</string>
 	</text>
 	<image name="FNVIsoSheetSpPlusBg1">
 		<filename>interface\shared\solid.dds</filename>
-		<x>420</x> <y>200</y> <width>38</width> <height>34</height>
+		<x>437</x> <y>200</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpPlus1">
-		<x>439</x> <y>202</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&gt;</string>
+		<x>456</x> <y>202</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>+</string>
 	</text>
 	<image name="FNVIsoSheetSpHi2">
 		<filename>interface\shared\solid.dds</filename>
-		<x>64</x> <y>246</y> <width>402</width> <height>44</height>
+		<x>64</x> <y>246</y> <width>422</width> <height>44</height>
 		<zoom>-1</zoom> <depth>101</depth> <alpha>0</alpha>
 	</image>
 	<text name="FNVIsoSheetSpName2">
@@ -119,34 +119,34 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpVal2">
-		<x>230</x> <y>250</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
+		<x>252</x> <y>250</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpWord2">
-		<x>270</x> <y>250</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>120</wrapwidth>
+		<x>290</x> <y>250</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>105</wrapwidth>
 		<string> </string>
 	</text>
 	<image name="FNVIsoSheetSpMinusBg2">
 		<filename>interface\shared\solid.dds</filename>
-		<x>375</x> <y>250</y> <width>38</width> <height>34</height>
+		<x>395</x> <y>250</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpMinus2">
-		<x>394</x> <y>252</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&lt;</string>
+		<x>414</x> <y>252</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>-</string>
 	</text>
 	<image name="FNVIsoSheetSpPlusBg2">
 		<filename>interface\shared\solid.dds</filename>
-		<x>420</x> <y>250</y> <width>38</width> <height>34</height>
+		<x>437</x> <y>250</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpPlus2">
-		<x>439</x> <y>252</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&gt;</string>
+		<x>456</x> <y>252</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>+</string>
 	</text>
 	<image name="FNVIsoSheetSpHi3">
 		<filename>interface\shared\solid.dds</filename>
-		<x>64</x> <y>296</y> <width>402</width> <height>44</height>
+		<x>64</x> <y>296</y> <width>422</width> <height>44</height>
 		<zoom>-1</zoom> <depth>101</depth> <alpha>0</alpha>
 	</image>
 	<text name="FNVIsoSheetSpName3">
@@ -154,34 +154,34 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpVal3">
-		<x>230</x> <y>300</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
+		<x>252</x> <y>300</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpWord3">
-		<x>270</x> <y>300</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>120</wrapwidth>
+		<x>290</x> <y>300</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>105</wrapwidth>
 		<string> </string>
 	</text>
 	<image name="FNVIsoSheetSpMinusBg3">
 		<filename>interface\shared\solid.dds</filename>
-		<x>375</x> <y>300</y> <width>38</width> <height>34</height>
+		<x>395</x> <y>300</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpMinus3">
-		<x>394</x> <y>302</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&lt;</string>
+		<x>414</x> <y>302</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>-</string>
 	</text>
 	<image name="FNVIsoSheetSpPlusBg3">
 		<filename>interface\shared\solid.dds</filename>
-		<x>420</x> <y>300</y> <width>38</width> <height>34</height>
+		<x>437</x> <y>300</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpPlus3">
-		<x>439</x> <y>302</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&gt;</string>
+		<x>456</x> <y>302</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>+</string>
 	</text>
 	<image name="FNVIsoSheetSpHi4">
 		<filename>interface\shared\solid.dds</filename>
-		<x>64</x> <y>346</y> <width>402</width> <height>44</height>
+		<x>64</x> <y>346</y> <width>422</width> <height>44</height>
 		<zoom>-1</zoom> <depth>101</depth> <alpha>0</alpha>
 	</image>
 	<text name="FNVIsoSheetSpName4">
@@ -189,34 +189,34 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpVal4">
-		<x>230</x> <y>350</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
+		<x>252</x> <y>350</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpWord4">
-		<x>270</x> <y>350</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>120</wrapwidth>
+		<x>290</x> <y>350</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>105</wrapwidth>
 		<string> </string>
 	</text>
 	<image name="FNVIsoSheetSpMinusBg4">
 		<filename>interface\shared\solid.dds</filename>
-		<x>375</x> <y>350</y> <width>38</width> <height>34</height>
+		<x>395</x> <y>350</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpMinus4">
-		<x>394</x> <y>352</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&lt;</string>
+		<x>414</x> <y>352</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>-</string>
 	</text>
 	<image name="FNVIsoSheetSpPlusBg4">
 		<filename>interface\shared\solid.dds</filename>
-		<x>420</x> <y>350</y> <width>38</width> <height>34</height>
+		<x>437</x> <y>350</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpPlus4">
-		<x>439</x> <y>352</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&gt;</string>
+		<x>456</x> <y>352</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>+</string>
 	</text>
 	<image name="FNVIsoSheetSpHi5">
 		<filename>interface\shared\solid.dds</filename>
-		<x>64</x> <y>396</y> <width>402</width> <height>44</height>
+		<x>64</x> <y>396</y> <width>422</width> <height>44</height>
 		<zoom>-1</zoom> <depth>101</depth> <alpha>0</alpha>
 	</image>
 	<text name="FNVIsoSheetSpName5">
@@ -224,34 +224,34 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpVal5">
-		<x>230</x> <y>400</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
+		<x>252</x> <y>400</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpWord5">
-		<x>270</x> <y>400</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>120</wrapwidth>
+		<x>290</x> <y>400</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>105</wrapwidth>
 		<string> </string>
 	</text>
 	<image name="FNVIsoSheetSpMinusBg5">
 		<filename>interface\shared\solid.dds</filename>
-		<x>375</x> <y>400</y> <width>38</width> <height>34</height>
+		<x>395</x> <y>400</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpMinus5">
-		<x>394</x> <y>402</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&lt;</string>
+		<x>414</x> <y>402</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>-</string>
 	</text>
 	<image name="FNVIsoSheetSpPlusBg5">
 		<filename>interface\shared\solid.dds</filename>
-		<x>420</x> <y>400</y> <width>38</width> <height>34</height>
+		<x>437</x> <y>400</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpPlus5">
-		<x>439</x> <y>402</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&gt;</string>
+		<x>456</x> <y>402</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>+</string>
 	</text>
 	<image name="FNVIsoSheetSpHi6">
 		<filename>interface\shared\solid.dds</filename>
-		<x>64</x> <y>446</y> <width>402</width> <height>44</height>
+		<x>64</x> <y>446</y> <width>422</width> <height>44</height>
 		<zoom>-1</zoom> <depth>101</depth> <alpha>0</alpha>
 	</image>
 	<text name="FNVIsoSheetSpName6">
@@ -259,30 +259,30 @@
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpVal6">
-		<x>230</x> <y>450</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
+		<x>252</x> <y>450</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
 		<string> </string>
 	</text>
 	<text name="FNVIsoSheetSpWord6">
-		<x>270</x> <y>450</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>120</wrapwidth>
+		<x>290</x> <y>450</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <wrapwidth>105</wrapwidth>
 		<string> </string>
 	</text>
 	<image name="FNVIsoSheetSpMinusBg6">
 		<filename>interface\shared\solid.dds</filename>
-		<x>375</x> <y>450</y> <width>38</width> <height>34</height>
+		<x>395</x> <y>450</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpMinus6">
-		<x>394</x> <y>452</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&lt;</string>
+		<x>414</x> <y>452</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>-</string>
 	</text>
 	<image name="FNVIsoSheetSpPlusBg6">
 		<filename>interface\shared\solid.dds</filename>
-		<x>420</x> <y>450</y> <width>38</width> <height>34</height>
+		<x>437</x> <y>450</y> <width>38</width> <height>34</height>
 		<zoom>-1</zoom> <depth>102</depth> <alpha>40</alpha>
 	</image>
 	<text name="FNVIsoSheetSpPlus6">
-		<x>439</x> <y>452</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
-		<string>&gt;</string>
+		<x>456</x> <y>452</y> <font>1</font> <depth>106</depth> <alpha>255</alpha> <justify>2</justify>
+		<string>+</string>
 	</text>
 	<text name="FNVIsoSheetPoints">
 		<x>70</x> <y>514</y> <font>1</font> <depth>106</depth> <alpha>255</alpha>
