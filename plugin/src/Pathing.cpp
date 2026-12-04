@@ -16,12 +16,12 @@ namespace fnviso::pathing
     namespace
     {
         // Layouts (Steam 1.4.0.525, from the decomp's NavMesh / TESObjectCELL headers):
-        //   TESObjectCELL+0x60  NavMeshCollection* (BSSimpleArray<NavMeshPtr>: vtbl, buffer, size, alloc)
+        //   TESObjectCELL+0x64  NavMeshCollection* (BSSimpleArray<NavMeshPtr>: vtbl, buffer, size, alloc)
         //   NavMesh+0x2C/+0x30  Vertices buffer/size  (NiPoint3, 12 bytes)
         //   NavMesh+0x3C/+0x40  Triangles buffer/size (NavMeshTriangle, 16 bytes:
         //                       u16 verts[3], u16 links[3], u32 flags; flag bit e set =
         //                       edge e links through extra info (another mesh) - skipped)
-        constexpr std::size_t kCellNavMeshes = 0x60;
+        constexpr std::size_t kCellNavMeshes = 0x64;   // dump: TESTexture vtbl at +0x58, so +0x64 (xNVSE says 0x60)
         constexpr std::size_t kVertBuf = 0x2C, kVertSize = 0x30, kTriBuf = 0x3C, kTriSize = 0x40;
         constexpr std::uint16_t kNoLink = 0xFFFF;
         constexpr unsigned kMaxTris = 60000;
@@ -69,7 +69,7 @@ namespace fnviso::pathing
                 UInt32 c[4] = {};
                 for (int i = 0; i < 4; ++i)
                     Read(coll, i * 4, c[i]);
-                _MESSAGE("Path:   +60 -> %p: %08X %08X %08X %08X", coll, c[0], c[1], c[2], c[3]);
+                _MESSAGE("Path:   +64 -> %p: %08X %08X %08X %08X", coll, c[0], c[1], c[2], c[3]);
                 void* first = nullptr;
                 if (c[1] && Read(reinterpret_cast<void*>(static_cast<std::uintptr_t>(c[1])), 0, first) && first)
                 {
