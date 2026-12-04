@@ -143,7 +143,7 @@ namespace fnviso::cursor
             {
                 _MESSAGE("Click: activate %08X (type %u) at %.0f units", target->refID,
                          static_cast<unsigned>(target->baseForm->typeID), dist);
-                target->Activate(player, 0, 0, 1);
+                CALL_MEMBER_FN(target, Activate)(player, 0, 0, 1);
                 return;
             }
             _MESSAGE("Click: %08X is %.0f units away (reach %.0f); move-then-activate comes with click-to-move",
