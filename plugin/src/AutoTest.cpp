@@ -160,6 +160,7 @@ namespace fnviso::autotest
         // Trudy (Prospector Saloon owner) has real dialogue; generic patrons only bark.
         // Her ref is persistent in FalloutNV.esm: find it by scanning form IDs for a
         // Character whose base is named "Trudy", then start a conversation from the console.
+        TESObjectREFR* g_trudy = nullptr;
         void TalkNearest()
         {
             PlayerCharacter* p = *g_thePlayer;
@@ -182,9 +183,20 @@ namespace fnviso::autotest
             _MESSAGE("AutoTest:   talking to %08X \"Trudy\" at %.0f units, in cell %08X (player cell %08X)", trudy->refID,
                      std::sqrt(dx * dx + dy * dy), trudy->parentCell ? trudy->parentCell->refID : 0u,
                      p->parentCell ? p->parentCell->refID : 0u);
+            g_trudy = trudy;
+            // Stand next to her first (StartConversation made her walk over; too slow).
             char line[64];
-            std::snprintf(line, sizeof(line), "%08X.StartConversation player", trudy->refID);
+            std::snprintf(line, sizeof(line), "player.moveto %08X", trudy->refID);
             RunConsole(line);
+        }
+        void ActivateTrudy()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!g_trudy || !p)
+                return;
+            const float dx = g_trudy->posX - p->posX, dy = g_trudy->posY - p->posY;
+            _MESSAGE("AutoTest:   activating Trudy at %.0f units", std::sqrt(dx * dx + dy * dy));
+            CALL_MEMBER_FN(g_trudy, Activate)(p, 0, 0, 1);
         }
         void CloseDialogue()
         {
@@ -270,7 +282,8 @@ namespace fnviso::autotest
             { "07e_path_start",    PathInterior, 1500 },
             { "07f_path_mid",      LogMove, 2500 },
             { "07g_path_end",      LogMove, 4000 },
-            { "07h_talk",          TalkNearest, 7000 },
+            { "07h_talk",          TalkNearest, 2000 },
+            { "07h2_activate",     ActivateTrudy, 5000 },
             { "07i_talking",       LogDialogue, 4000 },
             { "07j_close_talk",    CloseDialogue, 2500 },
             { "07k_close_again",   CloseDialogue, 2500 },
