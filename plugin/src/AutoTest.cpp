@@ -448,14 +448,26 @@ namespace fnviso::autotest
             PlayerCharacter* p = *g_thePlayer;
             TESObjectCELL* cell = p ? p->parentCell : nullptr;
             float best = 1e9f;
-            if (cell)
-                for (auto* node = cell->objectList.Head(); node; node = node->next)
+            TESWorldSpace* ws = cell ? cell->worldSpace : nullptr;
+            using CellAtFn = TESObjectCELL*(__thiscall*)(TESWorldSpace*, SInt32, SInt32);
+            const SInt32 cx = p ? static_cast<SInt32>(std::floor(p->posX / 4096.0f)) : 0;
+            const SInt32 cy = p ? static_cast<SInt32>(std::floor(p->posY / 4096.0f)) : 0;
+            for (SInt32 gx = cx - 1; gx <= cx + 1; ++gx)
+                for (SInt32 gy = cy - 1; gy <= cy + 1; ++gy)
                 {
-                    TESObjectREFR* r = node->data;
-                    if (!r || !r->baseForm || r->baseForm->refID != 0x0010A1F6 || r->refID < 0xFF000000)
+                    TESObjectCELL* c = ws ? reinterpret_cast<CellAtFn>(0x005875A0)(ws, gx, gy) : cell;
+                    if (!c)
                         continue;
-                    const float d = std::hypot(r->posX - p->posX, r->posY - p->posY);
-                    if (d < best) { best = d; g_fenceBottle = r; }
+                    for (auto* node = c->objectList.Head(); node; node = node->next)
+                    {
+                        TESObjectREFR* r = node->data;
+                        if (!r || !r->baseForm || r->baseForm->refID != 0x0010A1F6 || r->refID < 0xFF000000)
+                            continue;
+                        const float d = std::hypot(r->posX - p->posX, r->posY - p->posY);
+                        if (d < best) { best = d; g_fenceBottle = r; }
+                    }
+                    if (!ws)
+                        break;
                 }
             if (!g_fenceBottle)
             {

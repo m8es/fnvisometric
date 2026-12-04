@@ -115,9 +115,9 @@ namespace fnviso::attack
             g_topple.from[0] = ref->posX; g_topple.from[1] = ref->posY; g_topple.from[2] = ref->posZ;
             g_topple.to[0] = ref->posX + dx * 30.0f;
             g_topple.to[1] = ref->posY + dy * 30.0f;
-            float ground;
-            g_topple.to[2] = GroundUnder(ref, g_topple.to[0], g_topple.to[1], ground) && ground < ref->posZ
-                                 ? ground + 3.0f : ref->posZ - 2.0f;
+            // Ends a little higher, on its side, so the physics drops it onto whatever is below
+            // (placing it on the ground on its side pushed it into the terrain and it fell through).
+            g_topple.to[2] = ref->posZ + 12.0f;
             _MESSAGE("Attack: %08X knocked off: (%.0f, %.0f, %.0f) -> (%.0f, %.0f, %.0f)", ref->refID, ref->posX, ref->posY,
                      ref->posZ, g_topple.to[0], g_topple.to[1], g_topple.to[2]);
         }
@@ -140,12 +140,12 @@ namespace fnviso::attack
             const auto setPos = reinterpret_cast<SetPosFn>(0x005C0740);
             setPos(r, 'X', g_topple.from[0] + (g_topple.to[0] - g_topple.from[0]) * t);
             setPos(r, 'Y', g_topple.from[1] + (g_topple.to[1] - g_topple.from[1]) * t);
-            setPos(r, 'Z', g_topple.from[2] + (g_topple.to[2] - g_topple.from[2]) * t * t + arc);
-            if (f % 6 == 0 || f == kToppleFrames)
+            setPos(r, 'Z', g_topple.from[2] + (g_topple.to[2] - g_topple.from[2]) * t + arc);
+            if (f == 1)
             {
                 char line[64];
                 std::snprintf(line, sizeof(line), "%08X.SetAngle X %.0f", r->refID,
-                              g_topple.rotX0 * 57.29578f + 90.0f * (std::min)(1.0f, t));
+                              g_topple.rotX0 * 57.29578f + 90.0f);
                 autotest::RunConsoleLine(line);
             }
             if (f >= kToppleFrames)
