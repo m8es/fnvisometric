@@ -8,10 +8,10 @@ namespace fnviso
         bool  cameraEnabledOnLoad = true;   // start in isometric view after loading a save
         float pitchDegrees        = 55.0f;  // angle below the horizon
         float startYawDegrees     = 45.0f;  // 0 = looking north, clockwise
-        float distance            = 1600.0f;// game units from the focus point (about 70 units = 1 m)
-        float minDistance         = 600.0f;
+        float distance            = 1150.0f;// game units from the focus point (about 70 units = 1 m)
+        float minDistance         = 450.0f;
         float maxDistance         = 3200.0f;
-        float zoomStep            = 200.0f;
+        float zoomStep            = 150.0f;
         float focusHeight         = 90.0f;  // look at the player's chest, not the feet
         float rotateSpeed         = 10.0f;  // how fast yaw eases to the target, per second
         int   keyToggle           = 0x79;   // VK_F10
