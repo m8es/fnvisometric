@@ -35,6 +35,14 @@ namespace fnviso::addr
     constexpr std::uintptr_t ViewCaster_FindActivateREFR       = 0x00631D60;
     // NiPick::PickObjects. src/gamebryo2.2/corelibs/nicollision/nipick.cpp
     constexpr std::uintptr_t NiPick_PickObjects                = 0x00E98E20;
+    // NiPick::NiPick(uiResultsInitialSize, uiResultsGrowBy), thiscall. Object size 0x34.
+    constexpr std::uintptr_t NiPick_Ctor                       = 0x00E98F20;
+    // NiPick::~NiPick, thiscall.
+    constexpr std::uintptr_t NiPick_Dtor                       = 0x00E98FA0;
+    // TESObjectREFR::FindReferenceFor3D(NiAVObject*), cdecl.
+    constexpr std::uintptr_t TESObjectREFR_FindReferenceFor3D  = 0x0056F930;
+    // TES* g_TES. TES+0xC = pObjRoot, TES+0x10 = land root (console pick uses +0xC).
+    constexpr std::uintptr_t g_TES                             = 0x011DEA10;
 
     // --- Turn-based combat (M2/M3) ----------------------------------------
     // Actor::StartCombat. src/fallout/ai/actor.cpp

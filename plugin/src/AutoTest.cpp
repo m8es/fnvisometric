@@ -44,10 +44,14 @@ namespace fnviso::autotest
             for (const auto& p : pts)
             {
                 picking::Hit hit;
+                const DWORD t0 = GetTickCount();
                 picking::PickAt(p[0], p[1], hit);
+                const DWORD ms = GetTickCount() - t0;
                 char desc[192];
                 picking::Describe(hit, desc, sizeof(desc));
-                _MESSAGE("AutoTest:   pick (%.2f, %.2f) -> %s", p[0], p[1], desc);
+                TESObjectREFR* act = picking::PickActivateCaster(p[0], p[1], 8000.0f);
+                _MESSAGE("AutoTest:   pick (%.2f, %.2f) -> %s [%lu ms]; caster: %08X", p[0], p[1], desc,
+                         ms, act ? act->refID : 0u);
             }
         }
 
