@@ -68,6 +68,7 @@ namespace fnviso::turns
         float g_npcLastPos[2] = {};
         constexpr float kNpcFallbackAP = 60.0f;
         constexpr DWORD kNpcIdleMs = 3000;      // NPC that neither moves nor attacks for this long is done
+        constexpr float kNpcApGrace = 2.0f;     // a creature's half-step while lining up a bite shouldn't cost it the bite
         constexpr DWORD kAfterAttackMs = 400;   // let the hit land before the next turn
 
         // Actor::GetCombatTarget (0x008A0360), thiscall: the actor's combat controller target.
@@ -714,7 +715,7 @@ namespace fnviso::turns
             const float cost = attack::ChargeFor(active);
             g_attackStarted = now;
             g_lastActivity = now;
-            if (!IsPlayerTurn() && std::round(g_ap) < std::round(cost))   // 19.6 AP pays for a 20 AP bite, as for the player
+            if (!IsPlayerTurn() && g_ap + kNpcApGrace < cost)   // the shuffle into position costs a little: 29 AP still pays a 30 AP bite
             {
                 // The AI swung without the AP for it: the turn is over, the swing waits.
                 _MESSAGE("Turns: %08X ends turn (tried an attack with %.0f AP, needs %.0f)", active->refID,
@@ -835,7 +836,7 @@ namespace fnviso::turns
         {
             if (g_ap <= 0.0f)
                 why = "out of AP";
-            else if (g_attacksThisTurn > 0 && std::round(g_ap) < std::round(attack::CostFor(active)))
+            else if (g_attacksThisTurn > 0 && g_ap + kNpcApGrace < attack::CostFor(active))
                 why = "can't afford another attack";
             else if (now - g_lastActivity >= kNpcIdleMs)
             {
