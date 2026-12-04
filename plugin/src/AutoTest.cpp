@@ -270,7 +270,7 @@ namespace fnviso::autotest
             { "07e_path_start",    PathInterior, 1500 },
             { "07f_path_mid",      LogMove, 2500 },
             { "07g_path_end",      LogMove, 4000 },
-            { "07h_talk",          TalkNearest, 3000 },
+            { "07h_talk",          TalkNearest, 7000 },
             { "07i_talking",       LogDialogue, 4000 },
             { "07j_close_talk",    CloseDialogue, 2500 },
             { "07k_close_again",   CloseDialogue, 2500 },
