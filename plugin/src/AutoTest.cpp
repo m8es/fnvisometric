@@ -16,6 +16,7 @@
 
 #include "Addresses.h"
 #include "Attack.h"
+#include "AimedShot.h"
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Cursor.h"
@@ -296,6 +297,13 @@ namespace fnviso::autotest
             cursor::SetPos(215.0f / 1280.0f, 881.0f / 960.0f);
             cursor::Click();
         }
+        void AimOpen()
+        {
+            Actor* foe = turns::NearestCombatant();
+            _MESSAGE("AutoTest:   aimed panel on %08X -> %s", foe ? foe->refID : 0u,
+                     aimed::Open(foe) ? "open" : "refused");
+        }
+        void AimHead() { aimed::TestClickPart(0); }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -372,6 +380,9 @@ namespace fnviso::autotest
             { "08g_round2",        CombatLog, 20000 },
             { "08h_attack_r2",     CombatAttack, 4000 },
             { "08i_after_r2",      CombatLog, 1500 },
+            { "08i2_aim_open",     AimOpen, 1500 },
+            { "08i3_aim_head",     AimHead, 4500 },
+            { "08i4_after_aim",    CombatLog, 1500 },
             { "08j_arm_melee",     ArmMelee, 1500 },
             { "08k_spawn_melee",   SpawnHostile, 4000 },
             { "08l_combat",        CombatLog, 3000 },

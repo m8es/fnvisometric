@@ -23,6 +23,18 @@ namespace fnviso::attack
 
     int HitChance(Actor* attacker, Actor* target);   // percent, Fallout-style
     void TestForceChance(int pct);  // AutoTest: next rolls use pct (-1 = normal)
+
+    // Aimed shots (Fallout 2 called shots). Body parts of a target, their to-hit
+    // modifier and the skeleton node a ranged shot is steered at.
+    constexpr int kParts = 6;
+    const char* PartName(int part);             // "Head", "Torso", ...
+    int PartModifier(int part);                 // added to the hit chance (e.g. -40 head)
+    bool PartAvailable(Actor* target, int part);// the target's skeleton has this part
+    constexpr float kAimedCostMult = 1.25f;     // an aimed attack costs 25% more AP
+    int AimedChance(Actor* attacker, Actor* target, int part);
+    bool StartAimed(Actor* target, int part);
+    bool StartImpl(Actor* target);              // internal: Start/StartAimed body   // like Start, aimed at a body part
+    float ChargeFor(Actor* actor);              // AP to charge for the attack now starting (aimed costs more)
     float CostFor(Actor* actor);    // AP one attack costs this actor
     bool IsAttacking(Actor* actor); // Actor::IsAttacking (attack animation running)
 }
