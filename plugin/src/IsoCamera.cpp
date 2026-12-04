@@ -186,7 +186,6 @@ namespace fnviso::camera
                 ApplyRig();
                 if (GetConfig().hideCrosshair)
                     SetReticleVisible(false);
-                cursor::Update();
             }
         }
     }

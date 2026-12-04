@@ -16,6 +16,7 @@ namespace fnviso
         float rotateSpeed         = 10.0f;  // how fast yaw eases to the target, per second
         bool  hideCrosshair       = true;   // the aiming reticle means nothing from above
         bool  showCursor          = true;   // mouse cursor in gameplay while the iso view is on
+        float activateReach       = 300.0f; // left-click interacts with targets this close to the player
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen
         int   keyToggle           = 0x79;   // VK_F10
         int   keyRotateLeft       = 0xDB;   // VK_OEM_4  '['

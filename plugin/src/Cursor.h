@@ -21,4 +21,15 @@ namespace fnviso::cursor
     TESObjectREFR* Hovered();
     // World point under the cursor last frame; false if nothing was hit.
     bool HoverPoint(float out[3]);
+
+    // True if left-clicking this reference should interact with it.
+    bool IsInteractive(TESObjectREFR* ref);
+
+    // Act on a left click at the cursor (also called by AutoTest).
+    // Interactive target in reach -> activate it as the player.
+    // Otherwise remembers the clicked world point (click-to-move target).
+    void Click();
+
+    // Last clicked ground/static point, for click-to-move. False if none.
+    bool LastClickPoint(float out[3]);
 }

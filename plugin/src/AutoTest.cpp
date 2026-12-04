@@ -38,6 +38,7 @@ namespace fnviso::autotest
         void CameraOff() { camera::SetActive(false); }
         void CursorCrate() { cursor::SetPos(0.70f, 0.50f); }
         void CursorGround() { cursor::SetPos(0.30f, 0.35f); }
+        void ClickGround() { cursor::Click(); }
 
         // Pick at a grid of screen points and log what the game's activation caster finds.
         void PickGrid()
@@ -73,6 +74,7 @@ namespace fnviso::autotest
             { "05b_pick",     PickGrid },
             { "05c_cursor_crate",  CursorCrate },
             { "05d_cursor_ground", CursorGround },
+            { "05e_click_ground",  ClickGround },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
@@ -220,4 +222,6 @@ namespace fnviso::autotest
             break;
         }
     }
+
+    void RunConsoleLine(const char* line) { RunConsole(line); }
 }

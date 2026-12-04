@@ -9,6 +9,11 @@
 #include "Addresses.h"
 #include "Config.h"
 #include "Picking.h"
+#include "AutoTest.h"
+
+#include <cmath>
+#include "nvse/GameObjects.h"
+#include "nvse/GameForms.h"
 
 namespace fnviso::cursor
 {
@@ -31,6 +36,29 @@ namespace fnviso::cursor
         TESObjectREFR* g_hovered = nullptr;
         bool g_hoverHit = false;
         float g_hoverPoint[3] = {};
+
+        bool g_clickPointValid = false;
+        float g_clickPoint[3] = {};
+        bool g_attackKeyDisabled = false;
+        bool g_lmbWasDown = false;
+
+        bool GameHasFocus()
+        {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+            return pid == GetCurrentProcessId();
+        }
+
+        // Left mouse is attack in vanilla. While the iso cursor is up, the click
+        // belongs to the cursor, so the game must not see it. xNVSE's DisableKey
+        // works on DirectInput codes (256 = left mouse) and is not saved.
+        void SetAttackKeyDisabled(bool disabled)
+        {
+            if (disabled == g_attackKeyDisabled)
+                return;
+            g_attackKeyDisabled = disabled;
+            autotest::RunConsoleLine(disabled ? "DisableKey 256" : "EnableKey 256");
+        }
 
         std::uint8_t* IM() { return reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton()); }
 
@@ -73,12 +101,76 @@ namespace fnviso::cursor
             g_hovered = nullptr;
             g_hoverHit = false;
         }
+
+        SetAttackKeyDisabled(true);
+        const bool down = GameHasFocus() && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+        if (down && !g_lmbWasDown)
+            Click();
+        g_lmbWasDown = down;
+    }
+
+    bool IsInteractive(TESObjectREFR* ref)
+    {
+        if (!ref || !ref->baseForm)
+            return false;
+        switch (ref->baseForm->typeID)
+        {
+        case kFormType_TESObjectACTI: case kFormType_BGSTalkingActivator: case kFormType_BGSTerminal:
+        case kFormType_TESObjectARMO: case kFormType_TESObjectBOOK: case kFormType_TESObjectCLOT:
+        case kFormType_TESObjectCONT: case kFormType_TESObjectDOOR: case kFormType_IngredientItem:
+        case kFormType_TESObjectLIGH: case kFormType_TESObjectMISC: case kFormType_TESFlora:
+        case kFormType_TESFurniture: case kFormType_TESObjectWEAP: case kFormType_TESAmmo:
+        case kFormType_TESNPC: case kFormType_TESCreature: case kFormType_TESKey:
+        case kFormType_AlchemyItem: case kFormType_BGSNote:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    void Click()
+    {
+        TESObjectREFR* target = g_hovered;
+        PlayerCharacter* player = *g_thePlayer;
+        if (!player)
+            return;
+        if (IsInteractive(target))
+        {
+            const float dx = target->posX - player->posX, dy = target->posY - player->posY,
+                        dz = target->posZ - player->posZ;
+            const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+            if (dist <= GetConfig().activateReach)
+            {
+                _MESSAGE("Click: activate %08X (type %u) at %.0f units", target->refID,
+                         static_cast<unsigned>(target->baseForm->typeID), dist);
+                target->Activate(player, 0, 0, 1);
+                return;
+            }
+            _MESSAGE("Click: %08X is %.0f units away (reach %.0f); move-then-activate comes with click-to-move",
+                     target->refID, dist, GetConfig().activateReach);
+        }
+        if (g_hoverHit)
+        {
+            for (int i = 0; i < 3; ++i) g_clickPoint[i] = g_hoverPoint[i];
+            g_clickPointValid = true;
+            _MESSAGE("Click: point (%.0f, %.0f, %.0f)%s", g_clickPoint[0], g_clickPoint[1], g_clickPoint[2],
+                     target ? " on a static" : " on ground");
+        }
+    }
+
+    bool LastClickPoint(float out[3])
+    {
+        if (!g_clickPointValid)
+            return false;
+        for (int i = 0; i < 3; ++i) out[i] = g_clickPoint[i];
+        return true;
     }
 
     void Hide()
     {
         g_hovered = nullptr;
         g_hoverHit = false;
+        SetAttackKeyDisabled(false);
         auto* im = IM();
         if (!im || !g_shown)
             return;
