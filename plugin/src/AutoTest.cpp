@@ -1,7 +1,10 @@
 #include "AutoTest.h"
 
 #include <Windows.h>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <vector>
 #include <cstring>
 
 #include "common/IDebugLog.h"
@@ -141,6 +144,87 @@ namespace fnviso::autotest
             const float goal[3] = { p->posX + 420.0f, p->posY + 420.0f, p->posZ };
             move::Start(goal);
         }
+        // M4 groundwork: what does dialogue look like in the iso view today?
+        // Talk to the nearest NPC (the saloon has Trudy), then close with Tab.
+        void LogDialogue()
+        {
+            const std::uint8_t* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510);
+            if (!menu)
+            {
+                _MESSAGE("AutoTest:   no dialogue open");
+                return;
+            }
+            _MESSAGE("AutoTest:   dialogue state %d, goodbye %d, zoomed %.2f, response shown %d",
+                     *reinterpret_cast<const int*>(menu + 0x28), *reinterpret_cast<const int*>(menu + 0x2C),
+                     *reinterpret_cast<const float*>(menu + 0x128), menu[0x104]);
+        }
+        // Trudy (Prospector Saloon owner) has real dialogue; generic patrons only bark.
+        // Her ref is persistent in FalloutNV.esm: find it by scanning form IDs for a
+        // Character whose base is named "Trudy", then start a conversation from the console.
+        // Talking test: every living, enabled NPC in the player's cell, named ones first
+        // (generic patrons only bark). Each 07h* step moves next to the next candidate and
+        // activates it, until a conversation opens.
+        std::vector<TESObjectREFR*> g_talkers;
+        size_t g_talkNext = 0;
+        void TalkNearest()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            g_talkers.clear();
+            g_talkNext = 0;
+            if (!p || !p->parentCell)
+                return;
+            std::vector<TESObjectREFR*> generic;
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != 0x3B)
+                    continue;
+                auto* r = static_cast<TESObjectREFR*>(f);
+                if (r->parentCell != p->parentCell || !r->baseForm || (r->flags & 0x800) /* disabled */)
+                    continue;
+                auto* a = static_cast<Actor*>(r);
+                if (a->avOwner.Fn_03(16) <= 0.0f)
+                    continue;
+                const char* name = GetFullName(r->baseForm);
+                _MESSAGE("AutoTest:   NPC %08X \"%s\" at (%.0f, %.0f)", r->refID, name, r->posX, r->posY);
+                if (std::strstr(name, "Settler") || std::strstr(name, "Gambler") || std::strstr(name, "Patron"))
+                    generic.push_back(r);
+                else
+                    g_talkers.push_back(r);
+            }
+            g_talkers.insert(g_talkers.end(), generic.begin(), generic.end());
+            _MESSAGE("AutoTest:   %u talk candidates", static_cast<unsigned>(g_talkers.size()));
+        }
+        void TalkNext()
+        {
+            if (*reinterpret_cast<void* const*>(0x011D9510) || g_talkNext >= g_talkers.size())
+                return;
+            TESObjectREFR* r = g_talkers[g_talkNext++];
+            _MESSAGE("AutoTest:   trying %08X \"%s\"", r->refID, GetFullName(r->baseForm));
+            char line[64];
+            std::snprintf(line, sizeof(line), "player.moveto %08X", r->refID);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "%08X.Activate player", r->refID);
+            RunConsole(line);
+        }
+        void CloseDialogue()
+        {
+            LogDialogue();
+            // TapKey doesn't reach menus. Do what DialogMenu::DoIdle does when the speaker
+            // can't talk any more: DialogMenu::Close (0x00762160, thiscall), then
+            // fCameraTransitionTime (+0x108) = 0 and eDialogState (+0x28) = eCameraZoomOut (4);
+            // the menu zooms back out and goes away on its own.
+            if (auto* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510))
+            {
+                if (*reinterpret_cast<int*>(menu + 0x28) == 4)
+                    return;
+                _MESSAGE("AutoTest:   ending the conversation");
+                using CloseFn = void(__thiscall*)(void*);
+                reinterpret_cast<CloseFn>(0x00762160)(menu);
+                *reinterpret_cast<float*>(menu + 0x108) = 0.0f;
+                *reinterpret_cast<int*>(menu + 0x28) = 4;
+            }
+        }
         void CombatHover()
         {
             Actor* foe = turns::NearestCombatant();
@@ -218,6 +302,14 @@ namespace fnviso::autotest
             { "07e_path_start",    PathInterior, 1500 },
             { "07f_path_mid",      LogMove, 2500 },
             { "07g_path_end",      LogMove, 4000 },
+            { "07h_talk",          TalkNearest, 500 },
+            { "07h2_talk1",        TalkNext, 4000 },
+            { "07h3_talk2",        TalkNext, 4000 },
+            { "07h4_talk3",        TalkNext, 4000 },
+            { "07h5_talk4",        TalkNext, 4000 },
+            { "07i_talking",       LogDialogue, 4000 },
+            { "07j_close_talk",    CloseDialogue, 2500 },
+            { "07k_close_again",   CloseDialogue, 2500 },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;

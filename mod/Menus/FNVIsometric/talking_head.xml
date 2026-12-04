@@ -1,0 +1,96 @@
+<!-- Bars use our own 8x8 black texture (Textures\Interface\FNVIsometric\black.dds): image tiles
+     are tinted with the HUD colour, so the vanilla white solid.dds came out amber.
+     FNV Isometric: Fallout-style talking-head frame. Injected into DialogMenu when a
+     conversation opens: dark bars mask everything but a window around the speaker's
+     face (the game's own live, lip-synced close-up), with a thin border.
+     Fractions of screen() so it scales with resolution. Tuned from screenshots. -->
+<rect name="FNVIsoTalkingHead">
+	<image name="FNVIsoTHTop">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x>
+		<y>0</y>
+		<width><copy src="screen()" trait="width"/></width>
+		<height><copy src="screen()" trait="height"/><mult>0.02</mult></height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>235</alpha>
+		<red>0</red> <green>0</green> <blue>0</blue>
+	</image>
+	<image name="FNVIsoTHBottom">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x>
+		<y><copy src="screen()" trait="height"/><mult>0.58</mult></y>
+		<width><copy src="screen()" trait="width"/></width>
+		<height><copy src="screen()" trait="height"/><mult>0.42</mult></height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>235</alpha>
+		<red>0</red> <green>0</green> <blue>0</blue>
+	</image>
+	<image name="FNVIsoTHLeft">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x>0</x>
+		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
+		<width><copy src="screen()" trait="width"/><mult>0.332</mult></width>
+		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>235</alpha>
+		<red>0</red> <green>0</green> <blue>0</blue>
+	</image>
+	<image name="FNVIsoTHRight">
+		<filename>interface\FNVIsometric\black.dds</filename>
+		<x><copy src="screen()" trait="width"/><mult>0.667</mult></x>
+		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
+		<width><copy src="screen()" trait="width"/><mult>0.333</mult></width>
+		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>235</alpha>
+		<red>0</red> <green>0</green> <blue>0</blue>
+	</image>
+	<image name="FNVIsoTHLineT">
+		<filename>interface\shared\solid.dds</filename>
+		<x><copy src="screen()" trait="width"/><mult>0.332</mult></x>
+		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
+		<width><copy src="screen()" trait="width"/><mult>0.335</mult></width>
+		<height>3</height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>255</alpha>
+		<red>255</red> <green>182</green> <blue>66</blue>
+	</image>
+	<image name="FNVIsoTHLineB">
+		<filename>interface\shared\solid.dds</filename>
+		<x><copy src="screen()" trait="width"/><mult>0.332</mult></x>
+		<y><copy src="screen()" trait="height"/><mult>0.58</mult><sub>3</sub></y>
+		<width><copy src="screen()" trait="width"/><mult>0.335</mult></width>
+		<height>3</height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>255</alpha>
+		<red>255</red> <green>182</green> <blue>66</blue>
+	</image>
+	<image name="FNVIsoTHLineL">
+		<filename>interface\shared\solid.dds</filename>
+		<x><copy src="screen()" trait="width"/><mult>0.332</mult></x>
+		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
+		<width>3</width>
+		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>255</alpha>
+		<red>255</red> <green>182</green> <blue>66</blue>
+	</image>
+	<image name="FNVIsoTHLineR">
+		<filename>interface\shared\solid.dds</filename>
+		<x><copy src="screen()" trait="width"/><mult>0.667</mult><sub>3</sub></x>
+		<y><copy src="screen()" trait="height"/><mult>0.02</mult></y>
+		<width>3</width>
+		<height><copy src="screen()" trait="height"/><mult>0.56</mult></height>
+		<zoom>-1</zoom>
+		<depth>1</depth>
+		<alpha>255</alpha>
+		<red>255</red> <green>182</green> <blue>66</blue>
+	</image>
+</rect>

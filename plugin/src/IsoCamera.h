@@ -10,6 +10,7 @@ namespace fnviso::camera
     bool Install();          // called once from NVSEPlugin_Load
     void OnGameLoaded();     // after a save loads or a new game starts
     bool IsActive();
+    bool InDialogue();          // a conversation has the camera (DialogMenu open)
     void SetActive(bool on);
     void RotateSteps(int steps);   // +1 = 45 degrees clockwise
     void ZoomSteps(int steps);     // +1 = one zoom step closer

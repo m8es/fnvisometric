@@ -16,6 +16,7 @@
 #include "Turns.h"
 #include "Freeze.h"
 #include "Attack.h"
+#include "TalkingHead.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -64,6 +65,8 @@ namespace
                 fnviso::occlusion::Update();
                 fnviso::turns::Update();
             }
+            if (fnviso::camera::IsActive())
+                fnviso::talkinghead::Update();
             fnviso::autotest::OnMainLoop();
             break;
         default:
