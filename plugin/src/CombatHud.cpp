@@ -25,6 +25,8 @@ namespace fnviso::hud
         Tile* g_title = nullptr;
         Tile* g_row[kRows] = {};
         bool g_failed = false;
+        char g_last[8][96] = {};
+        bool g_lastActive[8] = {};
         Tile* g_hudSeen = nullptr;
 
         void SetF(Tile* t, UInt32 id, float v)
@@ -69,6 +71,7 @@ namespace fnviso::hud
                 // HUD rebuilt (new game / load): our tiles went with the old one.
                 g_hudSeen = hud;
                 g_panel = nullptr;
+                std::memset(g_last, 0, sizeof(g_last));
             }
             if (g_panel)
                 return true;
@@ -128,8 +131,6 @@ namespace fnviso::hud
             const Row& r = rows[i];
             char line[96];
             std::snprintf(line, sizeof(line), "%s %s  %.0f/%.0f HP", r.active ? ">" : "  ", r.name, r.hp, r.hpMax);
-            SetS(t, Tile::kTileValue_string, line);
-            SetF(t, Tile::kTileValue_visible, 1.0f);
             // Active row white; the player green; everyone else amber.
             const float red = r.active ? 255.0f : r.player ? 120.0f : 255.0f;
             const float green = r.active ? 255.0f : r.player ? 255.0f : 182.0f;
@@ -137,6 +138,15 @@ namespace fnviso::hud
             SetF(t, Tile::kTileValue_red, red);
             SetF(t, Tile::kTileValue_green, green);
             SetF(t, Tile::kTileValue_blue, blue);
+            // Colour first, then the text: a text tile picks its colour up when the string is rebuilt.
+            if (std::strcmp(g_last[i], line) != 0 || g_lastActive[i] != r.active)
+            {
+                SetS(t, Tile::kTileValue_string, " ");
+                SetS(t, Tile::kTileValue_string, line);
+                std::snprintf(g_last[i], sizeof(g_last[i]), "%s", line);
+                g_lastActive[i] = r.active;
+            }
+            SetF(t, Tile::kTileValue_visible, 1.0f);
         }
     }
 

@@ -33,7 +33,7 @@ namespace fnviso::attack
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
         constexpr DWORD kSwingTimeoutMs = 3000;
-        constexpr DWORD kRetryAfterMs = 1500;       // the swing can start ~1 s after the press
+        constexpr DWORD kRetryAfterMs = 700;        // a swing shows up within a frame or two when the press lands
 
         enum class Phase { Idle, Approach, Face, Draw, Press, Swing };
 
@@ -51,6 +51,10 @@ namespace fnviso::attack
 
         void SetPhase(Phase p)
         {
+            // Let the game see the attack key from the moment we turn to face the
+            // target: a press in the same frame as EnableKey was being dropped.
+            if (p == Phase::Face)
+                cursor::PassAttackKey(true);
             g_phase = p;
             g_phaseStart = GetTickCount();
         }
@@ -90,10 +94,14 @@ namespace fnviso::attack
                 autotest::RunConsoleLine("HoldKey 256");
             }
             else
-            {
                 autotest::RunConsoleLine("ReleaseKey 256");
-                cursor::PassAttackKey(false);
-            }
+        }
+
+        void Finish()
+        {
+            cursor::PassAttackKey(false);
+            g_phase = Phase::Idle;
+            g_target = nullptr;
         }
 
         using LaunchFn = void*(__cdecl*)(void*, void*, void*, void*, float, float, float, float, float, void*, void*,
@@ -191,8 +199,7 @@ namespace fnviso::attack
         if (g_phase == Phase::Approach)
             move::Stop("attack cancelled");
         _MESSAGE("Attack: cancelled (%s)", why);
-        g_phase = Phase::Idle;
-        g_target = nullptr;
+        Finish();
     }
 
     bool Start(Actor* target)
@@ -308,8 +315,7 @@ namespace fnviso::attack
             {
                 _MESSAGE("Attack: done (%s, %d shots aimed)", g_sawAttack ? "attack seen" : "no attack anim",
                          g_aimedShots);
-                g_phase = Phase::Idle;
-                g_target = nullptr;
+                Finish();
                 break;
             }
             if (inPhase >= kSwingTimeoutMs)
