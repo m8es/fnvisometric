@@ -753,7 +753,14 @@ namespace fnviso::autotest
                     }
             _MESSAGE("AutoTest:   %s", buf);
         }
-        void SheetBefore() { charsheet::TestLog("before"); }
+        void SheetBefore()
+        {
+            // The test save already tags Guns, Speech and Unarmed: clear them, as on a new game.
+            RunConsole("SetPlayerTagSkill Guns 0");
+            RunConsole("SetPlayerTagSkill Speech 0");
+            RunConsole("SetPlayerTagSkill Unarmed 0");
+            charsheet::TestLog("before");
+        }
         void SheetVitomatic()
         {
             LogOpenMenus("before the Vit-o-matic");
