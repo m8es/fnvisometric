@@ -195,9 +195,21 @@ namespace fnviso::autotest
             if (!g_trudy || !p)
                 return;
             const float dx = g_trudy->posX - p->posX, dy = g_trudy->posY - p->posY;
-            _MESSAGE("AutoTest:   activating Trudy at %.0f units", std::sqrt(dx * dx + dy * dy));
-            CALL_MEMBER_FN(g_trudy, Activate)(p, 0, 0, 1);
+            _MESSAGE("AutoTest:   activating Trudy at %.0f units (console Activate)", std::sqrt(dx * dx + dy * dy));
+            char line[64];
+            std::snprintf(line, sizeof(line), "%08X.Activate player", g_trudy->refID);
+            RunConsole(line);
         }
+        // Same with the iso view off: tells whether the iso mode is what blocks talking.
+        void ActivateTrudyVanilla()
+        {
+            if (*reinterpret_cast<void* const*>(0x011D9510))
+                return;
+            camera::SetActive(false);
+            _MESSAGE("AutoTest:   no conversation in iso mode; trying with the iso view off");
+            ActivateTrudy();
+        }
+        void IsoBackOn() { camera::SetActive(true); }
         void CloseDialogue()
         {
             LogDialogue();
@@ -284,9 +296,11 @@ namespace fnviso::autotest
             { "07g_path_end",      LogMove, 4000 },
             { "07h_talk",          TalkNearest, 2000 },
             { "07h2_activate",     ActivateTrudy, 5000 },
+            { "07h3_vanilla_talk", ActivateTrudyVanilla, 5000 },
             { "07i_talking",       LogDialogue, 4000 },
             { "07j_close_talk",    CloseDialogue, 2500 },
             { "07k_close_again",   CloseDialogue, 2500 },
+            { "07l_iso_back",      IsoBackOn, 1500 },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
