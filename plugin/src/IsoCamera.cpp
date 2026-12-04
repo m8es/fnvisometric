@@ -14,6 +14,7 @@
 #include "Config.h"
 #include "Cursor.h"
 #include "Move.h"
+#include "Occlusion.h"
 #include "Detour.h"
 
 namespace fnviso::camera
@@ -315,6 +316,14 @@ namespace fnviso::camera
         }
     }
 
+    bool RigPosition(float out[3])
+    {
+        if (!g_active || !g_rigValid)
+            return false;
+        out[0] = g_rigPos.x; out[1] = g_rigPos.y; out[2] = g_rigPos.z;
+        return true;
+    }
+
     bool GetFrustum(float out[6])
     {
         auto* camera = WorldCamera();
@@ -379,6 +388,7 @@ namespace fnviso::camera
         if (!on)
         {
             move::Stop("camera off");
+            occlusion::RestoreAll();
             cursor::Hide();
         }
         // The isometric view needs the player's body drawn, so force third person.

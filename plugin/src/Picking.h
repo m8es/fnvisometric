@@ -3,6 +3,8 @@
 // through the scene graph with Gamebryo's NiPick, the same path the console
 // uses for click-to-select, so it works at any distance from the player.
 
+#include <vector>
+
 class TESObjectREFR;
 
 namespace fnviso::picking
@@ -25,4 +27,14 @@ namespace fnviso::picking
 
     // Short description for logs.
     void Describe(const Hit& hit, char* buf, unsigned size);
+
+    struct RayHit
+    {
+        void* object;          // NiAVObject leaf that was hit
+        TESObjectREFR* ref;    // owning reference, may be null
+        float distance;
+    };
+    // Every object hit along a ray up to maxDist, near to far, including
+    // app-culled ones (so hidden occluders keep reporting).
+    void RayHits(const float o[3], const float d[3], float maxDist, std::vector<RayHit>& out);
 }

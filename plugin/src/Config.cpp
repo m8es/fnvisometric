@@ -44,6 +44,10 @@ namespace fnviso
         c.hideCrosshair       = ri("Camera", "bHideCrosshair", c.hideCrosshair) != 0;
         c.showCursor          = ri("Camera", "bShowCursor", c.showCursor) != 0;
         c.activateReach       = rf("Camera", "fActivateReach", c.activateReach);
+        c.cutRoofs            = ri("View", "bCutRoofs", c.cutRoofs) != 0;
+        c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
+        c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);
+        c.cutOccluders        = ri("View", "bCutOccluders", c.cutOccluders) != 0;
         c.lockHeadingToCamera = ri("Camera", "bScreenRelativeMovement", c.lockHeadingToCamera) != 0;
         c.keyToggle           = ri("Keys", "iToggleCamera", c.keyToggle);
         c.keyRotateLeft       = ri("Keys", "iRotateLeft", c.keyRotateLeft);
@@ -54,6 +58,7 @@ namespace fnviso
         c.autoTestQuit = ri("AutoTest", "bQuitWhenDone", 1) != 0;
         GetPrivateProfileStringA("AutoTest", "sSave", "", c.autoTestSave, sizeof(c.autoTestSave), full);
         GetPrivateProfileStringA("AutoTest", "sScreenshotDir", "", c.autoTestShotDir, sizeof(c.autoTestShotDir), full);
+        GetPrivateProfileStringA("AutoTest", "sInteriorCell", "", c.autoTestInterior, sizeof(c.autoTestInterior), full);
         g_config = c;
 
         _MESSAGE("Config from %s: pitch %.1f, yaw %.1f, distance %.0f (%.0f to %.0f)",

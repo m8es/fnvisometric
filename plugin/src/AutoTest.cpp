@@ -13,6 +13,7 @@
 #include "IsoCamera.h"
 #include "Cursor.h"
 #include "Move.h"
+#include "Occlusion.h"
 #include "Picking.h"
 #include "Version.h"
 
@@ -50,6 +51,24 @@ namespace fnviso::autotest
                      p ? p->posZ : 0.f, move::IsMoving() ? "moving" : "stopped");
         }
         void ClickAndLog() { cursor::Click(); LogMove(); }
+
+        void RunConsole(const char* line);
+
+        // Interior roof-cut check: needs [AutoTest] sInteriorCell (an interior editor ID).
+        void GoInterior()
+        {
+            const char* cell = GetConfig().autoTestInterior;
+            if (!*cell)
+            {
+                _MESSAGE("AutoTest:   no sInteriorCell set, interior steps are no-ops");
+                return;
+            }
+            char line[200];
+            std::snprintf(line, sizeof(line), "coc %s", cell);
+            RunConsole(line);
+        }
+        void CutsOff() { occlusion::SetSuspended(true); }
+        void CutsOn() { occlusion::SetSuspended(false); }
 
         // Pick at a grid of screen points and log what the game's activation caster finds.
         void PickGrid()
@@ -91,6 +110,10 @@ namespace fnviso::autotest
             { "05f3_mid_walk",     ClickAndLog, 900 },
             { "05f4_far_arrived",  LogMove, 4000 },
             { "05g_arrived",       LogMove },
+            { "07_interior",       GoInterior, 8000 },
+            { "07b_interior_nocut", CutsOff },
+            { "07c_interior_cut",  CutsOn },
+            { "07d_interior_zoom_in", ZoomIn },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;

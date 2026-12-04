@@ -21,4 +21,6 @@ namespace fnviso::camera
     bool RigRay(float sx, float sy, float origin[3], float dir[3]);
     // World camera frustum: left, right, top, bottom, near, far.
     bool GetFrustum(float out[6]);
+    // Camera world position this frame (false before the first rig update).
+    bool RigPosition(float out[3]);
 }
