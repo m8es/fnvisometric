@@ -9,7 +9,7 @@ namespace fnviso
         float pitchDegrees        = 35.0f;  // angle below the horizon (35 = the pre-rendered Fallout look)
         float isoFov              = 20.0f;  // iso view field of view (degrees); small = near-orthographic, 0 = game's own
         // World look while the iso view is on (a full-screen grade, our own shader)
-        bool  worldGrade          = true;
+        bool  worldGrade          = false;
         float gradeSharpen        = 0.6f;   // fine detail ("crunchy" texture)
         float gradeClarity        = 0.35f;  // local contrast over a wider radius
         float gradeContrast       = 1.15f;
