@@ -13,4 +13,5 @@ namespace fnviso::freeze
     void Set(Actor* actor, bool frozen);
     bool IsFrozen(Actor* actor);
     void ReleaseAll();
+    void PinFrozen();             // every frame: hold frozen actors where they were frozen
 }
