@@ -240,11 +240,12 @@ def ground(size, seed, ramp_stops, mottling=4, stones=(0, 0, 0), stone_pal=STONE
     base = periodic_noise(size, mottling, seed, 6)
     detail = periodic_noise(size, mottling * 8, seed + 3, 3)
     grit = periodic_noise(size, 96, seed + 4, 2)
-    t = base * 0.65 + detail * 0.2 + grit * 0.15
+    # keep the big blobs weak: they read as an obvious repeat across open ground
+    t = base * 0.45 + detail * 0.32 + grit * 0.23
     t = (t - t.min()) / (t.max() - t.min() + 1e-6)
     img = ramp(t, ramp_stops)
     patches = periodic_noise(size, 2, seed + 5, 3)
-    img *= (0.86 + 0.28 * patches)[..., None]
+    img *= (0.93 + 0.14 * patches)[..., None]
     img = lerp(img, img.mean(-1, keepdims=True), 0.18 * (1 - patches)[..., None])
     height = t * 0.25
     if crack[0]:
@@ -255,6 +256,7 @@ def ground(size, seed, ramp_stops, mottling=4, stones=(0, 0, 0), stone_pal=STONE
         img *= (1 + lit[..., None] * 0.18)
         height -= c * 0.3
     count, rmin, rmax = stones
+    count = int(count * 1.4)
     if count:
         # small gravel first, then the bigger stones on top
         stamp_stones(size, count * 3, rmin * 0.35, rmin * 0.8, seed + 21, stone_pal, img, height, outline=0.45)
@@ -360,13 +362,17 @@ def normal_from_height(h, strength):
     return n * 0.5 + 0.5
 
 
-def write_dds(path, rgba):
-    """Uncompressed A8R8G8B8 DDS with a full mip chain."""
+def write_dds(path, rgba, sharpen=0.0):
+    """Uncompressed A8R8G8B8 DDS with a full mip chain. `sharpen` adds an unsharp mask to each
+    smaller mip, so pebbles stay crisp at the iso camera's distance instead of going to mush."""
     h, w = rgba.shape[:2]
     mips = [rgba]
     while mips[-1].shape[0] > 1 and mips[-1].shape[1] > 1:
         m = mips[-1].astype(np.float32)
         m = (m[0::2, 0::2] + m[1::2, 0::2] + m[0::2, 1::2] + m[1::2, 1::2]) / 4
+        if sharpen and m.shape[0] >= 8:
+            soft = (np.roll(m, 1, 0) + np.roll(m, -1, 0) + np.roll(m, 1, 1) + np.roll(m, -1, 1) + m * 4) / 8
+            m = np.clip(m + (m - soft) * sharpen, 0, 255)
         mips.append(m)
     header = struct.pack('<4s', b'DDS ')
     flags = 0x1 | 0x2 | 0x4 | 0x8 | 0x1000 | 0x20000   # caps, height, width, pitch, pixelformat, mipmapcount
@@ -385,6 +391,7 @@ def write_dds(path, rgba):
 # In game the desert sun brightens and warms everything a lot (vanilla's dark grey road reads
 # pale tan at noon), so the painted colours are pulled darker and slightly cooler on output.
 EXPOSURE = 0.82
+MIP_SHARPEN = 0.9
 COOL = np.array([0.97, 1.0, 1.05], np.float32)
 
 
@@ -393,7 +400,7 @@ def save(out_dir, rel, img, height, preview_dir, normal_strength=6.0, spec=0.08)
     path = os.path.join(out_dir, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     rgba = np.concatenate([img, np.ones(img.shape[:2] + (1,), np.float32)], -1) * 255
-    write_dds(path, rgba)
+    write_dds(path, rgba, sharpen=MIP_SHARPEN)
     nrm = normal_from_height(blur(height, 1), normal_strength)
     nrgba = np.concatenate([nrm, np.full(img.shape[:2] + (1,), spec, np.float32)], -1) * 255
     write_dds(path[:-4] + '_n.dds', nrgba)
