@@ -34,11 +34,11 @@ namespace fnviso::attack
         constexpr float kMeleeRange = 150.0f;       // units, center to center
         constexpr DWORD kFaceMs = 200;              // turn toward the target before swinging
         constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
-        constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
+        constexpr DWORD kDrawMaxMs = 4500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
-        constexpr DWORD kRangedHoldMaxMs = 350;     // longest trigger hold waiting for a shot
+        constexpr DWORD kRangedHoldMaxMs = 600;     // longest trigger hold waiting for a shot
         constexpr DWORD kSwingTimeoutMs = 3000;
-        constexpr DWORD kRetryAfterMs = 150;        // a swing shows up within a frame or two when the press lands
+        constexpr DWORD kRetryAfterMs = 300;        // a swing shows up within a frame or two when the press lands
         constexpr int kMaxRetries = 2;              // the first press of a turn is often dropped (cause unknown)
 
         enum class Phase { Idle, Approach, Face, Draw, Press, Swing };
@@ -358,6 +358,7 @@ namespace fnviso::attack
             {
                 if (!player->IsWeaponOut())
                 {
+                    _MESSAGE("Attack: weapon holstered, drawing (%lu ms since start)", now - g_startTick);
                     autotest::RunConsoleLine("player.SetAlert 1");
                     g_drawnAt = 0;
                     SetPhase(Phase::Draw);
@@ -372,9 +373,14 @@ namespace fnviso::attack
         case Phase::Draw:
             // Wait for the draw to finish (weapon out), then a beat for the ready pose.
             if (player->IsWeaponOut() && !g_drawnAt)
+            {
                 g_drawnAt = now;
+                _MESSAGE("Attack: weapon out after %lu ms of drawing", inPhase);
+            }
             if ((g_drawnAt && now - g_drawnAt >= kReadyMs) || inPhase >= kDrawMaxMs)
             {
+                if (!g_drawnAt)
+                    _MESSAGE("Attack: draw not seen after %lu ms, pressing anyway", inPhase);
                 PressAttack(true);
                 SetPhase(Phase::Press);
             }
