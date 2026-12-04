@@ -119,15 +119,14 @@ namespace fnviso::turns
                 DamageAV(a, kAV_ActionPoints, delta * g_damageSign);
         }
 
-        // Full AP for a player turn: the permanent value (base + perks/stats), not the
-        // live value, which our meter sync lowers. (ActorValueOwner slot 4,
-        // GetPermanentActorValueFloat, per the decomp's vtable.)
+        // Full AP for a player turn. Read once when combat starts, before the meter
+        // sync touches the live value (which then holds the turn's AP, not the max).
+        float g_playerMaxAP = 0.0f;
         float PlayerMaxAP(PlayerCharacter* player)
         {
-            Actor* a = reinterpret_cast<Actor*>(player);
-            const float cur = AV(a, kAV_ActionPoints);
-            const float perm = a->avOwner.Fn_04(kAV_ActionPoints);
-            return (perm > cur && perm < 1000.0f) ? perm : cur;
+            if (g_playerMaxAP <= 0.0f)
+                g_playerMaxAP = AV(reinterpret_cast<Actor*>(player), kAV_ActionPoints);
+            return g_playerMaxAP;
         }
 
         void Hud(const char* fmt, ...)
@@ -334,6 +333,7 @@ namespace fnviso::turns
                 _MESSAGE("Turns: combat over (%s) after %d rounds", why, g_round);
             g_inCombat = false;
             g_order.clear();
+            g_playerMaxAP = 0.0f;
         }
     }
 
@@ -438,6 +438,7 @@ namespace fnviso::turns
             {
                 g_inCombat = true;
                 g_round = 1;
+                g_playerMaxAP = AV(reinterpret_cast<Actor*>(player), kAV_ActionPoints);
                 g_turn = 0;
                 BuildOrder(player, foes);
                 _MESSAGE("Turns: combat starts with %u combatants", static_cast<unsigned>(g_order.size()));

@@ -138,7 +138,7 @@ namespace fnviso::autotest
             { "05g_arrived",       LogMove },
             { "08_spawn_hostile",  SpawnHostile, 4000 },
             { "08b_combat",        CombatLog, 3000 },
-            { "08b2_attack",       CombatAttack, 1200 },
+            { "08b2_attack",       CombatAttack, 2500 },
             { "08b3_after_attack", CombatLog, 2500 },
             { "08b4_attack2",      CombatAttack, 2500 },
             { "08b5_after_attack2", CombatLog, 1500 },

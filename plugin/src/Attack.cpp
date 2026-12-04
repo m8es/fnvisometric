@@ -29,7 +29,7 @@ namespace fnviso::attack
         constexpr float kUnarmedCost = 20.0f;       // creature natural attacks, fallback
         constexpr float kMeleeRange = 150.0f;       // units, center to center
         constexpr DWORD kFaceMs = 200;              // turn toward the target before swinging
-        constexpr DWORD kReadyMs = 350;             // after the weapon is out, before swinging
+        constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 120;             // how long the attack key is held
         constexpr DWORD kSwingTimeoutMs = 2500;
