@@ -64,7 +64,7 @@ windowed.
 | M0 | Toolchain: the plugin loads and prints its version in the console | Done |
 | M1 | Isometric camera, cursor, click-to-move, roof hiding | Done (0.6.x): picking, hover/click, click-to-move (no pathfinding yet), roof and occluder cutting |
 | M2 | Turn-based prototype (go or no-go gate) | GO (0.7.5): per-actor freeze, turn order by Sequence, moving costs AP |
-| M3 | Full turn-based combat | Playable (0.9.2): click-to-attack (melee and ranged), VATS AP costs, Fallout-style hit roll and hover odds, AP-driven NPC turns, HUD AP meter, turn-order panel. Next: melee roll, pathing |
+| M3 | Full turn-based combat | Playable (0.9.2): click-to-attack (melee and ranged), VATS AP costs, Fallout-style hit roll and hover odds, AP-driven NPC turns, HUD AP meter, turn-order panel. navmesh pathfinding for click-to-move. Next: melee roll, cross-cell paths |
 | M4 | Talking-head dialogue | Not started |
 | M5 | FO1/FO2-style interface | Not started |
 | M6 | Beta | Not started |
