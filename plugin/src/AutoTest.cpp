@@ -157,36 +157,34 @@ namespace fnviso::autotest
                      *reinterpret_cast<const int*>(menu + 0x28), *reinterpret_cast<const int*>(menu + 0x2C),
                      *reinterpret_cast<const float*>(menu + 0x128), menu[0x104]);
         }
+        // Trudy (Prospector Saloon owner) has real dialogue; generic patrons only bark.
+        // Her ref is persistent in FalloutNV.esm: find it by scanning form IDs for a
+        // Character whose base is named "Trudy", then start a conversation from the console.
         void TalkNearest()
         {
             PlayerCharacter* p = *g_thePlayer;
-            auto** data = *reinterpret_cast<TESObjectREFR***>(0x011E0E88);
-            const UInt16 n = *reinterpret_cast<const UInt16*>(0x011E0E8E);
-            TESObjectREFR* best = nullptr;
-            float bestD = 1500.0f * 1500.0f;
-            for (UInt16 i = 0; p && data && i < n; ++i)
+            TESObjectREFR* trudy = nullptr;
+            for (UInt32 id = 0x800; id < 0x00200000 && !trudy; ++id)
             {
-                TESObjectREFR* r = data[i];
-                if (!r || r == p || r->typeID != 0x3B)
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != 0x3B)
                     continue;
-                const float dx = r->posX - p->posX, dy = r->posY - p->posY, d = dx * dx + dy * dy;
-                // Trudy has real dialogue; generic patrons (Gambler) only bark a greeting.
-                if (!std::strcmp(GetFullName(r->baseForm), "Trudy"))
-                {
-                    best = r, bestD = d;
-                    break;
-                }
-                if (d < bestD)
-                    best = r, bestD = d;
+                auto* r = static_cast<TESObjectREFR*>(f);
+                if (r->baseForm && !std::strcmp(GetFullName(r->baseForm), "Trudy"))
+                    trudy = r;
             }
-            if (!best)
+            if (!trudy || !p)
             {
-                _MESSAGE("AutoTest:   nobody to talk to");
+                _MESSAGE("AutoTest:   Trudy not found");
                 return;
             }
-            _MESSAGE("AutoTest:   talking to %08X \"%s\" at %.0f units", best->refID, GetFullName(best->baseForm),
-                     std::sqrt(bestD));
-            CALL_MEMBER_FN(best, Activate)(p, 0, 0, 1);
+            const float dx = trudy->posX - p->posX, dy = trudy->posY - p->posY;
+            _MESSAGE("AutoTest:   talking to %08X \"Trudy\" at %.0f units, in cell %08X (player cell %08X)", trudy->refID,
+                     std::sqrt(dx * dx + dy * dy), trudy->parentCell ? trudy->parentCell->refID : 0u,
+                     p->parentCell ? p->parentCell->refID : 0u);
+            char line[64];
+            std::snprintf(line, sizeof(line), "%08X.StartConversation player", trudy->refID);
+            RunConsole(line);
         }
         void CloseDialogue()
         {
