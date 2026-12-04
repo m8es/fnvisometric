@@ -303,6 +303,8 @@ namespace fnviso::attack
             g_target = nullptr;
         }
 
+        constexpr float kGravity = 9.8f * 69.99f;   // game units / s^2 (Havok gravity, 70 units a metre)
+
         using LaunchFn = void*(__cdecl*)(void*, void*, void*, void*, float, float, float, float, float, void*, void*,
                                          int, int, float, float, void*);
 
@@ -325,6 +327,21 @@ namespace fnviso::attack
                     {
                         zAngle = std::atan2(dx, dy) + spreadHeading + (g_willHit ? 0.0f : g_missYaw);
                         xAngle = -std::asin(dz / len) + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
+                        // Arcing projectiles (thrown dynamite and grenades, launchers): lob them so
+                        // the arc lands on the point instead of falling short of a straight aim.
+                        const auto* pf = static_cast<const BGSProjectile*>(proj);
+                        const float grav = pf && pf->gravity > 0.01f ? pf->gravity * kGravity : 0.0f;
+                        if (grav > 0.0f && pf->speed > 1.0f)
+                        {
+                            const float v2 = pf->speed * pf->speed, x = std::sqrt(dx * dx + dy * dy);
+                            const float disc = v2 * v2 - grav * (grav * x * x + 2.0f * dz * v2);
+                            const float theta = disc >= 0.0f && x > 1.0f ? std::atan((v2 - std::sqrt(disc)) / (grav * x))
+                                                                         : 0.7854f;   // out of reach: 45 degrees, as far as it goes
+                            xAngle = -theta + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
+                            if (g_aimedShots == 0)
+                                _MESSAGE("Attack: lobbed (speed %.0f, gravity %.2f): %.1f deg up for %.0f units%s", pf->speed,
+                                         pf->gravity, theta * 57.2958f, x, disc >= 0.0f ? "" : " (out of reach)");
+                        }
                         if (g_aimedShots++ == 0)
                             _MESSAGE("Attack: shot aimed at %08X from (%.0f, %.0f, %.0f) to (%.0f, %.0f, %.0f), %.0f units, spread %.2f/%.2f deg, %s (%d%%)", g_targetId,
                                      ox, oy, oz, c[0], c[1], c[2], len, spreadHeading * 57.2958f, spreadLooking * 57.2958f,
