@@ -276,7 +276,10 @@ namespace fnviso::turns
             // NPCs will not attack a player whose *movement* control is disabled
             // (Actor::UpdateCombat checks PlayerCharacter+0x680 bit 1). So keep that
             // flag clear, disable everything else, and block the walk keys ourselves.
-            autotest::RunConsoleLine(enabled ? "EnablePlayerControls" : "DisablePlayerControls 0 1 1 0 1 1 1");
+            // Fighting stays enabled too: disabling it holsters the weapon, so every turn
+            // began with a draw that swallowed the first attack press. The attack key is
+            // already blocked outside our own attacks (cursor::PassAttackKey).
+            autotest::RunConsoleLine(enabled ? "EnablePlayerControls" : "DisablePlayerControls 0 1 0 0 1 1 1");
             OSInputGlobals* in = *g_OSInputGlobals;
             for (int ctl = 0; ctl < 4; ++ctl) // forward, back, strafe left, strafe right
             {

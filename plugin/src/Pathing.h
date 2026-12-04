@@ -2,8 +2,8 @@
 // Click-to-move pathfinding on the game's own navmesh. Reads the navmesh of
 // the player's cell (vertices, triangles, neighbour links), runs A* over the
 // triangles and string-pulls the corridor (funnel algorithm) into waypoints.
-// v1 limits: one navmesh at a time (no cross-cell or cross-mesh links), so a
-// target in another cell falls back to walking straight.
+// Cross-mesh edges (other meshes in the cell, neighbouring exterior cells) are
+// followed through the game's own NavMesh::GetMatchingEdge, loading meshes on demand.
 
 #include <vector>
 

@@ -15,6 +15,7 @@
 #include "nvse/GameTypes.h"
 
 #include "Addresses.h"
+#include "Attack.h"
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Cursor.h"
@@ -116,6 +117,45 @@ namespace fnviso::autotest
             RunConsole(line);
         }
 
+        void CombatAttack();
+
+        // Melee test: a one-handed melee weapon (type 1) with a name and a value.
+        void ArmMelee()
+        {
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != kFormType_TESObjectWEAP)
+                    continue;
+                auto* w = static_cast<TESObjectWEAP*>(f);
+                if (w->eWeaponType != 1 || w->value.value == 0)
+                    continue;
+                const char* name = GetFullName(w);
+                if (!name || !*name || !std::strcmp(name, "<no name>"))
+                    continue;
+                _MESSAGE("AutoTest:   arming melee \"%s\" %08X", name, id);
+                char line[96];
+                std::snprintf(line, sizeof(line), "player.additem %08X 1", id);
+                RunConsole(line);
+                std::snprintf(line, sizeof(line), "player.equipitem %08X 0 1", id);
+                RunConsole(line);
+                return;
+            }
+            _MESSAGE("AutoTest:   no melee weapon found");
+        }
+        void MeleeForceMiss()
+        {
+            attack::TestForceChance(0);
+            _MESSAGE("AutoTest:   melee attack with a forced MISS roll");
+            CombatAttack();
+        }
+        void MeleeNormal()
+        {
+            attack::TestForceChance(-1);
+            _MESSAGE("AutoTest:   melee attack with a normal roll");
+            CombatAttack();
+        }
+
         // Combat prototype: needs [AutoTest] sHostileForm (hex base form ID of a hostile creature).
         void SpawnHostile()
         {
@@ -136,6 +176,31 @@ namespace fnviso::autotest
         void CombatEndTurn() { turns::EndPlayerTurn(); turns::LogState("after end turn"); }
         // Pathing test indoors: walk to a spot 600 units away diagonally; the log shows
         // whether the navmesh route was found and each waypoint reached.
+        float g_crossStart[3] = {};
+        // Cross-cell path: a point past the next exterior cell edge (cells are 4096 units).
+        void PathCrossCell()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p)
+                return;
+            g_crossStart[0] = p->posX; g_crossStart[1] = p->posY; g_crossStart[2] = p->posZ;
+            const float cellX = std::floor(p->posX / 4096.0f);
+            const float edge = (cellX + 1.0f) * 4096.0f;
+            const float goal[3] = { edge + 500.0f, p->posY, p->posZ };
+            _MESSAGE("AutoTest:   cross-cell walk from (%.0f, %.0f) to (%.0f, %.0f), cell edge at x=%.0f", p->posX,
+                     p->posY, goal[0], goal[1], edge);
+            move::Start(goal);
+        }
+        void PathBack()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p)
+                return;
+            // Back to where the cross-cell walk started, so the combat steps begin at the usual spot.
+            const float goal[3] = { g_crossStart[0], g_crossStart[1], g_crossStart[2] };
+            _MESSAGE("AutoTest:   walk back to (%.0f, %.0f)", goal[0], goal[1]);
+            move::Start(goal);
+        }
         void PathInterior()
         {
             PlayerCharacter* p = *g_thePlayer;
@@ -279,6 +344,12 @@ namespace fnviso::autotest
             { "05f3_mid_walk",     ClickAndLog, 900 },
             { "05f4_far_arrived",  LogMove, 4000 },
             { "05g_arrived",       LogMove },
+            { "05h_cross_cell",    PathCrossCell, 1500 },
+            { "05h2_cross_mid",    LogMove, 1500 },
+            { "05h2b_cross_late",  LogMove, 4500 },
+            { "05h3_cross_end",    LogMove, 6000 },
+            { "05h4_back",         PathBack, 6000 },
+            { "05h5_back_end",     LogMove, 1000 },
             { "08a_arm_pistol",    ArmPistol, 1500 },
             { "08_spawn_hostile",  SpawnHostile, 4000 },
             { "08b_combat",        CombatLog, 3000 },
@@ -295,6 +366,13 @@ namespace fnviso::autotest
             { "08g_round2",        CombatLog, 20000 },
             { "08h_attack_r2",     CombatAttack, 4000 },
             { "08i_after_r2",      CombatLog, 1500 },
+            { "08j_arm_melee",     ArmMelee, 1500 },
+            { "08k_spawn_melee",   SpawnHostile, 4000 },
+            { "08l_combat",        CombatLog, 3000 },
+            { "08m_melee_miss",    MeleeForceMiss, 5000 },
+            { "08n_after_miss",    CombatLog, 1500 },
+            { "08o_melee_hit",     MeleeNormal, 5000 },
+            { "08p_after_hit",     CombatLog, 1500 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },

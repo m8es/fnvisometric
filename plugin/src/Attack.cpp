@@ -26,20 +26,28 @@ namespace fnviso::attack
         constexpr std::uintptr_t kWeaponAttackAP = 0x0066DCE0;
         // Actor::IsAttacking (thiscall): anim action 2..6. src/fallout/ai/actor.cpp
         constexpr std::uintptr_t kActorIsAttacking = 0x00894900;
+        // Actor::FindMeleeTarget (thiscall, returns the ref the swing connects with).
+        // Called from Actor::MeleeAttack 0x00899200. src/fallout/ai/actor.cpp
+        constexpr std::uintptr_t kFindMeleeTarget = 0x008990F0;
 
         constexpr float kUnarmedCost = 20.0f;       // creature natural attacks, fallback
         constexpr float kMeleeRange = 150.0f;       // units, center to center
         constexpr DWORD kFaceMs = 200;              // turn toward the target before swinging
-        constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
+        constexpr DWORD kReadyMs = 450;             // after the weapon is out, before swinging
+        constexpr DWORD kDrawTapMs = 150;           // attack-key tap that draws a holstered weapon
         constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
+        constexpr DWORD kRangedHoldMaxMs = 600;     // longest trigger hold waiting for a shot
         constexpr DWORD kSwingTimeoutMs = 3000;
-        constexpr DWORD kRetryAfterMs = 350;        // a swing shows up within a frame or two when the press lands
+        constexpr DWORD kRetryAfterMs = 300;        // a swing shows up within a frame or two when the press lands
         constexpr int kMaxRetries = 2;              // the first press of a turn is often dropped (cause unknown)
 
         enum class Phase { Idle, Approach, Face, Draw, Press, Swing };
 
         Detour g_launch;
+        Detour g_findMelee;
+        int g_meleeWhiffs = 0;
+        int g_forceChance = -1;
         Phase g_phase = Phase::Idle;
         Actor* g_target = nullptr;
         UInt32 g_targetId = 0;
@@ -51,6 +59,8 @@ namespace fnviso::attack
         int g_lastChance = 0;
         DWORD g_drawnAt = 0;
         int g_retries = 0;
+        bool g_drawKeyDown = false;
+        DWORD g_startTick = 0;
 
         PlayerCharacter* Player() { return *g_thePlayer; }
 
@@ -151,6 +161,48 @@ namespace fnviso::attack
                                                                    spreadHeading, spreadLooking, cell);
         }
 
+        using FindMeleeFn = void*(__thiscall*)(Actor*);
+
+        // A melee swing that lost its to-hit roll connects with nothing: the
+        // animation and swing sound play, no damage lands (Fallout-style miss).
+        void* __fastcall Hook_FindMeleeTarget(Actor* self, void*)
+        {
+            void* found = reinterpret_cast<FindMeleeFn>(g_findMelee.trampoline)(self);
+            if (found && self == reinterpret_cast<Actor*>(Player()) && g_target && !g_willHit &&
+                (g_phase == Phase::Press || g_phase == Phase::Swing))
+            {
+                if (g_meleeWhiffs++ == 0)
+                    _MESSAGE("Attack: melee swing at %08X whiffs (MISS roll, %d%%)", g_targetId, g_lastChance);
+                return nullptr;
+            }
+            return found;
+        }
+
+        int SafeAnimAction(Actor* a)
+        {
+            __try
+            {
+                return a && a->baseProcess ? a->baseProcess->GetCurrentAnimAction() : -9;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return -8;
+            }
+        }
+        int SafeWeaponOut(Actor* a)
+        {
+            __try
+            {
+                return a->IsWeaponOut() ? 1 : 0;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return -1;
+            }
+        }
+        DWORD g_lastTrace = 0;
+        int g_lastTraceKey = 0x7FFFFFFF;
+
         float SafeWeaponCost(TESObjectWEAP* w)
         {
             using Fn = float(__cdecl*)(TESObjectWEAP*, bool, bool);
@@ -170,7 +222,10 @@ namespace fnviso::attack
         LogBytes("Projectile::Launch", kProjectileLaunch, 16);
         const bool ok = InstallDetour(g_launch, kProjectileLaunch, reinterpret_cast<void*>(&Hook_Launch),
                                       "Projectile::Launch");
-        _MESSAGE("Attack hooks: projectile aim %d", ok);
+        LogBytes("Actor::FindMeleeTarget", kFindMeleeTarget, 16);
+        const bool okMelee = InstallDetour(g_findMelee, kFindMeleeTarget,
+                                           reinterpret_cast<void*>(&Hook_FindMeleeTarget), "Actor::FindMeleeTarget");
+        _MESSAGE("Attack hooks: projectile aim %d, melee miss %d", ok, okMelee);
         return ok;
     }
 
@@ -208,13 +263,16 @@ namespace fnviso::attack
     {
         if (g_phase == Phase::Idle)
             return;
-        if (g_phase == Phase::Press)
+        if (g_phase == Phase::Press || g_drawKeyDown)
             PressAttack(false);
+        g_drawKeyDown = false;
         if (g_phase == Phase::Approach)
             move::Stop("attack cancelled");
         _MESSAGE("Attack: cancelled (%s)", why);
         Finish();
     }
+
+    void TestForceChance(int pct) { g_forceChance = pct; }
 
     int HitChance(Actor* attacker, Actor* target)
     {
@@ -258,9 +316,11 @@ namespace fnviso::attack
         g_sawAttack = false;
         g_aimedShots = 0;
         g_retries = 0;
+        g_meleeWhiffs = 0;
+        g_startTick = GetTickCount();
         // Fallout-style to-hit roll for ranged attacks; a miss steers the shot
         // just wide of the target (enough to clear a man-sized body at range).
-        g_lastChance = HitChance(player, target);
+        g_lastChance = g_forceChance >= 0 ? g_forceChance : HitChance(player, target);
         g_willHit = static_cast<int>(GetTickCount() * 2654435761u % 100u) < g_lastChance;
         {
             const float d = (std::max)(Dist2D(player, target), 64.0f);
@@ -271,7 +331,7 @@ namespace fnviso::attack
         }
         _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP, %d%% to hit, rolled %s)", g_targetId,
                  Dist2D(player, target), w ? "weapon" : "unarmed", CostFor(player), g_lastChance,
-                 IsMelee(w) ? "n/a (melee)" : g_willHit ? "hit" : "miss");
+                 g_willHit ? "hit" : "miss");
         const float dist = Dist2D(player, target);
 
         if (IsMelee(w) && dist > kMeleeRange)
@@ -291,6 +351,10 @@ namespace fnviso::attack
         if (g_phase == Phase::Idle || g_phase == Phase::Approach || !g_target || !player)
             return false;
         heading = std::atan2(g_target->posX - player->posX, g_target->posY - player->posY);
+        // Without the melee hook, a lost roll swings wide of the target instead.
+        if (!g_findMelee.installed && !g_willHit && (g_phase == Phase::Press || g_phase == Phase::Swing) &&
+            IsMelee(player->GetEquippedWeapon()))
+            heading += g_missYaw > 0 ? 1.2f : -1.2f;
         return true;
     }
 
@@ -306,6 +370,19 @@ namespace fnviso::attack
         }
         const DWORD now = GetTickCount();
         const DWORD inPhase = now - g_phaseStart;
+        {
+            // Diagnostic trace: weapon-out flag, anim action (0 equip, 1 unequip, 2 attack ...,
+            // 9 reload, -1 none), attacking; logged on change, at most every 100 ms.
+            const int wo = SafeWeaponOut(player), aa = SafeAnimAction(player), at = IsAttacking(player) ? 1 : 0;
+            const int key = (static_cast<int>(g_phase) << 16) | ((wo & 3) << 12) | ((aa & 0xFF) << 4) | at;
+            if (key != g_lastTraceKey && now - g_lastTrace >= 100)
+            {
+                g_lastTraceKey = key;
+                g_lastTrace = now;
+                _MESSAGE("Attack:   t=%lu phase %d weaponOut %d animAction %d attacking %d", now - g_startTick,
+                         static_cast<int>(g_phase), wo, aa, at);
+            }
+        }
         switch (g_phase)
         {
         case Phase::Approach:
@@ -322,7 +399,11 @@ namespace fnviso::attack
             {
                 if (!player->IsWeaponOut())
                 {
-                    autotest::RunConsoleLine("player.SetAlert 1");
+                    // SetAlert does not draw the player's weapon; the attack key does (the
+                    // game spends a press on a holstered weapon drawing it). Tap it to draw.
+                    _MESSAGE("Attack: weapon holstered, drawing (%lu ms since start)", now - g_startTick);
+                    PressAttack(true);
+                    g_drawKeyDown = true;
                     g_drawnAt = 0;
                     SetPhase(Phase::Draw);
                 }
@@ -335,10 +416,20 @@ namespace fnviso::attack
             break;
         case Phase::Draw:
             // Wait for the draw to finish (weapon out), then a beat for the ready pose.
-            if (player->IsWeaponOut() && !g_drawnAt)
-                g_drawnAt = now;
-            if ((g_drawnAt && now - g_drawnAt >= kReadyMs) || inPhase >= kDrawMaxMs)
+            if (g_drawKeyDown && inPhase >= kDrawTapMs)
             {
+                autotest::RunConsoleLine("ReleaseKey 256");
+                g_drawKeyDown = false;
+            }
+            if (player->IsWeaponOut() && !g_drawnAt)
+            {
+                g_drawnAt = now;
+                _MESSAGE("Attack: weapon out after %lu ms of drawing", inPhase);
+            }
+            if (!g_drawKeyDown && ((g_drawnAt && now - g_drawnAt >= kReadyMs) || inPhase >= kDrawMaxMs))
+            {
+                if (!g_drawnAt)
+                    _MESSAGE("Attack: draw not seen after %lu ms, pressing anyway", inPhase);
                 PressAttack(true);
                 SetPhase(Phase::Press);
             }
@@ -346,7 +437,11 @@ namespace fnviso::attack
         case Phase::Press:
             if (IsAttacking(player))
                 g_sawAttack = true;
-            if (inPhase >= kPressMs)
+            // Ranged: keep the trigger held until the shot starts (the first press of a
+            // turn was being spent raising a lowered gun), released at once after that so
+            // automatics fire one burst. Melee: a short tap (a long hold is a power attack).
+            if (IsMelee(player->GetEquippedWeapon()) ? inPhase >= kPressMs
+                                                      : (g_sawAttack && inPhase >= 60) || inPhase >= kRangedHoldMaxMs)
             {
                 PressAttack(false);
                 SetPhase(Phase::Swing);
@@ -359,15 +454,15 @@ namespace fnviso::attack
             {
                 // The press was swallowed (still in a draw/stance transition): one more try.
                 ++g_retries;
-                _MESSAGE("Attack: no swing seen, pressing again (%d)", g_retries);
+                _MESSAGE("Attack: no swing seen, pressing again (%d, %lu ms since start)", g_retries, now - g_startTick);
                 PressAttack(true);
                 SetPhase(Phase::Press);
                 break;
             }
             else if (g_sawAttack || inPhase >= kRetryAfterMs)
             {
-                _MESSAGE("Attack: done (%s, %d shots aimed)", g_sawAttack ? "attack seen" : "no attack anim",
-                         g_aimedShots);
+                _MESSAGE("Attack: done (%s, %d shots aimed, %lu ms)", g_sawAttack ? "attack seen" : "no attack anim",
+                         g_aimedShots, now - g_startTick);
                 Finish();
                 break;
             }
