@@ -15,6 +15,7 @@
 #include "Cursor.h"
 #include "Move.h"
 #include "Occlusion.h"
+#include "Turns.h"
 #include "Detour.h"
 
 namespace fnviso::camera
@@ -127,6 +128,14 @@ namespace fnviso::camera
                 return;
 
             const Config& c = GetConfig();
+
+            // The iso view must draw the third-person body. Anything that flips the
+            // player to first person (scripts, DisablePlayerControls POV, F key) is undone.
+            if (!player->bThirdPerson)
+            {
+                using SetFirstPersonFn = bool(__thiscall*)(void*, bool);
+                reinterpret_cast<SetFirstPersonFn>(addr::PlayerCharacter_SetFirstPerson)(player, false);
+            }
 
             // Ease yaw toward the snapped target so rotation reads as a smooth turn.
             const DWORD now = GetTickCount();
@@ -389,6 +398,7 @@ namespace fnviso::camera
         {
             move::Stop("camera off");
             occlusion::RestoreAll();
+            turns::Reset();
             cursor::Hide();
         }
         // The isometric view needs the player's body drawn, so force third person.

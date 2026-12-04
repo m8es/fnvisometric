@@ -21,6 +21,10 @@ namespace fnviso
         float roofCutHeight       = 200.0f; // units above the player's feet
         float roofCutRadius       = 4000.0f;
         bool  cutOccluders        = true;   // hide pieces between the camera and the player
+        bool  turnBased           = true;   // M2 prototype: turn-based combat
+        float moveUnitsPerAP      = 64.0f;  // in combat, walking this far costs 1 AP
+        float npcTurnSeconds      = 4.0f;   // prototype: how long an NPC acts on its turn
+        int   keyEndTurn          = 0x20;   // Space
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen
         int   keyToggle           = 0x79;   // VK_F10
         int   keyRotateLeft       = 0xDB;   // VK_OEM_4  '['
@@ -32,6 +36,7 @@ namespace fnviso
         bool        autoTest = false;
         char        autoTestSave[260] = {};      // save name as shown in the load menu, without extension
         char        autoTestInterior[128] = {};  // optional interior cell editor ID for the roof-cut steps
+        char        autoTestHostile[32] = {};    // optional hostile base form (hex) for the combat steps
         char        autoTestShotDir[260] = {};   // folder for .bmp screenshots
         bool        autoTestQuit = true;         // quit the game when the run ends
     };
