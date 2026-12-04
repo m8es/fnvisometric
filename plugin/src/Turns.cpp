@@ -19,6 +19,7 @@
 #include "Freeze.h"
 #include "Attack.h"
 #include "CombatHud.h"
+#include "BottomBar.h"
 #include "Cursor.h"
 #include "nvse/GameAPI.h"
 
@@ -72,6 +73,12 @@ namespace fnviso::turns
         }
 
         float AV(Actor* a, UInt32 code) { return a->avOwner.Fn_03(code); }
+        float g_playerHpAtTurnStart = 0.0f;
+        const char* Name(Actor* a)
+        {
+            const char* n = a ? GetFullName(a->baseForm) : nullptr;
+            return n && *n ? n : "Someone";
+        }
         float BaseAV(Actor* a, UInt32 code) { return a->avOwner.Fn_01(code); }
 
         // The vanilla HUD AP meter shows the player's ActionPoints actor value. In
@@ -368,6 +375,10 @@ namespace fnviso::turns
                 attack::Cancel("turn over");
                 SetPlayerControls(false);
             }
+            if (c.actor == reinterpret_cast<Actor*>(player))
+                bar::Log("Round %d: your turn (%.0f AP).", g_round, g_ap);
+            else
+                g_playerHpAtTurnStart = player ? AV(reinterpret_cast<Actor*>(player), kAV_Health) : 0.0f;
             _MESSAGE("Turns: round %d, turn of %08X (seq %d, %.0f AP, attack costs %.0f)%s", g_round, c.refID,
                      c.sequence, g_ap, attack::CostFor(c.actor),
                      c.actor == reinterpret_cast<Actor*>(player) ? " [player]" : "");
@@ -408,6 +419,7 @@ namespace fnviso::turns
                 autotest::RunConsoleLine("player.RestoreAV ActionPoints 1000");
             if (g_inCombat)
                 _MESSAGE("Turns: combat over (%s) after %d rounds", why, g_round);
+            bar::Log("Combat is over.");
             g_inCombat = false;
             g_order.clear();
             g_playerMaxAP = 0.0f;
@@ -526,6 +538,7 @@ namespace fnviso::turns
                 g_turn = 0;
                 BuildOrder(player, foes);
                 _MESSAGE("Turns: combat starts with %u combatants", static_cast<unsigned>(g_order.size()));
+                bar::Log("Combat! %u combatants.", static_cast<unsigned>(g_order.size()));
                 StartTurn();
             }
             else if (g_inCombat)
@@ -550,6 +563,7 @@ namespace fnviso::turns
                     if (a != reinterpret_cast<Actor*>(player) && IsDead(a))
                     {
                         _MESSAGE("Turns: %08X is out", g_order[i].refID);
+                        bar::Log("%s is down.", Name(a));
                         Restrain(a, false);
                         const bool wasActive = (i == g_turn);
                         g_order.erase(g_order.begin() + i);
@@ -655,6 +669,15 @@ namespace fnviso::turns
         {
             _MESSAGE("Turns: %08X ends turn (%s, %d attacks, %.0f AP left)", active->refID, why, g_attacksThisTurn,
                      g_ap < 0 ? 0.0f : g_ap);
+            if (g_attacksThisTurn > 0)
+            {
+                PlayerCharacter* pc = *g_thePlayer;
+                const float lost = pc ? g_playerHpAtTurnStart - AV(reinterpret_cast<Actor*>(pc), kAV_Health) : 0.0f;
+                if (lost >= 0.5f)
+                    bar::Log("%s hit you for %.0f damage.", Name(active), lost);
+                else if (CombatTarget(active) == reinterpret_cast<Actor*>(pc))
+                    bar::Log("%s attacked you and missed.", Name(active));
+            }
             NextTurn();
         }
     }
