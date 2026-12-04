@@ -13,6 +13,8 @@
 #include "nvse/GameObjects.h"
 #include "nvse/GameForms.h"
 #include "nvse/GameTypes.h"
+#include "nvse/GameTiles.h"
+#include "nvse/GameUI.h"
 
 #include "Addresses.h"
 #include "Attack.h"
@@ -734,6 +736,105 @@ namespace fnviso::autotest
         }
 
         // Each step runs its action, waits kStepWaitMs, then takes a screenshot.
+        // ---- Research for the Fallout-style character sheet (M10): chargen menus and data ----
+        void LogOpenMenus(const char* when)
+        {
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+            TileMenu*** arr = reinterpret_cast<TileMenu***>(0x011F350C);
+            char buf[300];
+            int k = std::snprintf(buf, sizeof(buf), "%s: mode %d, menus:", when, im ? im[0x0C] : -1);
+            if (*arr)
+                for (UInt32 t = kMenuType_Min; t <= kMenuType_Max && k < 280; ++t)
+                    if (TileMenu* m = (*arr)[t - kMenuType_Min])
+                    {
+                        Tile::Value* v = m->GetValue(Tile::kTileValue_visible);
+                        k += std::snprintf(buf + k, sizeof(buf) - k, " %u(vis %g)", t, v ? v->num : -1.0f);
+                    }
+            _MESSAGE("AutoTest:   %s", buf);
+        }
+        void DumpMenu(UInt32 type)
+        {
+            TileMenu*** arr = reinterpret_cast<TileMenu***>(0x011F350C);
+            TileMenu* m = *arr ? (*arr)[type - kMenuType_Min] : nullptr;
+            _MESSAGE("AutoTest:   ---- menu %u tile %p ----", type, static_cast<void*>(m));
+            if (m)
+                m->Dump();
+            _MESSAGE("AutoTest:   ---- end menu %u ----", type);
+        }
+        float SkillBase(UInt32 av)
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            return p ? p->avOwner.Fn_01(av) : -1.0f;
+        }
+        void ResearchData()
+        {
+            // Traits are perks flagged isTrait.
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != kFormType_BGSPerk)
+                    continue;
+                auto* pk = static_cast<BGSPerk*>(f);
+                if (pk->data.isTrait)
+                    _MESSAGE("AutoTest:   trait %08X \"%s\" playable %u hidden %u ranks %u", id, pk->fullName.name.CStr(),
+                             pk->data.isPlayable, pk->data.isHidden, pk->data.numRanks);
+            }
+            // DLC/other files: scan the loaded mod indexes too.
+            for (UInt32 mod = 1; mod < 0x10; ++mod)
+                for (UInt32 lo = 0x800; lo < 0x20000; ++lo)
+                {
+                    TESForm* f = LookupFormByID((mod << 24) | lo);
+                    if (!f || f->typeID != kFormType_BGSPerk)
+                        continue;
+                    auto* pk = static_cast<BGSPerk*>(f);
+                    if (pk->data.isTrait)
+                        _MESSAGE("AutoTest:   trait %08X \"%s\" playable %u hidden %u", f->refID, pk->fullName.name.CStr(),
+                                 pk->data.isPlayable, pk->data.isHidden);
+                }
+            // Doc Mitchell's quest and the Vit-o-matic's script.
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f)
+                    continue;
+                if (f->typeID == kFormType_TESQuest)
+                {
+                    const char* ed = static_cast<TESQuest*>(f)->editorName.CStr();
+                    if (ed && (!std::strcmp(ed, "VCG01") || !std::strcmp(ed, "VCG02") || !std::strcmp(ed, "VCG03")))
+                        _MESSAGE("AutoTest:   quest %s = %08X stage %u", ed, id, static_cast<unsigned>(static_cast<TESQuest*>(f)->currentStage));
+                }
+                else if (f->typeID == kFormType_TESObjectACTI || f->typeID == kFormType_TESFurniture)
+                {
+                    const char* n = GetFullName(f);
+                    if (n && (std::strstr(n, "Vit-o-matic") || std::strstr(n, "Vigor")))
+                    {
+                        _MESSAGE("AutoTest:   \"%s\" %08X type %u", n, id, static_cast<unsigned>(f->typeID));
+                        DumpScript(f);
+                    }
+                }
+            }
+            _MESSAGE("AutoTest:   Guns base %.0f, Speech base %.0f, tag points step next", SkillBase(41), SkillBase(43));
+        }
+        void ResearchLoveOpen() { LogOpenMenus("before"); RunConsole("ShowLoveTesterMenuParams 0"); }
+        void ResearchLoveDump() { LogOpenMenus("love tester"); DumpMenu(kMenuType_LoveTester); }
+        void ResearchClose() { RunConsole("CloseAllMenus"); }
+        void ResearchAfterClose() { LogOpenMenus("after close"); }
+        void ResearchTraitOpen() { RunConsole("ShowTraitSelectMenu"); }
+        void ResearchTraitDump() { LogOpenMenus("trait select"); DumpMenu(kMenuType_TraitSelect); DumpMenu(kMenuType_Trait); }
+        void ResearchTagOpen() { RunConsole("SetTagSkills 3"); }
+        void ResearchTagDump()
+        {
+            LogOpenMenus("tag points 3");
+            DumpMenu(kMenuType_LevelUp);
+            RunConsole("SetTagSkills 0");
+            RunConsole("SetPlayerTagSkill Guns 1");
+        }
+        void ResearchTagAfter()
+        {
+            _MESSAGE("AutoTest:   after SetPlayerTagSkill Guns 1: Guns base %.0f", SkillBase(41));
+            LogOpenMenus("after tag");
+        }
+
         const Step kSteps[] = {
             { "01_loaded",    Announce },
             { "02_rotated",   RotateRight },
@@ -823,6 +924,20 @@ namespace fnviso::autotest
             { "07i_talking",       LogDialogue, 4000 },
             { "07j_close_talk",    CloseDialogue, 2500 },
             { "07k_close_again",   CloseDialogue, 2500 },
+            { "11a_cs_data",       ResearchData, 1500 },
+            { "11b_cs_love",       ResearchLoveOpen, 2500 },
+            { "11c_cs_love_dump",  ResearchLoveDump, 1000 },
+            { "11d_cs_close",      ResearchClose, 1500 },
+            { "11e_cs_closed",     ResearchAfterClose, 500 },
+            { "11f_cs_trait",      ResearchTraitOpen, 2500 },
+            { "11g_cs_trait_dump", ResearchTraitDump, 1000 },
+            { "11h_cs_close",      ResearchClose, 1500 },
+            { "11i_cs_closed",     ResearchAfterClose, 500 },
+            { "11j_cs_tag",        ResearchTagOpen, 2500 },
+            { "11k_cs_tag_dump",   ResearchTagDump, 1500 },
+            { "11l_cs_tag_after",  ResearchTagAfter, 500 },
+            { "11m_cs_close",      ResearchClose, 1500 },
+            { "11n_cs_closed",     ResearchAfterClose, 500 },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
