@@ -127,8 +127,10 @@ namespace fnviso::autotest
             {
                 char line[320];
                 std::snprintf(line, sizeof(line), "load \"%s\"", GetConfig().autoTestSave);
-                RunConsole(line);
+                // The console load runs synchronously and PostLoadGame fires inside it,
+                // so switch stage first or OnGameLoaded would miss it.
                 Enter(Stage::Loading);
+                RunConsole(line);
             }
             break;
         case Stage::Loading:
