@@ -315,6 +315,7 @@ namespace fnviso::attack
         // Measured over five test throws (0.28 to 0.46): what's thrown by hand leaves at
         // about 0.37 of the projectile's listed speed. Each throw refines it per projectile.
         constexpr float kThrowScale = 0.37f;
+        constexpr float kThrowGravity = 0.6f;
         UInt32 g_lobRef = 0;
         DWORD g_lobAt = 0, g_lobNext = 0;
         float g_lobAim[3] = {};
@@ -371,7 +372,12 @@ namespace fnviso::attack
                         // Arcing projectiles (thrown dynamite and grenades, launchers): lob them so
                         // the arc lands on the point instead of falling short of a straight aim.
                         const auto* pf = static_cast<const BGSProjectile*>(proj);
-                        const float grav = pf && pf->gravity > 0.01f ? pf->gravity * kGravity : 0.0f;
+                        const auto* wf = static_cast<const TESObjectWEAP*>(weap);
+                        const bool thrown = wf && (wf->eWeaponType == TESObjectWEAP::kWeapType_OneHandGrenade ||
+                                                   wf->eWeaponType == TESObjectWEAP::kWeapType_OneHandThrown);
+                        // Thrown dynamite falls slower than full gravity (measured: its arc peaked right over
+                        // a 500-unit target and landed 400 past it, about 0.6 g).
+                        const float grav = pf && pf->gravity > 0.01f ? pf->gravity * kGravity * (thrown ? kThrowGravity : 1.0f) : 0.0f;
                         if (grav > 0.0f && pf->speed > 1.0f)
                         {
                             const float v2 = pf->speed * pf->speed, x = std::sqrt(dx * dx + dy * dy);
@@ -383,9 +389,6 @@ namespace fnviso::attack
                             // onto the point instead of bouncing along.
                             // Only for things thrown by hand: a launcher's fast shell slowed to a lob
                             // just pops at the muzzle (seen with the 40640-speed grenade round).
-                            const auto* wf = static_cast<const TESObjectWEAP*>(weap);
-                            const bool thrown = wf && (wf->eWeaponType == TESObjectWEAP::kWeapType_OneHandGrenade ||
-                                                       wf->eWeaponType == TESObjectWEAP::kWeapType_OneHandThrown);
                             if (thrown && disc >= 0.0f && x > 1.0f && theta < kMinLob)
                             {
                                 const float ct = std::cos(kMinLob), h = x * std::tan(kMinLob) - dz;
@@ -403,13 +406,17 @@ namespace fnviso::attack
                                 lobSpeed /= g_lobScale;   // ask for more so what comes out is right
                             }
                             xAngle = -theta + spreadLooking + (g_willHit ? 0.0f : g_missPitch);
-                            lobProj = const_cast<BGSProjectile*>(pf);
+                            if (thrown)
+                                lobProj = const_cast<BGSProjectile*>(pf);
                             if (g_aimedShots == 0 && thrown)
                                 _MESSAGE("Attack: lobbed (speed %.0f -> %.0f, gravity %.2f): %.1f deg up for %.0f units, %.0f down%s",
                                          pf->speed, lobSpeed > 0.0f ? lobSpeed : pf->speed, pf->gravity, theta * 57.2958f,
                                          x, -dz, disc >= 0.0f ? "" : " (out of reach)");
                             g_lobAim[0] = c[0], g_lobAim[1] = c[1], g_lobAim[2] = c[2];
                         }
+                        if (g_aimedShots == 0)
+                            _MESSAGE("Attack: launch proj %08X weap %08X (type %d), alwaysHit %d noDamage %d", pf ? pf->refID : 0u,
+                                     wf ? wf->refID : 0u, wf ? wf->eWeaponType : -1, alwaysHit, noDamage);
                         if (g_aimedShots++ == 0)
                             _MESSAGE("Attack: shot aimed at %08X from (%.0f, %.0f, %.0f) to (%.0f, %.0f, %.0f), %.0f units, spread %.2f/%.2f deg, %s (%d%%)", g_targetId,
                                      ox, oy, oz, c[0], c[1], c[2], len, spreadHeading * 57.2958f, spreadLooking * 57.2958f,
