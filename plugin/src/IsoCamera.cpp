@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 #include "common/IDebugLog.h"
 #include "nvse/GameObjects.h"
@@ -11,6 +12,7 @@
 
 #include "Addresses.h"
 #include "Config.h"
+#include "Cursor.h"
 #include "Detour.h"
 
 namespace fnviso::camera
@@ -46,6 +48,9 @@ namespace fnviso::camera
         float  g_distance = 1600.0f;
         DWORD  g_lastTick = 0;
         bool   g_keyDown[256] = {};
+        // Last rig transform, for screen rays.
+        bool   g_rigValid = false;
+        Vec3   g_rigPos{}, g_rigDir{}, g_rigRight{}, g_rigUp{};
 
         bool GameHasFocus()
         {
@@ -149,6 +154,9 @@ namespace fnviso::camera
 
             NiUpdateDataStub data{};
             reinterpret_cast<NiUpdateFn>(addr::NiAVObject_Update)(root, data);
+
+            g_rigPos = pos; g_rigDir = dir; g_rigRight = right; g_rigUp = up;
+            g_rigValid = true;
         }
 
         // HUDMainMenu keeps its tiles in an array at +0x28; slot 65 is "ReticleCenter"
@@ -200,6 +208,133 @@ namespace fnviso::camera
 
     bool IsActive() { return g_active; }
 
+    namespace
+    {
+        struct NiPoint3Raw { float x, y, z; };
+        using ViewPointToRayFn = void(__thiscall*)(void* cam, float vx, float vy, NiPoint3Raw* origin,
+                                                   NiPoint3Raw* dir);
+
+        // SEH-guarded copy so probing a wrong guess can never crash the game.
+        bool SafeRead(const void* src, void* dst, std::size_t n)
+        {
+            __try
+            {
+                std::memcpy(dst, src, n);
+                return true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return false;
+            }
+        }
+
+        bool SaneFrustum(const float* f)
+        {
+            return f[0] < -0.01f && f[1] > 0.01f && f[2] > 0.01f && f[3] < -0.01f &&
+                   f[4] > 0.0f && f[5] > f[4] * 10.0f && f[1] < 20.0f && f[2] < 20.0f;
+        }
+
+        std::uint8_t* g_camera = nullptr;
+        std::size_t g_frustumOffset = 0;
+        bool g_cameraLogged = false;
+
+        // The rendering NiCamera is the first child of the camera root.
+        // Offsets differ between references (decomp vs xNVSE), so try the
+        // candidates and keep the one whose frustum looks like a frustum and
+        // whose world position matches the rig we just wrote.
+        std::uint8_t* WorldCamera()
+        {
+            void* sceneGraph = WorldSceneGraph();
+            if (!sceneGraph)
+                return nullptr;
+            auto getRoot = reinterpret_cast<GetCameraRootFn>(addr::BSSceneGraph_GetCameraRoot);
+            auto* root = static_cast<std::uint8_t*>(getRoot(sceneGraph));
+            std::uint8_t* candidates[4] = {};
+            void** children = nullptr;
+            if (root && SafeRead(root + 0xA0, &children, 4) && children)
+                SafeRead(children, &candidates[0], 4);
+            auto* sg = static_cast<std::uint8_t*>(sceneGraph);
+            SafeRead(sg + 0xAC, &candidates[1], 4);
+            SafeRead(sg + 0xDC, &candidates[2], 4);
+            candidates[3] = root;
+            const std::size_t offsets[2] = { 0xDC, 0xEC };
+            for (int ci = 0; ci < 4; ++ci)
+            {
+                std::uint8_t* cam = candidates[ci];
+                if (!cam)
+                    continue;
+                float world[3] = {};
+                SafeRead(cam + 0x8C, world, sizeof(world));
+                for (std::size_t off : offsets)
+                {
+                    float f[6] = {};
+                    if (!SafeRead(cam + off, f, sizeof(f)))
+                        continue;
+                    const bool sane = SaneFrustum(f);
+                    if (!g_cameraLogged)
+                        _MESSAGE("Camera probe: cand %d %p +%X frustum %.3f %.3f %.3f %.3f n %.1f f %.0f world (%.0f %.0f %.0f) rig (%.0f %.0f %.0f)%s",
+                                 ci, cam, static_cast<unsigned>(off), f[0], f[1], f[2], f[3], f[4], f[5],
+                                 world[0], world[1], world[2], g_rigPos.x, g_rigPos.y, g_rigPos.z,
+                                 sane ? " <- sane" : "");
+                    if (sane && !g_camera)
+                    {
+                        g_camera = cam;
+                        g_frustumOffset = off;
+                    }
+                }
+            }
+            g_cameraLogged = true;
+            std::uint8_t* found = g_camera;
+            g_camera = nullptr; // re-probe each call (cheap); keeps up with cell changes
+            return found;
+        }
+    }
+
+    bool GetFrustum(float out[6])
+    {
+        auto* camera = WorldCamera();
+        if (!camera)
+            return false;
+        const float* f = reinterpret_cast<const float*>(camera + g_frustumOffset);
+        for (int i = 0; i < 6; ++i) out[i] = f[i];
+        return true;
+    }
+
+    bool ScreenRay(float sx, float sy, float origin[3], float dirOut[3])
+    {
+        if (!g_active || !g_rigValid)
+            return false;
+        auto* camera = WorldCamera();
+        if (!camera)
+            return false;
+        const float* frustum = reinterpret_cast<const float*>(camera + g_frustumOffset);
+        const float l = frustum[0], r = frustum[1], t = frustum[2], b = frustum[3];
+        const float vx = l + (r - l) * sx;          // left to right
+        const float vy = t - (t - b) * sy;          // top to bottom
+        // Let the camera build the ray from its own world transform, the way
+        // NiCamera::WindowPointToRay does.
+        NiPoint3Raw o{}, d{};
+        reinterpret_cast<ViewPointToRayFn>(addr::NiCamera_ViewPointToRay)(camera, vx, vy, &o, &d);
+        origin[0] = o.x; origin[1] = o.y; origin[2] = o.z;
+        dirOut[0] = d.x; dirOut[1] = d.y; dirOut[2] = d.z;
+        return true;
+    }
+
+    bool RigRay(float sx, float sy, float origin[3], float dirOut[3])
+    {
+        float f[6];
+        if (!g_active || !g_rigValid || !GetFrustum(f))
+            return false;
+        const float vx = f[0] + (f[1] - f[0]) * sx;
+        const float vy = f[2] - (f[2] - f[3]) * sy;
+        const Vec3 d = Normalize({ g_rigDir.x + g_rigRight.x * vx + g_rigUp.x * vy,
+                                   g_rigDir.y + g_rigRight.y * vx + g_rigUp.y * vy,
+                                   g_rigDir.z + g_rigRight.z * vx + g_rigUp.z * vy });
+        origin[0] = g_rigPos.x; origin[1] = g_rigPos.y; origin[2] = g_rigPos.z;
+        dirOut[0] = d.x; dirOut[1] = d.y; dirOut[2] = d.z;
+        return true;
+    }
+
     void RotateSteps(int steps) { g_targetYaw += steps * 45.0f * kDeg; }
 
     void ZoomSteps(int steps)
@@ -213,8 +348,11 @@ namespace fnviso::camera
         if (on && !g_detour.installed)
             return;
         g_active = on;
+        g_rigValid = false;
         if (!on && GetConfig().hideCrosshair)
             SetReticleVisible(true);
+        if (!on)
+            cursor::Hide();
         // The isometric view needs the player's body drawn, so force third person.
         PlayerCharacter* player = *g_thePlayer;
         if (on && player && !player->bThirdPerson)

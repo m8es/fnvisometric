@@ -29,8 +29,32 @@ namespace fnviso::addr
     constexpr std::uintptr_t MobileObject_SetHeading           = 0x00931B60;
 
     // --- Picking / mouse (M1) ---------------------------------------------
+    // ViewCaster::FindActivateREFR(const NiPoint3* origin, const NiPoint3* dir, float dist,
+    //                              float* outDist, bool* outFuzzy). The game's activation caster.
+    // src/havok/unplaced/viewcaster_o2_variant_od_oy_noo2_variant.cpp
+    constexpr std::uintptr_t ViewCaster_FindActivateREFR       = 0x00631D60;
     // NiPick::PickObjects. src/gamebryo2.2/corelibs/nicollision/nipick.cpp
     constexpr std::uintptr_t NiPick_PickObjects                = 0x00E98E20;
+    // NiPick::NiPick(uiResultsInitialSize, uiResultsGrowBy), thiscall. Object size 0x34.
+    constexpr std::uintptr_t NiPick_Ctor                       = 0x00E98F20;
+    // NiPick::~NiPick, thiscall.
+    constexpr std::uintptr_t NiPick_Dtor                       = 0x00E98FA0;
+    // TESObjectREFR::FindReferenceFor3D(NiAVObject*), cdecl.
+    constexpr std::uintptr_t TESObjectREFR_FindReferenceFor3D  = 0x0056F930;
+    // TES* g_TES. TES+0xC = pObjRoot, TES+0x10 = land root (console pick uses +0xC).
+    // NiCamera::ViewPointToRay(float vx, float vy, NiPoint3& origin, NiPoint3& dir), thiscall.
+    constexpr std::uintptr_t NiCamera_ViewPointToRay           = 0x00A703A0;
+    // TES::GetLandHeight(const NiPoint3& pos, float& outZ) -> bool, thiscall on g_TES.
+    // (decomp labels 0x004572E0 PickWorldDistance; the debug PDB links it to GetLandHeight
+    // and the body is the cell lookup + TESObjectLAND height query.)
+    constexpr std::uintptr_t TES_GetLandHeight                 = 0x004572E0;
+    // InterfaceManager cursor. Fields: +0x0C menu mode (1 = gameplay, 2 = menu),
+    // +0x28 cursor Tile*, +0x38/+0x40 cursor position in real screen pixels.
+    constexpr std::uintptr_t InterfaceManager_UpdateCursor      = 0x007118D0; // thiscall
+    constexpr std::uintptr_t InterfaceManager_SetCursorPos      = 0x007151B0; // thiscall (float x01, float y01)
+    constexpr std::uintptr_t InterfaceManager_GetRealScreenWidth  = 0x00706E50; // cdecl float()
+    constexpr std::uintptr_t InterfaceManager_GetRealScreenHeight = 0x00706E20; // cdecl float()
+    constexpr std::uintptr_t g_TES                             = 0x011DEA10;
 
     // --- Turn-based combat (M2/M3) ----------------------------------------
     // Actor::StartCombat. src/fallout/ai/actor.cpp

@@ -11,6 +11,8 @@
 #include "Addresses.h"
 #include "Config.h"
 #include "IsoCamera.h"
+#include "Cursor.h"
+#include "Picking.h"
 #include "Version.h"
 
 namespace fnviso::autotest
@@ -34,6 +36,33 @@ namespace fnviso::autotest
         void ZoomIn() { camera::ZoomSteps(2); }
         void ZoomOut() { camera::ZoomSteps(-4); }
         void CameraOff() { camera::SetActive(false); }
+        void CursorCrate() { cursor::SetPos(0.70f, 0.50f); }
+        void CursorGround() { cursor::SetPos(0.30f, 0.35f); }
+        void ClickGround() { cursor::Click(); }
+
+        // Pick at a grid of screen points and log what the game's activation caster finds.
+        void PickGrid()
+        {
+            const float pts[][2] = { {0.5f, 0.5f}, {0.5f, 0.35f}, {0.5f, 0.65f}, {0.3f, 0.5f}, {0.7f, 0.5f},
+                                     {0.2f, 0.2f}, {0.8f, 0.2f}, {0.2f, 0.8f}, {0.8f, 0.8f} };
+            float f[6];
+            if (camera::GetFrustum(f))
+                _MESSAGE("AutoTest:   frustum l %.4f r %.4f t %.4f b %.4f near %.1f far %.1f", f[0], f[1], f[2], f[3], f[4], f[5]);
+            for (const auto& p : pts)
+            {
+                float o[3], d[3], ro[3], rd[3];
+                if (camera::ScreenRay(p[0], p[1], o, d) && camera::RigRay(p[0], p[1], ro, rd))
+                    _MESSAGE("AutoTest:   ray (%.2f, %.2f) cam o(%.0f %.0f %.0f) d(%.3f %.3f %.3f) | rig o(%.0f %.0f %.0f) d(%.3f %.3f %.3f)",
+                             p[0], p[1], o[0], o[1], o[2], d[0], d[1], d[2], ro[0], ro[1], ro[2], rd[0], rd[1], rd[2]);
+                picking::Hit hit;
+                const DWORD t0 = GetTickCount();
+                picking::PickAt(p[0], p[1], hit);
+                const DWORD ms = GetTickCount() - t0;
+                char desc[256];
+                picking::Describe(hit, desc, sizeof(desc));
+                _MESSAGE("AutoTest:   pick (%.2f, %.2f) -> %s [%lu ms]", p[0], p[1], desc, ms);
+            }
+        }
 
         // Each step runs its action, waits kStepWaitMs, then takes a screenshot.
         const Step kSteps[] = {
@@ -42,6 +71,10 @@ namespace fnviso::autotest
             { "03_rotated_back", RotateBack },
             { "04_zoom_in",   ZoomIn },
             { "05_zoom_out",  ZoomOut },
+            { "05b_pick",     PickGrid },
+            { "05c_cursor_crate",  CursorCrate },
+            { "05d_cursor_ground", CursorGround },
+            { "05e_click_ground",  ClickGround },
             { "06_vanilla",   CameraOff },
         };
         constexpr DWORD kMenuWaitMs   = 8000;
@@ -87,6 +120,14 @@ namespace fnviso::autotest
             _MESSAGE("AutoTest:   camera %s, player heading %.1f deg",
                      camera::IsActive() ? "iso" : "vanilla",
                      player ? player->rotZ * 57.2957795f : -1.0f);
+            float cx = -1.0f, cy = -1.0f, hp[3] = {};
+            cursor::GetPos(cx, cy);
+            TESObjectREFR* hov = cursor::Hovered();
+            const bool hit = cursor::HoverPoint(hp);
+            _MESSAGE("AutoTest:   cursor (%.3f, %.3f), hovered %08X \"%s\", point %s(%.0f, %.0f, %.0f)",
+                     cx, cy, hov ? hov->refID : 0u,
+                     hov && hov->baseForm && hov->baseForm->GetTheName() ? hov->baseForm->GetTheName() : "",
+                     hit ? "" : "none ", hp[0], hp[1], hp[2]);
         }
 
         void Finish(const char* why)
@@ -181,4 +222,6 @@ namespace fnviso::autotest
             break;
         }
     }
+
+    void RunConsoleLine(const char* line) { RunConsole(line); }
 }

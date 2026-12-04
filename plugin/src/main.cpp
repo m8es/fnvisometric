@@ -10,6 +10,7 @@
 #include "Addresses.h"
 #include "Config.h"
 #include "IsoCamera.h"
+#include "Cursor.h"
 #include "AutoTest.h"
 
 IDebugLog     gLog("FNVIsometric.log");
@@ -45,6 +46,11 @@ namespace
             fnviso::autotest::OnGameLoaded();
             break;
         case NVSEMessagingInterface::kMessage_MainGameLoop:
+            // The cursor and its hover pick run here, not in the camera hook: during the
+            // player update the camera still holds a narrower FOV than the one rendered,
+            // which skews screen rays away from the centre.
+            if (fnviso::camera::IsActive())
+                fnviso::cursor::Update();
             fnviso::autotest::OnMainLoop();
             break;
         default:

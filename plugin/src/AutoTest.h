@@ -12,4 +12,6 @@ namespace fnviso::autotest
     void Init(NVSEConsoleInterface* console);
     void OnMainLoop();       // every frame
     void OnGameLoaded();     // after PostLoadGame
+    // Runs one console line through xNVSE (also used outside tests). Logs it.
+    void RunConsoleLine(const char* line);
 }
