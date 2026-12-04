@@ -7,7 +7,7 @@
 
 #include "common/IDebugLog.h"
 #include "nvse/GameObjects.h"
-#include "nvse/GameSettings.h"
+#include "nvse/GameUI.h"
 
 #include "Addresses.h"
 #include "Config.h"
@@ -45,7 +45,6 @@ namespace fnviso::camera
         float  g_targetYaw = 45.0f * kDeg;   // snapped target yaw
         float  g_distance = 1600.0f;
         DWORD  g_lastTick = 0;
-        double g_savedCrosshair = -1.0;      // bCrosshair:GamePlay before we hid it
         bool   g_keyDown[256] = {};
 
         bool GameHasFocus()
@@ -152,24 +151,22 @@ namespace fnviso::camera
             reinterpret_cast<NiUpdateFn>(addr::NiAVObject_Update)(root, data);
         }
 
-        void SetCrosshairHidden(bool hide)
+        // HUDMainMenu keeps its tiles in an array at +0x28; slot 65 is "ReticleCenter"
+        // (decomp: src/fallout/interface/menus/hudmainmenu_ctx_variant.cpp). The HUD
+        // rewrites its visibility on every HUD-mode change, so we hide it every frame.
+        constexpr std::size_t kHudTilesOffset = 0x28;
+        constexpr int kHudReticleTile = 65;
+        constexpr std::uint32_t kTileValueVisible = 0x0FA3;
+        using TileSetFloatFn = void(__thiscall*)(void* tile, std::uint32_t id, float value, bool propagate);
+
+        void SetReticleVisible(bool visible)
         {
-            Setting* setting = nullptr;
-            if (!GetIniSetting("bCrosshair:GamePlay", &setting) || !setting)
+            void* hud = InterfaceManager::GetMenuByType(1004);
+            if (!hud)
                 return;
-            if (hide)
-            {
-                double current = 1.0;
-                setting->Get(current);
-                if (g_savedCrosshair < 0.0)
-                    g_savedCrosshair = current;
-                setting->Set(0.0);
-            }
-            else if (g_savedCrosshair >= 0.0)
-            {
-                setting->Set(g_savedCrosshair);
-                g_savedCrosshair = -1.0;
-            }
+            void* tile = reinterpret_cast<void**>(static_cast<std::uint8_t*>(hud) + kHudTilesOffset)[kHudReticleTile];
+            if (tile)
+                reinterpret_cast<TileSetFloatFn>(addr::Tile_SetFloat)(tile, kTileValueVisible, visible ? 1.0f : 0.0f, true);
         }
 
         void __fastcall Hook_UpdateCamera(void* player, void* /*edx*/, bool force, bool skip)
@@ -177,7 +174,11 @@ namespace fnviso::camera
             reinterpret_cast<UpdateCameraFn>(g_detour.trampoline)(player, force, skip);
             HandleInput();
             if (g_active)
+            {
                 ApplyRig();
+                if (GetConfig().hideCrosshair)
+                    SetReticleVisible(false);
+            }
         }
     }
 
@@ -212,8 +213,8 @@ namespace fnviso::camera
         if (on && !g_detour.installed)
             return;
         g_active = on;
-        if (GetConfig().hideCrosshair)
-            SetCrosshairHidden(on);
+        if (!on && GetConfig().hideCrosshair)
+            SetReticleVisible(true);
         // The isometric view needs the player's body drawn, so force third person.
         PlayerCharacter* player = *g_thePlayer;
         if (on && player && !player->bThirdPerson)

@@ -7,7 +7,6 @@
 #include "nvse/PluginAPI.h"
 #include "nvse/GameAPI.h"
 #include "nvse/GameObjects.h"
-#include "nvse/GameSettings.h"
 
 #include "Addresses.h"
 #include "Config.h"
@@ -84,14 +83,10 @@ namespace fnviso::autotest
             const bool ok = attrs != INVALID_FILE_ATTRIBUTES;
             g_shots += ok ? 1 : 0;
             _MESSAGE("AutoTest: screenshot %s -> %s", path, ok ? "OK" : "MISSING (is bAllowScreenShot=1 and MSAA off?)");
-            double crosshair = -1.0;
-            Setting* setting = nullptr;
-            if (GetIniSetting("bCrosshair:GamePlay", &setting) && setting)
-                setting->Get(crosshair);
             PlayerCharacter* player = *g_thePlayer;
-            _MESSAGE("AutoTest:   camera %s, player heading %.1f deg, bCrosshair %.0f",
+            _MESSAGE("AutoTest:   camera %s, player heading %.1f deg",
                      camera::IsActive() ? "iso" : "vanilla",
-                     player ? player->rotZ * 57.2957795f : -1.0f, crosshair);
+                     player ? player->rotZ * 57.2957795f : -1.0f);
         }
 
         void Finish(const char* why)

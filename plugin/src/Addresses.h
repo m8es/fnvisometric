@@ -46,6 +46,10 @@ namespace fnviso::addr
     constexpr std::uintptr_t VATSMenu_GetTargetPart            = 0x007F3CF0;
     constexpr std::uintptr_t VATSMenu_SetLimb                  = 0x007F3B40;
 
+    // --- UI ----------------------------------------------------------------
+    // Tile::SetFloat(UInt32 valueID, float, bool propagate). xNVSE GameTiles.h
+    constexpr std::uintptr_t Tile_SetFloat                     = 0x00A012D0;
+
     // --- Tools -----------------------------------------------------------
     // SaveScreenshot(const char* path), cdecl. Writes a .bmp of the back buffer.
     // src/staging/blk_00860000_od.cpp. Needs bAllowScreenShot=1 and no MSAA.

@@ -99,6 +99,7 @@
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTasks.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTiles.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTypes.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameUI.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\NiTypes.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\printf.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\SafeWrite.cpp" />
