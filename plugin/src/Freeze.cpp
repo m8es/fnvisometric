@@ -15,8 +15,10 @@ namespace fnviso::freeze
         constexpr std::uintptr_t kActorUpdate = 0x00888B50;          // Actor::Update(float)
         constexpr std::uintptr_t kActorUpdateMovement = 0x00886CB0;  // Actor::UpdateMovement(float, int)
         constexpr std::uintptr_t kActorUpdateAnimation = 0x00888070; // Actor::UpdateAnimation(float)
+        constexpr std::uintptr_t kActorUpdateActorMover = 0x008B3230; // Actor::UpdateActorMover(float)
+        constexpr std::uintptr_t kActorClearMoveModeAll = 0x00884C60; // Actor::ClearMoveModeAll() -> ActorMover::StopMoving
 
-        Detour g_update, g_movement, g_animation;
+        Detour g_update, g_movement, g_animation, g_mover;
         bool g_ok = false;
         // Small list; lookups happen per actor per frame, linear is fine for a fight.
         std::vector<Actor*> g_frozen;
@@ -45,6 +47,11 @@ namespace fnviso::freeze
             if (!Frozen(actor))
                 reinterpret_cast<F1>(g_animation.trampoline)(actor, dt);
         }
+        void __fastcall Hook_Mover(void* actor, void*, float dt)
+        {
+            if (!Frozen(actor))
+                reinterpret_cast<F1>(g_mover.trampoline)(actor, dt);
+        }
     }
 
     bool Install()
@@ -57,10 +64,13 @@ namespace fnviso::freeze
                                      "Actor::UpdateMovement");
         const bool c = InstallDetour(g_animation, kActorUpdateAnimation, reinterpret_cast<void*>(&Hook_Animation),
                                      "Actor::UpdateAnimation");
+        LogBytes("Actor::UpdateActorMover", kActorUpdateActorMover, 16);
+        const bool d = InstallDetour(g_mover, kActorUpdateActorMover, reinterpret_cast<void*>(&Hook_Mover),
+                                     "Actor::UpdateActorMover");
         // Actor::Update is the one that matters (AI, combat, actions); movement and
         // animation make the stop look complete but are optional.
         g_ok = a;
-        _MESSAGE("Freeze hooks: update %d, movement %d, animation %d", a, b, c);
+        _MESSAGE("Freeze hooks: update %d, movement %d, animation %d, mover %d", a, b, c, d);
         return g_ok;
     }
 
@@ -70,7 +80,12 @@ namespace fnviso::freeze
     {
         auto it = std::find(g_frozen.begin(), g_frozen.end(), actor);
         if (frozen && it == g_frozen.end())
+        {
             g_frozen.push_back(actor);
+            // Drop any path/velocity in progress so it doesn't coast on while stopped.
+            using Fn = void(__thiscall*)(Actor*);
+            reinterpret_cast<Fn>(kActorClearMoveModeAll)(actor);
+        }
         else if (!frozen && it != g_frozen.end())
             g_frozen.erase(it);
     }
