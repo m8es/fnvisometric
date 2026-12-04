@@ -374,6 +374,83 @@ namespace fnviso::autotest
             _MESSAGE("AutoTest:   %u bottles/cans in the cells around the player, breakable base %08X", found, breakable);
             return breakable;
         }
+        // What makes Sunny's bottles count: dump the bottle's script (variables, event bytecode).
+        void DumpScript(TESForm* base)
+        {
+            auto* sf = base ? DYNAMIC_CAST(base, TESForm, TESScriptableForm) : nullptr;
+            Script* sc = sf ? sf->script : nullptr;
+            if (!sc)
+            {
+                _MESSAGE("AutoTest:   base %08X has no script", base ? base->refID : 0u);
+                return;
+            }
+            _MESSAGE("AutoTest:   base %08X script %08X, %u bytes, %u vars, text %s", base->refID, sc->refID,
+                     sc->info.dataLength, sc->info.varCount, sc->text ? "yes" : "no");
+            if (sc->text)
+                _MESSAGE("AutoTest:   script text: %.1500s", sc->text);
+            for (auto* v = sc->varList.Head(); v; v = v->next)
+                if (v->data)
+                    _MESSAGE("AutoTest:   script var %u \"%s\"", v->data->idx, v->data->name.CStr());
+            const UInt8* d = static_cast<const UInt8*>(sc->data);
+            const UInt32 n = d ? (sc->info.dataLength < 512 ? sc->info.dataLength : 512) : 0;
+            char hex[3 * 64 + 1];
+            for (UInt32 i = 0; i < n; i += 64)
+            {
+                int k = 0;
+                for (UInt32 j = i; j < n && j < i + 64; ++j)
+                    k += std::snprintf(hex + k, sizeof(hex) - k, "%02X ", d[j]);
+                _MESSAGE("AutoTest:   script %04X: %s", i, hex);
+            }
+        }
+        // One of Sunny's real fence bottles, enabled for the test (never saved).
+        TESObjectREFR* g_fenceBottle = nullptr;
+        float g_fenceWas[3] = {};
+        void FenceBottleGo()
+        {
+            g_fenceBottle = nullptr;
+            TESForm* f = LookupFormByID(0x0010A204);
+            if (!f || f->typeID != kFormType_TESObjectREFR)
+            {
+                _MESSAGE("AutoTest:   fence bottle 0010A204 not found");
+                return;
+            }
+            g_fenceBottle = static_cast<TESObjectREFR*>(f);
+            DumpScript(g_fenceBottle->baseForm);
+            RunConsole("0010A204.enable");
+            // Stand 400 units south of the fence, facing it (Sunny's spot is about there).
+            char line[96];
+            std::snprintf(line, sizeof(line), "player.setpos x %.0f", g_fenceBottle->posX);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.setpos y %.0f", g_fenceBottle->posY - 400.0f);
+            RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.setpos z %.0f", g_fenceBottle->posZ);
+            RunConsole(line);
+            RunConsole("player.setangle z 0");
+        }
+        void FenceBottleShoot()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (!g_fenceBottle || !p)
+                return;
+            g_fenceWas[0] = g_fenceBottle->posX; g_fenceWas[1] = g_fenceBottle->posY; g_fenceWas[2] = g_fenceBottle->posZ;
+            _MESSAGE("AutoTest:   fence bottle at (%.0f, %.0f, %.0f), disabled %d, 3D %p, player at (%.0f, %.0f, %.0f)",
+                     g_fenceBottle->posX, g_fenceBottle->posY, g_fenceBottle->posZ, (g_fenceBottle->flags & 0x800) ? 1 : 0,
+                     static_cast<void*>(g_fenceBottle->GetNiNode()), p->posX, p->posY, p->posZ);
+            float pt[3] = { g_fenceBottle->posX, g_fenceBottle->posY, g_fenceBottle->posZ + 2.0f };
+            cursor::ShotPoint(g_fenceBottle, pt);
+            _MESSAGE("AutoTest:   free shot at the fence bottle -> %s", attack::StartAtPoint(pt, g_fenceBottle) ? "started" : "refused");
+        }
+        void FenceBottleAfter()
+        {
+            if (!g_fenceBottle)
+                return;
+            const float dx = g_fenceBottle->posX - g_fenceWas[0], dy = g_fenceBottle->posY - g_fenceWas[1],
+                        dz = g_fenceBottle->posZ - g_fenceWas[2];
+            _MESSAGE("AutoTest:   fence bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p",
+                     std::sqrt(dx * dx + dy * dy + dz * dz), dx, dy, dz, (g_fenceBottle->flags & 0x800) ? 1 : 0,
+                     static_cast<void*>(g_fenceBottle->GetNiNode()));
+        }
+
         void BottleSpawn()
         {
             RunConsole("killall");
@@ -644,6 +721,9 @@ namespace fnviso::autotest
             { "10c_bottle_after",  BottleAfter, 1000 },
             { "10d_bottle_shoot2", BottleShoot, 2500 },
             { "10e_bottle_after2", BottleAfter, 1000 },
+            { "10f_fence_go",      FenceBottleGo, 3000 },
+            { "10g_fence_shoot",   FenceBottleShoot, 2500 },
+            { "10h_fence_after",   FenceBottleAfter, 1500 },
             { "09a_clear_foes",    ClearFoes, 4000 },
             { "09b_map_open",      MapOpen, 1500 },
             { "09c_map_hover",     MapHover, 800 },

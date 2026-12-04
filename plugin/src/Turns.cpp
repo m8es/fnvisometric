@@ -478,7 +478,7 @@ namespace fnviso::turns
         float cost = attack::CostFor(reinterpret_cast<Actor*>(*g_thePlayer));
         if (part >= 0)
             cost *= attack::kAimedCostMult;
-        if (g_ap < cost)
+        if (std::round(g_ap) < std::round(cost))   // as shown: "17 AP left, costs 17" is enough
         {
             _MESSAGE("Turns: attack refused, %.0f AP left and it costs %.0f", g_ap, cost);
             Hud("Not enough AP (%.0f of %.0f)", g_ap, cost);
