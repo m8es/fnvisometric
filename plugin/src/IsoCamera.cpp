@@ -129,6 +129,14 @@ namespace fnviso::camera
 
             const Config& c = GetConfig();
 
+            // The iso view must draw the third-person body. Anything that flips the
+            // player to first person (scripts, DisablePlayerControls POV, F key) is undone.
+            if (!player->bThirdPerson)
+            {
+                using SetFirstPersonFn = bool(__thiscall*)(void*, bool);
+                reinterpret_cast<SetFirstPersonFn>(addr::PlayerCharacter_SetFirstPerson)(player, false);
+            }
+
             // Ease yaw toward the snapped target so rotation reads as a smooth turn.
             const DWORD now = GetTickCount();
             const float dt = g_lastTick ? (std::min)(0.1f, (now - g_lastTick) / 1000.0f) : 0.0f;
