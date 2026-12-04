@@ -34,7 +34,7 @@ namespace fnviso::attack
         constexpr float kMeleeRange = 150.0f;       // units, center to center
         constexpr DWORD kFaceMs = 200;              // turn toward the target before swinging
         constexpr DWORD kReadyMs = 700;             // after the weapon is out, before swinging
-        constexpr DWORD kDrawMaxMs = 4500;          // give up waiting for the draw
+        constexpr DWORD kDrawMaxMs = 2500;          // give up waiting for the draw
         constexpr DWORD kPressMs = 250;             // how long the attack key is held
         constexpr DWORD kRangedHoldMaxMs = 600;     // longest trigger hold waiting for a shot
         constexpr DWORD kSwingTimeoutMs = 3000;
@@ -175,6 +175,31 @@ namespace fnviso::attack
             }
             return found;
         }
+
+        int SafeAnimAction(Actor* a)
+        {
+            __try
+            {
+                return a && a->baseProcess ? a->baseProcess->GetCurrentAnimAction() : -9;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return -8;
+            }
+        }
+        int SafeWeaponOut(Actor* a)
+        {
+            __try
+            {
+                return a->IsWeaponOut() ? 1 : 0;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return -1;
+            }
+        }
+        DWORD g_lastTrace = 0;
+        int g_lastTraceKey = 0x7FFFFFFF;
 
         float SafeWeaponCost(TESObjectWEAP* w)
         {
@@ -342,6 +367,19 @@ namespace fnviso::attack
         }
         const DWORD now = GetTickCount();
         const DWORD inPhase = now - g_phaseStart;
+        {
+            // Diagnostic trace: weapon-out flag, anim action (0 equip, 1 unequip, 2 attack ...,
+            // 9 reload, -1 none), attacking; logged on change, at most every 100 ms.
+            const int wo = SafeWeaponOut(player), aa = SafeAnimAction(player), at = IsAttacking(player) ? 1 : 0;
+            const int key = (static_cast<int>(g_phase) << 16) | ((wo & 3) << 12) | ((aa & 0xFF) << 4) | at;
+            if (key != g_lastTraceKey && now - g_lastTrace >= 100)
+            {
+                g_lastTraceKey = key;
+                g_lastTrace = now;
+                _MESSAGE("Attack:   t=%lu phase %d weaponOut %d animAction %d attacking %d", now - g_startTick,
+                         static_cast<int>(g_phase), wo, aa, at);
+            }
+        }
         switch (g_phase)
         {
         case Phase::Approach:
