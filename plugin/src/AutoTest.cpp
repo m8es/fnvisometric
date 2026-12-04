@@ -441,6 +441,15 @@ namespace fnviso::autotest
             std::snprintf(path, sizeof(path), "%s\\%s_%s.bmp",
                           c.autoTestShotDir[0] ? c.autoTestShotDir : ".", FNVISO_VERSION_STRING, name);
             CreateDirectoryA(c.autoTestShotDir[0] ? c.autoTestShotDir : ".", nullptr);
+            // A screenshot while Windows switches desktops (lock screen coming or going)
+            // faulted in the renderer (0x008788DE): only shoot while the game is in front.
+            DWORD pid = 0;
+            GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+            if (pid != GetCurrentProcessId())
+            {
+                _MESSAGE("AutoTest: screenshot %s skipped (game window not in front)", name);
+                return;
+            }
             reinterpret_cast<SaveScreenshotFn>(addr::SaveScreenshot)(path);
             const DWORD attrs = GetFileAttributesA(path);
             const bool ok = attrs != INVALID_FILE_ATTRIBUTES;
