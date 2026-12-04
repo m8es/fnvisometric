@@ -9,6 +9,7 @@
 #include "common/IDebugLog.h"
 #include "nvse/GameObjects.h"
 #include "nvse/GameForms.h"
+#include "nvse/GameOSDepend.h"
 
 #include "AutoTest.h"
 #include "Config.h"
@@ -106,7 +107,20 @@ namespace fnviso::turns
             if (enabled == !g_controlsDisabled)
                 return;
             g_controlsDisabled = !enabled;
-            autotest::RunConsoleLine(enabled ? "EnablePlayerControls" : "DisablePlayerControls");
+            // NPCs will not attack a player whose *movement* control is disabled
+            // (Actor::UpdateCombat checks PlayerCharacter+0x680 bit 1). So keep that
+            // flag clear, disable everything else, and block the walk keys ourselves.
+            autotest::RunConsoleLine(enabled ? "EnablePlayerControls" : "DisablePlayerControls 0 1 1 1 1 1 1");
+            OSInputGlobals* in = *g_OSInputGlobals;
+            for (int ctl = 0; ctl < 4; ++ctl) // forward, back, strafe left, strafe right
+            {
+                const unsigned key = in ? in->keyBinds[OSInputGlobals::kControlType_Keyboard][ctl] : 0xFF;
+                if (key == 0 || key == 0xFF)
+                    continue;
+                char line[32];
+                std::snprintf(line, sizeof(line), "%s %u", enabled ? "EnableKey" : "DisableKey", key);
+                autotest::RunConsoleLine(line);
+            }
             if (!enabled)
                 move::Stop("not your turn");
         }
