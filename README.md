@@ -61,6 +61,10 @@ windowed.
 - xNVSE 6.4.9 or newer
 - Later milestones: JIP LN NVSE, JohnnyGuitar NVSE, UIO
 
+## Road map
+
+The phases (proof of concept, UI makeover, stable mechanics, quest compatibility, polish, TTW, quest-mod patches, patches on request) are in [docs/ROADMAP.md](docs/ROADMAP.md). The milestones below are the building blocks of phases 1 and 2.
+
 ## Milestones
 
 | | Milestone | Status |
