@@ -30,7 +30,7 @@ namespace fnviso::talkinghead
                     return;
                 Tile::Value* w = name->GetValue(Tile::kTileValue_width);
                 // The label is right-justified: x is where the text ends.
-                float x = 640.0f + (w && w->num > 0 ? w->num : 0.0f) * 0.5f;
+                float x = 635.0f + (w && w->num > 0 ? w->num : 0.0f) * 0.5f;
                 using Fn = void(__thiscall*)(Tile*, UInt32, float, bool);
                 Tile::Value* cx = name->GetValue(Tile::kTileValue_x);
                 Tile::Value* cy = name->GetValue(Tile::kTileValue_y);
