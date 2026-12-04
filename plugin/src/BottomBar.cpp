@@ -92,8 +92,8 @@ namespace fnviso::bar
             { "HitPoints",    Tile::kTileValue_visible, 0.0f,    nullptr, 0, false },
             // ActionPoints also holds the weapon condition (CND) meter, and the ammo
             // counter sits next to it: shift both right of the bar, hide only the AP parts.
-            { "ActionPoints", Tile::kTileValue_x,       994.0f,  nullptr, 0, false },
-            { "AmmoTypeLabel", Tile::kTileValue_x,      1144.0f, nullptr, 0, false },
+            { "ActionPoints", Tile::kTileValue_x,       1004.0f,  nullptr, 0, false },
+            { "AmmoTypeLabel", Tile::kTileValue_x,      1058.0f, nullptr, 0, false },
             { "Info",         Tile::kTileValue_y,       700.0f,  nullptr, 0, false },
             { "EnemyHealth",  Tile::kTileValue_y,       752.0f,  nullptr, 0, false },
             { "Subtitles",    Tile::kTileValue_y,       580.0f,  nullptr, 0, false },
