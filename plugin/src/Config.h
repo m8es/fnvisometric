@@ -1,0 +1,34 @@
+#pragma once
+// Settings read from Data\NVSE\Plugins\FNVIsometric.ini (shipped in the mod folder).
+
+namespace fnviso
+{
+    struct Config
+    {
+        bool  cameraEnabledOnLoad = true;   // start in isometric view after loading a save
+        float pitchDegrees        = 55.0f;  // angle below the horizon
+        float startYawDegrees     = 45.0f;  // 0 = looking north, clockwise
+        float distance            = 1150.0f;// game units from the focus point (about 70 units = 1 m)
+        float minDistance         = 450.0f;
+        float maxDistance         = 3200.0f;
+        float zoomStep            = 150.0f;
+        float focusHeight         = 90.0f;  // look at the player's chest, not the feet
+        float rotateSpeed         = 10.0f;  // how fast yaw eases to the target, per second
+        bool  hideCrosshair       = true;   // the aiming reticle means nothing from above
+        bool  lockHeadingToCamera = true;   // WASD move relative to the screen
+        int   keyToggle           = 0x79;   // VK_F10
+        int   keyRotateLeft       = 0xDB;   // VK_OEM_4  '['
+        int   keyRotateRight      = 0xDD;   // VK_OEM_6  ']'
+        int   keyZoomIn           = 0xBB;   // VK_OEM_PLUS '='
+        int   keyZoomOut          = 0xBD;   // VK_OEM_MINUS '-'
+
+        // Unattended test run (for testing on the dev PC with nobody at the keyboard).
+        bool        autoTest = false;
+        char        autoTestSave[260] = {};      // save name as shown in the load menu, without extension
+        char        autoTestShotDir[260] = {};   // folder for .bmp screenshots
+        bool        autoTestQuit = true;         // quit the game when the run ends
+    };
+
+    const Config& GetConfig();
+    void LoadConfig();
+}

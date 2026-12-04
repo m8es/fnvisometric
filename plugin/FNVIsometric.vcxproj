@@ -80,6 +80,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\Config.cpp" />
+    <ClCompile Include="src\AutoTest.cpp" />
+    <ClCompile Include="src\Detour.cpp" />
+    <ClCompile Include="src\IsoCamera.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\containers.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameAPI.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameBSExtraData.cpp" />
@@ -95,6 +99,7 @@
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTasks.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTiles.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\GameTypes.cpp" />
+    <ClCompile Include="$(XNVSEDir)nvse\nvse\GameUI.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\NiTypes.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\printf.cpp" />
     <ClCompile Include="$(XNVSEDir)nvse\nvse\SafeWrite.cpp" />
@@ -104,6 +109,10 @@
   <ItemGroup>
     <ClInclude Include="src\Addresses.h" />
     <ClInclude Include="src\Version.h" />
+    <ClInclude Include="src\Config.h" />
+    <ClInclude Include="src\AutoTest.h" />
+    <ClInclude Include="src\Detour.h" />
+    <ClInclude Include="src\IsoCamera.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="exports.def" />
@@ -122,6 +131,7 @@
     <MakeDir Directories="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" />
     <Copy SourceFiles="$(OutDir)$(TargetName).pdb" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="Exists('$(OutDir)$(TargetName).pdb')" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\mod\NVSE\Plugins\FNVIsometric.ini" DestinationFolder="$(FNVIsoModDir)NVSE\Plugins" Condition="!Exists('$(FNVIsoModDir)NVSE\Plugins\FNVIsometric.ini')" />
     <Message Importance="high" Text="FNV Isometric deployed to $(FNVIsoModDir)NVSE\Plugins" />
   </Target>
 </Project>
