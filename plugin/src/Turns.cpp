@@ -123,6 +123,15 @@ namespace fnviso::turns
             for (auto& o : g_order)
                 if (o.actor != reinterpret_cast<Actor*>(player))
                     Restrain(o.actor, o.actor != c.actor);
+            if (c.actor != reinterpret_cast<Actor*>(player))
+            {
+                // Released from SetRestrained, the AI does not pick its fight back up by itself.
+                char line[64];
+                std::snprintf(line, sizeof(line), "%08X.StartCombat player", c.refID);
+                autotest::RunConsoleLine(line);
+                std::snprintf(line, sizeof(line), "%08X.EvaluatePackage", c.refID);
+                autotest::RunConsoleLine(line);
+            }
             if (c.actor == reinterpret_cast<Actor*>(player))
             {
                 g_ap = AV(c.actor, kAV_ActionPoints);
