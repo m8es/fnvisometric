@@ -26,6 +26,9 @@ namespace fnviso::attack
         constexpr std::uintptr_t kWeaponAttackAP = 0x0066DCE0;
         // Actor::IsAttacking (thiscall): anim action 2..6. src/fallout/ai/actor.cpp
         constexpr std::uintptr_t kActorIsAttacking = 0x00894900;
+        // Actor::FindMeleeTarget (thiscall, returns the ref the swing connects with).
+        // Called from Actor::MeleeAttack 0x00899200. src/fallout/ai/actor.cpp
+        constexpr std::uintptr_t kFindMeleeTarget = 0x008990F0;
 
         constexpr float kUnarmedCost = 20.0f;       // creature natural attacks, fallback
         constexpr float kMeleeRange = 150.0f;       // units, center to center
@@ -40,6 +43,9 @@ namespace fnviso::attack
         enum class Phase { Idle, Approach, Face, Draw, Press, Swing };
 
         Detour g_launch;
+        Detour g_findMelee;
+        int g_meleeWhiffs = 0;
+        int g_forceChance = -1;
         Phase g_phase = Phase::Idle;
         Actor* g_target = nullptr;
         UInt32 g_targetId = 0;
@@ -151,6 +157,23 @@ namespace fnviso::attack
                                                                    spreadHeading, spreadLooking, cell);
         }
 
+        using FindMeleeFn = void*(__thiscall*)(Actor*);
+
+        // A melee swing that lost its to-hit roll connects with nothing: the
+        // animation and swing sound play, no damage lands (Fallout-style miss).
+        void* __fastcall Hook_FindMeleeTarget(Actor* self, void*)
+        {
+            void* found = reinterpret_cast<FindMeleeFn>(g_findMelee.trampoline)(self);
+            if (found && self == reinterpret_cast<Actor*>(Player()) && g_target && !g_willHit &&
+                (g_phase == Phase::Press || g_phase == Phase::Swing))
+            {
+                if (g_meleeWhiffs++ == 0)
+                    _MESSAGE("Attack: melee swing at %08X whiffs (MISS roll, %d%%)", g_targetId, g_lastChance);
+                return nullptr;
+            }
+            return found;
+        }
+
         float SafeWeaponCost(TESObjectWEAP* w)
         {
             using Fn = float(__cdecl*)(TESObjectWEAP*, bool, bool);
@@ -170,7 +193,10 @@ namespace fnviso::attack
         LogBytes("Projectile::Launch", kProjectileLaunch, 16);
         const bool ok = InstallDetour(g_launch, kProjectileLaunch, reinterpret_cast<void*>(&Hook_Launch),
                                       "Projectile::Launch");
-        _MESSAGE("Attack hooks: projectile aim %d", ok);
+        LogBytes("Actor::FindMeleeTarget", kFindMeleeTarget, 16);
+        const bool okMelee = InstallDetour(g_findMelee, kFindMeleeTarget,
+                                           reinterpret_cast<void*>(&Hook_FindMeleeTarget), "Actor::FindMeleeTarget");
+        _MESSAGE("Attack hooks: projectile aim %d, melee miss %d", ok, okMelee);
         return ok;
     }
 
@@ -216,6 +242,8 @@ namespace fnviso::attack
         Finish();
     }
 
+    void TestForceChance(int pct) { g_forceChance = pct; }
+
     int HitChance(Actor* attacker, Actor* target)
     {
         // Close to Fallout 2: weapon skill, + Perception-scaled range allowance,
@@ -258,9 +286,10 @@ namespace fnviso::attack
         g_sawAttack = false;
         g_aimedShots = 0;
         g_retries = 0;
+        g_meleeWhiffs = 0;
         // Fallout-style to-hit roll for ranged attacks; a miss steers the shot
         // just wide of the target (enough to clear a man-sized body at range).
-        g_lastChance = HitChance(player, target);
+        g_lastChance = g_forceChance >= 0 ? g_forceChance : HitChance(player, target);
         g_willHit = static_cast<int>(GetTickCount() * 2654435761u % 100u) < g_lastChance;
         {
             const float d = (std::max)(Dist2D(player, target), 64.0f);
@@ -271,7 +300,7 @@ namespace fnviso::attack
         }
         _MESSAGE("Attack: %08X at %.0f units with %s (cost %.0f AP, %d%% to hit, rolled %s)", g_targetId,
                  Dist2D(player, target), w ? "weapon" : "unarmed", CostFor(player), g_lastChance,
-                 IsMelee(w) ? "n/a (melee)" : g_willHit ? "hit" : "miss");
+                 g_willHit ? "hit" : "miss");
         const float dist = Dist2D(player, target);
 
         if (IsMelee(w) && dist > kMeleeRange)
@@ -291,6 +320,10 @@ namespace fnviso::attack
         if (g_phase == Phase::Idle || g_phase == Phase::Approach || !g_target || !player)
             return false;
         heading = std::atan2(g_target->posX - player->posX, g_target->posY - player->posY);
+        // Without the melee hook, a lost roll swings wide of the target instead.
+        if (!g_findMelee.installed && !g_willHit && (g_phase == Phase::Press || g_phase == Phase::Swing) &&
+            IsMelee(player->GetEquippedWeapon()))
+            heading += g_missYaw > 0 ? 1.2f : -1.2f;
         return true;
     }
 

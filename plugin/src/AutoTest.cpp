@@ -15,6 +15,7 @@
 #include "nvse/GameTypes.h"
 
 #include "Addresses.h"
+#include "Attack.h"
 #include "Config.h"
 #include "IsoCamera.h"
 #include "Cursor.h"
@@ -114,6 +115,45 @@ namespace fnviso::autotest
             RunConsole(line);
             std::snprintf(line, sizeof(line), "player.equipitem %08X 0 1", weapId);
             RunConsole(line);
+        }
+
+        void CombatAttack();
+
+        // Melee test: a one-handed melee weapon (type 1) with a name and a value.
+        void ArmMelee()
+        {
+            for (UInt32 id = 0x800; id < 0x00200000; ++id)
+            {
+                TESForm* f = LookupFormByID(id);
+                if (!f || f->typeID != kFormType_TESObjectWEAP)
+                    continue;
+                auto* w = static_cast<TESObjectWEAP*>(f);
+                if (w->eWeaponType != 1 || w->value.value == 0)
+                    continue;
+                const char* name = GetFullName(w);
+                if (!name || !*name || !std::strcmp(name, "<no name>"))
+                    continue;
+                _MESSAGE("AutoTest:   arming melee \"%s\" %08X", name, id);
+                char line[96];
+                std::snprintf(line, sizeof(line), "player.additem %08X 1", id);
+                RunConsole(line);
+                std::snprintf(line, sizeof(line), "player.equipitem %08X 0 1", id);
+                RunConsole(line);
+                return;
+            }
+            _MESSAGE("AutoTest:   no melee weapon found");
+        }
+        void MeleeForceMiss()
+        {
+            attack::TestForceChance(0);
+            _MESSAGE("AutoTest:   melee attack with a forced MISS roll");
+            CombatAttack();
+        }
+        void MeleeNormal()
+        {
+            attack::TestForceChance(-1);
+            _MESSAGE("AutoTest:   melee attack with a normal roll");
+            CombatAttack();
         }
 
         // Combat prototype: needs [AutoTest] sHostileForm (hex base form ID of a hostile creature).
@@ -295,6 +335,13 @@ namespace fnviso::autotest
             { "08g_round2",        CombatLog, 20000 },
             { "08h_attack_r2",     CombatAttack, 4000 },
             { "08i_after_r2",      CombatLog, 1500 },
+            { "08j_arm_melee",     ArmMelee, 1500 },
+            { "08k_spawn_melee",   SpawnHostile, 4000 },
+            { "08l_combat",        CombatLog, 3000 },
+            { "08m_melee_miss",    MeleeForceMiss, 5000 },
+            { "08n_after_miss",    CombatLog, 1500 },
+            { "08o_melee_hit",     MeleeNormal, 5000 },
+            { "08p_after_hit",     CombatLog, 1500 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },
