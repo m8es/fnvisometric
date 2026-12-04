@@ -35,27 +35,36 @@ namespace fnviso::headfilter
         // with more contrast, darker edges, then each channel cut to a few levels with a 4x4
         // ordered dither (the stippled look of 8-bit palettes). c0: levels, dither, cell, grade.
         // c1: rectangle x, y, w, h in pixels. c2: 1/w, 1/h of the copy.
+        // Matched to Jeremy's reference heads (2026-12-04): each head about 400 pixels wide, an
+        // adaptive 256-colour look with fine noise dither (error-diffusion style, not a grid),
+        // strong local contrast (sharpened skin detail), warm skin, deep shadows, darker edges.
+        // c0: levels, dither, cell size (px), grade amount. c1: window x, y, w, h in pixels.
+        // c2: 1/w, 1/h of the copy. c3: sharpen, contrast, saturation, shadow crush.
         const char* const kShader = R"(
 sampler2D src : register(s0);
 float4 p : register(c0);
 float4 r : register(c1);
 float4 t : register(c2);
-float b2(float2 a) { a = floor(a); return fmod(2.0 * a.x + 3.0 * a.y, 4.0); }
+float4 k : register(c3);
+float3 tap(float2 px) { return tex2D(src, px * t.xy).rgb; }
 float4 main(float2 px : TEXCOORD0) : COLOR
 {
     float2 cell = floor(px / p.z);
     float2 ctr = (cell + 0.5) * p.z;
-    float2 o = p.z * 0.25;
-    float3 c = (tex2D(src, (ctr + float2(-o.x, -o.y)) * t.xy).rgb + tex2D(src, (ctr + float2(o.x, -o.y)) * t.xy).rgb +
-                tex2D(src, (ctr + float2(-o.x, o.y)) * t.xy).rgb + tex2D(src, (ctr + float2(o.x, o.y)) * t.xy).rgb) * 0.25;
-    float l = dot(c, float3(0.299, 0.587, 0.114));
-    float3 g = lerp(float3(l, l, l), c, 0.8);
-    g = saturate((g - 0.5) * 1.18 + 0.52) * float3(1.07, 1.0, 0.86);
+    float o = p.z * 0.25;
+    float3 c = (tap(ctr + float2(-o, -o)) + tap(ctr + float2(o, -o)) + tap(ctr + float2(-o, o)) + tap(ctr + float2(o, o))) * 0.25;
+    float b = p.z * 2.0;
+    float3 blur = (tap(ctr + float2(-b, 0)) + tap(ctr + float2(b, 0)) + tap(ctr + float2(0, -b)) + tap(ctr + float2(0, b))) * 0.25;
+    float3 g = c + (c - blur) * k.x;
+    float l = dot(g, float3(0.299, 0.587, 0.114));
+    g = lerp(float3(l, l, l), g, k.z);
+    g = saturate((g - 0.5) * k.y + 0.5);
+    g = saturate((g - k.w) / (1.0 - k.w));
+    g = pow(g, float3(0.95, 1.0, 1.08)) * float3(1.05, 1.0, 0.9);
     float2 q = (ctr / r.zw) * 2.0 - 1.0;
-    g *= 1.0 - 0.45 * saturate(dot(q, q) - 0.35);
+    g *= 1.0 - 0.5 * saturate(dot(q, q) - 0.3);
     c = lerp(c, g, p.w);
-    float2 m = fmod(cell, 4.0);
-    float d = (4.0 * b2(fmod(m, 2.0)) + b2(m * 0.5)) / 16.0 - 0.47;
+    float d = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
     float L = p.x - 1.0;
     c = floor(saturate(c) * L + d * p.y + 0.5) / L;
     return float4(saturate(c), 1.0);
@@ -183,15 +192,17 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             copy->Release();
 
             g_state->Capture();
-            // Presets: 1 = subtle (fine pixels, more colours), 2 = strong (Fallout 2 at 640x480).
+            // Presets: 1 = subtle (head ~640 px wide, 32 levels), 2 = Fallout 2 (head ~400 px wide,
+            // 20 levels with noise dither, like the references; fewer banded the skin).
             const int preset = cfg.headFilterPreset == 1 ? 1 : 2;
             float cellPx = cfg.headFilterPixel > 0 ? static_cast<float>(cfg.headFilterPixel)
-                                                   : std::floor(bd.Height / (preset == 1 ? 720.0f : 480.0f) + 0.5f);
+                                                   : w / (preset == 1 ? 640.0f : 400.0f);
             if (cellPx < 1.0f) cellPx = 1.0f;
-            const float levels = cfg.headFilterLevels > 1 ? static_cast<float>(cfg.headFilterLevels) : (preset == 1 ? 12.0f : 6.0f);
-            const float dither = cfg.headFilterDither >= 0.0f ? cfg.headFilterDither : (preset == 1 ? 0.6f : 1.0f);
+            const float levels = cfg.headFilterLevels > 1 ? static_cast<float>(cfg.headFilterLevels) : (preset == 1 ? 32.0f : 20.0f);
+            const float dither = cfg.headFilterDither >= 0.0f ? cfg.headFilterDither : 1.0f;
             const float grade = preset == 1 ? 0.6f : 1.0f;
             const float c0[4] = { levels, dither, cellPx, grade };
+            const float c3[4] = { preset == 1 ? 0.5f : 0.9f, 1.2f, 0.85f, 0.04f };
             const float c1[4] = { static_cast<float>(rc.left), static_cast<float>(rc.top), static_cast<float>(w),
                                   static_cast<float>(h) };
             const float c2[4] = { 1.0f / w, 1.0f / h, 0.0f, 0.0f };
@@ -204,6 +215,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             dev->SetPixelShaderConstantF(0, c0, 1);
             dev->SetPixelShaderConstantF(1, c1, 1);
             dev->SetPixelShaderConstantF(2, c2, 1);
+            dev->SetPixelShaderConstantF(3, c3, 1);
             dev->SetTexture(0, g_copy);
             dev->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
             dev->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
@@ -243,7 +255,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             if (now - g_lastLog > 10000)
             {
                 g_lastLog = now;
-                _MESSAGE("HeadFilter: drawing (preset %d, %.0f px cells, %.0f levels, dither %.2f)", preset, cellPx, levels,
+                _MESSAGE("HeadFilter: drawing (preset %d, %.2f px cells, %.0f levels, dither %.2f)", preset, cellPx, levels,
                          dither);
             }
         }
