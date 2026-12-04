@@ -15,6 +15,7 @@
 #include "Cursor.h"
 #include "Move.h"
 #include "Occlusion.h"
+#include "Turns.h"
 #include "Detour.h"
 
 namespace fnviso::camera
@@ -389,6 +390,7 @@ namespace fnviso::camera
         {
             move::Stop("camera off");
             occlusion::RestoreAll();
+            turns::Reset();
             cursor::Hide();
         }
         // The isometric view needs the player's body drawn, so force third person.

@@ -48,6 +48,11 @@ namespace fnviso
         c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
         c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);
         c.cutOccluders        = ri("View", "bCutOccluders", c.cutOccluders) != 0;
+        c.turnBased           = ri("Combat", "bTurnBased", c.turnBased) != 0;
+        c.moveUnitsPerAP      = rf("Combat", "fMoveUnitsPerAP", c.moveUnitsPerAP);
+        c.npcTurnSeconds      = rf("Combat", "fNpcTurnSeconds", c.npcTurnSeconds);
+        c.keyEndTurn          = ri("Keys", "iEndTurn", c.keyEndTurn);
+        if (c.moveUnitsPerAP < 1.0f) c.moveUnitsPerAP = 1.0f;
         c.lockHeadingToCamera = ri("Camera", "bScreenRelativeMovement", c.lockHeadingToCamera) != 0;
         c.keyToggle           = ri("Keys", "iToggleCamera", c.keyToggle);
         c.keyRotateLeft       = ri("Keys", "iRotateLeft", c.keyRotateLeft);
@@ -59,6 +64,7 @@ namespace fnviso
         GetPrivateProfileStringA("AutoTest", "sSave", "", c.autoTestSave, sizeof(c.autoTestSave), full);
         GetPrivateProfileStringA("AutoTest", "sScreenshotDir", "", c.autoTestShotDir, sizeof(c.autoTestShotDir), full);
         GetPrivateProfileStringA("AutoTest", "sInteriorCell", "", c.autoTestInterior, sizeof(c.autoTestInterior), full);
+        GetPrivateProfileStringA("AutoTest", "sHostileForm", "", c.autoTestHostile, sizeof(c.autoTestHostile), full);
         g_config = c;
 
         _MESSAGE("Config from %s: pitch %.1f, yaw %.1f, distance %.0f (%.0f to %.0f)",

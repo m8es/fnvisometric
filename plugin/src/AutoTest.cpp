@@ -14,6 +14,7 @@
 #include "Cursor.h"
 #include "Move.h"
 #include "Occlusion.h"
+#include "Turns.h"
 #include "Picking.h"
 #include "Version.h"
 
@@ -68,6 +69,23 @@ namespace fnviso::autotest
             RunConsole(line);
         }
         void CutsOff() { occlusion::SetSuspended(true); }
+
+        // Combat prototype: needs [AutoTest] sHostileForm (hex base form ID of a hostile creature).
+        void SpawnHostile()
+        {
+            const char* form = GetConfig().autoTestHostile;
+            if (!*form)
+            {
+                _MESSAGE("AutoTest:   no sHostileForm set, combat steps are no-ops");
+                return;
+            }
+            RunConsole("tgm");   // test only: keep the player alive (never saved)
+            char line[96];
+            std::snprintf(line, sizeof(line), "player.placeatme %s 2", form);
+            RunConsole(line);
+        }
+        void CombatLog() { turns::LogState("step"); }
+        void CombatEndTurn() { turns::EndPlayerTurn(); turns::LogState("after end turn"); }
         void CutsOn() { occlusion::SetSuspended(false); }
 
         // Pick at a grid of screen points and log what the game's activation caster finds.
@@ -110,6 +128,12 @@ namespace fnviso::autotest
             { "05f3_mid_walk",     ClickAndLog, 900 },
             { "05f4_far_arrived",  LogMove, 4000 },
             { "05g_arrived",       LogMove },
+            { "08_spawn_hostile",  SpawnHostile, 4000 },
+            { "08b_combat",        CombatLog, 3000 },
+            { "08c_end_turn",      CombatEndTurn, 1500 },
+            { "08d_npc_turn",      CombatLog, 3000 },
+            { "08e_later",         CombatLog, 3000 },
+            { "08f_later",         CombatLog, 3000 },
             { "07_interior",       GoInterior, 8000 },
             { "07b_interior_nocut", CutsOff },
             { "07c_interior_cut",  CutsOn },
