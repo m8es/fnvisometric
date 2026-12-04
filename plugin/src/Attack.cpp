@@ -113,13 +113,22 @@ namespace fnviso::attack
             g_topple.frame = 0;
             g_topple.rotX0 = ref->rotX;
             g_topple.from[0] = ref->posX; g_topple.from[1] = ref->posY; g_topple.from[2] = ref->posZ;
-            g_topple.to[0] = ref->posX + dx * 30.0f;
-            g_topple.to[1] = ref->posY + dy * 30.0f;
+            // The reference's position isn't updated while physics moves the object (a placed
+            // bottle that fell to the ground still reads its drop height): start from the
+            // rendered position instead.
+            if (NiNode* n = ref->GetNiNode())
+            {
+                const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88);
+                if (std::isfinite(t[2]) && std::fabs(t[0] - ref->posX) < 300.0f && std::fabs(t[2] - ref->posZ) < 300.0f)
+                    { g_topple.from[0] = t[0]; g_topple.from[1] = t[1]; g_topple.from[2] = t[2]; }
+            }
+            g_topple.to[0] = g_topple.from[0] + dx * 30.0f;
+            g_topple.to[1] = g_topple.from[1] + dy * 30.0f;
             // Ends a little higher, on its side, so the physics drops it onto whatever is below
             // (placing it on the ground on its side pushed it into the terrain and it fell through).
-            g_topple.to[2] = ref->posZ + 12.0f;
-            _MESSAGE("Attack: %08X knocked off: (%.0f, %.0f, %.0f) -> (%.0f, %.0f, %.0f)", ref->refID, ref->posX, ref->posY,
-                     ref->posZ, g_topple.to[0], g_topple.to[1], g_topple.to[2]);
+            g_topple.to[2] = g_topple.from[2] + 12.0f;
+            _MESSAGE("Attack: %08X knocked off: (%.0f, %.0f, %.0f) -> (%.0f, %.0f, %.0f)", ref->refID, g_topple.from[0], g_topple.from[1],
+                     g_topple.from[2], g_topple.to[0], g_topple.to[1], g_topple.to[2]);
         }
 
         void TickTopple()

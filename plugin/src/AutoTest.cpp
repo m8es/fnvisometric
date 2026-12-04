@@ -332,6 +332,11 @@ namespace fnviso::autotest
         TESObjectREFR* g_bottle = nullptr;
         float g_bottleWas[3] = {};
         UInt32 g_bottleBase = 0;
+        float RenderedZ(TESObjectREFR* r)
+        {
+            NiNode* n = r ? r->GetNiNode() : nullptr;
+            return n ? reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88)[2] : -1.0f;
+        }
         bool Breakable(TESForm* f)
         {
             auto* d = f ? DYNAMIC_CAST(f, TESForm, BGSDestructibleObjectForm) : nullptr;
@@ -501,9 +506,9 @@ namespace fnviso::autotest
             {
                 const float dx = g_fenceBottle->posX - g_fenceWas[0], dy = g_fenceBottle->posY - g_fenceWas[1],
                             dz = g_fenceBottle->posZ - g_fenceWas[2];
-                _MESSAGE("AutoTest:   fence bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p",
+                _MESSAGE("AutoTest:   fence bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p, rendered z %.0f",
                          std::sqrt(dx * dx + dy * dy + dz * dz), dx, dy, dz, (g_fenceBottle->flags & 0x800) ? 1 : 0,
-                         static_cast<void*>(g_fenceBottle->GetNiNode()));
+                         static_cast<void*>(g_fenceBottle->GetNiNode()), RenderedZ(g_fenceBottle));
             }
             QuestVars("after");
             if (g_questTouched)
@@ -632,8 +637,8 @@ namespace fnviso::autotest
                 return;
             const float dx = g_bottle->posX - g_bottleWas[0], dy = g_bottle->posY - g_bottleWas[1],
                         dz = g_bottle->posZ - g_bottleWas[2];
-            _MESSAGE("AutoTest:   bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p", std::sqrt(dx * dx + dy * dy + dz * dz),
-                     dx, dy, dz, (g_bottle->flags & 0x800) ? 1 : 0, static_cast<void*>(g_bottle->GetNiNode()));
+            _MESSAGE("AutoTest:   bottle moved %.0f units (%.0f, %.0f, %.0f), disabled %d, 3D %p, rendered z %.0f", std::sqrt(dx * dx + dy * dy + dz * dz),
+                     dx, dy, dz, (g_bottle->flags & 0x800) ? 1 : 0, static_cast<void*>(g_bottle->GetNiNode()), RenderedZ(g_bottle));
         }
 
         // Travel map test. Vanilla fast travel autosaves (bSaveOnTravel); tests never save,
