@@ -23,6 +23,8 @@
 #include "Occlusion.h"
 #include "Turns.h"
 #include "Detour.h"
+#include "Picking.h"
+#include <vector>
 
 namespace fnviso::camera
 {
@@ -446,7 +448,15 @@ namespace fnviso::camera
                 return;
             auto* base = static_cast<std::uint8_t*>(root);
             const Vec3 cam = *reinterpret_cast<const Vec3*>(base + kLocalTranslate);
-            const Vec3 fwd = { std::sin(a->rotZ), std::cos(a->rotZ), 0.0f };
+            // Facing: the actor's rendered root (seated actors face their chair, which rotZ may
+            // not say); its local Y axis is forward (column 1 of the world rotation at +0x68).
+            Vec3 fwd = { std::sin(a->rotZ), std::cos(a->rotZ), 0.0f };
+            {
+                const float* m = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(a->GetNiNode()) + 0x68);
+                const float fx = m[1], fy = m[4], len = std::sqrt(fx * fx + fy * fy);
+                if (std::isfinite(len) && len > 0.5f && len < 1.5f)
+                    fwd = { fx / len, fy / len, 0.0f };
+            }
             const float hx = cam.x - head.x, hy = cam.y - head.y;
             const float flat = std::sqrt(hx * hx + hy * hy);
             if (flat < 1.0f)
@@ -457,14 +467,37 @@ namespace fnviso::camera
                 g_speakerLogged = true;
                 const float cosOff = (hx * fwd.x + hy * fwd.y) / flat;
                 g_moveCam = cosOff < 0.34f;   // more than ~70 degrees off their face
-                g_camDist = (std::min)(flat, 160.0f);
-                g_camRise = (cam.z - head.z) * 0.5f;
-                _MESSAGE("Camera: speaker %08X, close-up camera %.0f degrees off their face, %.0f units away%s",
+                g_camRise = 8.0f;
+                // Close in front of the face, but never through a wall, stair or table in between.
+                g_camDist = 90.0f;
+                if (g_moveCam)
+                {
+                    const float o[3] = { head.x, head.y, head.z };
+                    const float d[3] = { fwd.x, fwd.y, 0.0f };
+                    static std::vector<picking::RayHit> hits;
+                    picking::RayHits(o, d, g_camDist, hits);
+                    for (const auto& h : hits)
+                        if (h.ref != reinterpret_cast<TESObjectREFR*>(a) && h.distance > 1.0f)
+                        {
+                            g_camDist = (std::max)(30.0f, h.distance - 10.0f);
+                            break;
+                        }
+                }
+                _MESSAGE("Camera: speaker %08X, close-up camera %.0f degrees off their face (%.0f units away; "
+                         "rotZ %.0f, rendered facing %.0f)%s, camera %.0f units in front",
                          a->refID, std::acos((std::max)(-1.0f, (std::min)(1.0f, cosOff))) * 57.2957795f, flat,
-                         g_moveCam ? ": moving the camera round to their face" : "");
+                         a->rotZ * 57.2957795f, std::atan2(fwd.x, fwd.y) * 57.2957795f,
+                         g_moveCam ? ": moving the camera round to their face" : "", g_camDist);
             }
             if (!g_moveCam)
                 return;
+            static int s_frameLogs = 0;
+            if (s_frameLogs < 6)
+            {
+                ++s_frameLogs;
+                _MESSAGE("Camera:   head (%.0f, %.0f, %.0f), camera root before our shot (%.0f, %.0f, %.0f)",
+                         head.x, head.y, head.z, cam.x, cam.y, cam.z);
+            }
             const Vec3 pos = { head.x + fwd.x * g_camDist, head.y + fwd.y * g_camDist, head.z + g_camRise };
             const Vec3 dir = Normalize({ head.x - pos.x, head.y - pos.y, head.z - pos.z });
             const Vec3 right = Normalize(Cross(dir, { 0, 0, 1 }));
