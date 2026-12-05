@@ -391,11 +391,30 @@ namespace fnviso::camera
             return open;
         }
 
+        // The Pip-Boy pages (inventory, stats, map) draw on the first-person arm: while one is up the
+        // game's own camera runs, or the Pip-Boy opens invisible (test 6).
+        bool g_inPipBoy = false;
+        bool PipBoyOpen()
+        {
+            auto*** arr = reinterpret_cast<void***>(0x011F350C);
+            bool open = false;
+            if (*arr)
+                open = (*arr)[kMenuType_Inventory - kMenuType_Min] || (*arr)[kMenuType_Stats - kMenuType_Min] ||
+                       (*arr)[kMenuType_Map - kMenuType_Min];
+            if (open != g_inPipBoy)
+            {
+                g_inPipBoy = open;
+                _MESSAGE("Camera: Pip-Boy %s", open ? "opened, handing the camera to the game" : "closed, iso view back");
+            }
+            return open;
+        }
+
         void __fastcall Hook_UpdateCamera(void* player, void* /*edx*/, bool force, bool skip)
         {
             reinterpret_cast<UpdateCameraFn>(g_detour.trampoline)(player, force, skip);
             HandleInput();
-            const bool rig = g_active && !DialogueOpen();
+            const bool pip = PipBoyOpen();
+            const bool rig = g_active && !DialogueOpen() && !pip;
             if (!rig)
             {
                 float unused;

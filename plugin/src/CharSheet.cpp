@@ -493,7 +493,10 @@ namespace fnviso::charsheet
             auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
             if (camera::InDialogue() || !im || im[0x0C] != 1)
             {
-                g_docStageTick = now;
+                // Before the door talk is due, a conversation is Doc doing his part. From 115 on,
+                // talking doesn't restart the clock: the rescue comes once the talk closes.
+                if (stage < 115)
+                    g_docStageTick = now;
                 return;
             }
             const DWORD still = now - g_docStageTick;
@@ -511,8 +514,16 @@ namespace fnviso::charsheet
                 _MESSAGE("Sheet: VCG01 idle at %d for 25 s: SetStage VCG01 115 (Doc's door talk)", stage);
                 autotest::RunConsoleLine("SetStage VCG01 115");
             }
-            else if (now - g_docSkipTick > 75000 && still > 30000)
+            else if ((stage >= 115 && still > 20000) || (now - g_docSkipTick > 75000 && still > 30000))
             {
+                // Doc's door talk already unlocked his door (destroyed flag 0x00800000 cleared): done.
+                TESForm* door = LookupFormByID(0x00103E61);
+                if (door && !(door->flags & 0x00800000))
+                {
+                    g_docRescued = true;
+                    _MESSAGE("Sheet: Doc's door is open at VCG01 %d: hand-off done", stage);
+                    return;
+                }
                 RescueFromDocsHouse(stage);
             }
         }
@@ -790,6 +801,11 @@ namespace fnviso::charsheet
                 g_docSkipped = true;
                 g_docSkipTick = GetTickCount();
                 _MESSAGE("Sheet: Doc's checkup at stage %d: skipping the couch test and trait form (SetStage VCG01 105)", stage);
+                // Doc's "relax for this next test, have a seat" greeting (INFO 00107223) wins while
+                // objective 40 ("Sit down on the couch") is not completed: complete it, or he says it
+                // forever and the door talk never comes (test 6).
+                autotest::RunConsoleLine("SetObjectiveDisplayed VCG01 40 1");
+                autotest::RunConsoleLine("SetObjectiveCompleted VCG01 40 1");
                 autotest::RunConsoleLine("SetStage VCG01 105");
             }
         }

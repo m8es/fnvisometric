@@ -50,7 +50,7 @@ namespace fnviso
         bool  portraitHideSpeaker = true;   // hide the speaker's 3D while their portrait shows
         float portraitScale       = 1.0f;   // 1 = cover the head window
         float portraitOffsetY     = 0.0f;   // fraction of the window height, + moves down
-        float headRect[4]         = { 0.3354f, 0.1431f, 0.6646f, 0.5569f };   // inside of the head frame, screen fractions
+        float headRect[4]         = { 0.3339f, 0.0229f, 0.6649f, 0.5771f };   // inside of the head frame, screen fractions
         bool  bottomBar           = true;
         bool  wheelZoom           = true;   // mouse wheel zooms the iso camera
         bool  travelMap           = true;   // Fallout-style overworld travel map
