@@ -122,6 +122,7 @@ namespace fnviso::charsheet
         // Tag check: after SetPlayerTagSkill, add the +15 ourselves if the game didn't.
         int g_tagCheckFrames = 0;
         int g_tagPhase = 0;
+        bool g_docSkipped = false;        // Doc's couch test and trait form skipped this checkup
         int g_tagNext = 0;                // next skill to (un)tag in phase 1               // 1: waiting to tag, 2: waiting to check the bonus
         float g_tagBefore[kSkills] = {};
         bool g_tagChanged[kSkills] = {};
@@ -654,6 +655,7 @@ namespace fnviso::charsheet
         g_have = false;
         g_tagCheckFrames = 0;
         g_tagPhase = 0;
+        g_docSkipped = false;
         for (int& v : g_sp) v = 5;
         for (int i = 0; i < kSkills; ++i) g_tag[i] = g_appliedTag[i] = false;
         for (bool& t : g_trait) t = false;
@@ -695,6 +697,21 @@ namespace fnviso::charsheet
                     _MESSAGE("Sheet: %s screen skipped (chosen on the sheet)", tagScreen ? "tag skill" : "trait");
                 autotest::RunConsoleLine("SetTagSkills 0");
                 autotest::RunConsoleLine("CloseAllMenus");
+            }
+        }
+        // Doc's checkup: once he has reacted to the Vit-o-matic (VCG01 75 -> 76 -> 79 run back to
+        // back), the couch psych test (tag skills) and the trait form only repeat what the sheet
+        // already set. Jump to 105: Doc's "that about does it", the walk to the door (110), and
+        // the Pip-Boy and gear at the door (115). Waits for the sheet's tags to be in, because
+        // Doc's farewell gear depends on IsPlayerTagSkill.
+        if (!g_open && !g_pendingOpen && !g_docSkipped && g_tagPhase == 0 && DocsCheckupRunning())
+        {
+            const int stage = static_cast<TESQuest*>(LookupFormByID(0x00104C1C))->currentStage;
+            if (stage >= 79 && stage < 105)
+            {
+                g_docSkipped = true;
+                _MESSAGE("Sheet: Doc's checkup at stage %d: skipping the couch test and trait form (SetStage VCG01 105)", stage);
+                autotest::RunConsoleLine("SetStage VCG01 105");
             }
         }
         if (!g_open)

@@ -3,6 +3,7 @@
 #include <Windows.h>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <unordered_map>
 #include <vector>
 
@@ -29,7 +30,7 @@ namespace fnviso::occlusion
         constexpr DWORD kOccluderHoldMs = 400;   // keep an occluder hidden a bit after it clears
         constexpr int kMaxDepth = 24;
 
-        enum class Why : std::uint8_t { Roof, Occluder };
+        enum class Why : std::uint8_t { Roof, Occluder, Effect };
         struct Entry { Why why; DWORD lastWanted; };
 
         std::unordered_map<std::uint8_t*, Entry> g_hidden;
@@ -70,6 +71,47 @@ namespace fnviso::occlusion
         {
             Flags(o) &= ~kAppCulled;
             Release(o);
+        }
+
+        // Interior light-ray effects (Effects\Ambient\...\*LightRays*.nif): glowing dusty sunbeam
+        // planes that read fine at eye level, but from the iso camera's height and distance the
+        // camera looks through all of them at once and the whole room drowns in yellow
+        // (Doc Mitchell's house). Found by model path when the player enters an interior.
+        std::vector<TESObjectREFR*> g_rays;
+
+        bool ModelPathHas(TESForm* base, const char* needle)
+        {
+            // TESObjectSTAT: TESBoundObject (0x30) then TESModel; TESModel+4 = path (char*, u16 len).
+            if (!base || base->typeID != kFormType_TESObjectSTAT)
+                return false;
+            const char* path = nullptr;
+            char buf[160] = {};
+            __try
+            {
+                path = *reinterpret_cast<const char**>(reinterpret_cast<std::uint8_t*>(base) + 0x34);
+                if (!path)
+                    return false;
+                for (int i = 0; i < 159 && path[i]; ++i)
+                    buf[i] = static_cast<char>(path[i] >= 'A' && path[i] <= 'Z' ? path[i] + 32 : path[i]);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+            return std::strstr(buf, needle) != nullptr;
+        }
+
+        void FindRays(TESObjectCELL* cell)
+        {
+            g_rays.clear();
+            if (!cell || !cell->IsInterior() || !GetConfig().hideLightRays)
+                return;
+            for (auto* node = cell->objectList.Head(); node; node = node->next)
+            {
+                TESObjectREFR* r = node->data;
+                if (r && ModelPathHas(r->baseForm, "lightray"))
+                    g_rays.push_back(r);
+            }
+            if (!g_rays.empty())
+                _MESSAGE("Occlusion: %u light-ray effects in this room will be hidden from the iso camera",
+                         static_cast<unsigned>(g_rays.size()));
         }
 
         // Interior roof cut: walk the loaded scene and hide leaves wholly above the head.
@@ -142,6 +184,7 @@ namespace fnviso::occlusion
         {
             RestoreAll();
             g_lastCell = player->parentCell;
+            FindRays(player->parentCell);
         }
         const float pos[3] = { player->posX, player->posY, player->posZ };
         int added = 0;
@@ -154,6 +197,10 @@ namespace fnviso::occlusion
             CollectRoofs(root, 0, pos, pos[2] + cfg.roofCutHeight, cfg.roofCutRadius * cfg.roofCutRadius, now,
                          added);
         }
+
+        for (TESObjectREFR* r : g_rays)
+            if (auto* n = r->GetNiNode())
+                added += Hide(reinterpret_cast<std::uint8_t*>(n), Why::Effect, now) ? 1 : 0;
 
         // Occluders: pieces between the camera and the player's chest.
         float cam[3];
