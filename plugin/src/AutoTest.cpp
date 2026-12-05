@@ -1449,6 +1449,19 @@ namespace fnviso::autotest
             DocState("at the door");
             ActivateRef(0x00103E61);
         }
+        // WASD steering: a real key press (SendInput) so the steering sees it the way it sees a player's.
+        void SendKey(WORD vk, bool down)
+        {
+            INPUT in = {};
+            in.type = INPUT_KEYBOARD;
+            in.ki.wVk = vk;
+            in.ki.wScan = static_cast<WORD>(MapVirtualKeyA(vk, MAPVK_VK_TO_VSC));
+            in.ki.dwFlags = KEYEVENTF_SCANCODE | (down ? 0 : KEYEVENTF_KEYUP);
+            SendInput(1, &in, sizeof(in));
+        }
+        void SteerD() { LogMove(); SendKey('D', true); }
+        void SteerDS() { LogMove(); SendKey('S', true); }
+        void SteerRelease() { SendKey('D', false); SendKey('S', false); LogMove(); }
         void DocOutside() { CloseMenus(); DocState("after the door"); }
 
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
@@ -1509,6 +1522,9 @@ namespace fnviso::autotest
             { "doc_59_outside_c", DocOutside, 300 },
             { "doc_60_pip_out",   DocPipOpen, 3000 },
             { "doc_61_pip_close", DocPipClose, 2000 },
+            { "doc_62_steer_right", SteerD, 1500 },
+            { "doc_63_steer_down_right", SteerDS, 1500 },
+            { "doc_64_steer_stop", SteerRelease, 1000 },
         };
 #undef FNVISO_DOC_TICKS
 
