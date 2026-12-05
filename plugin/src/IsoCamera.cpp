@@ -12,6 +12,7 @@
 #include "nvse/GameSettings.h"
 #include "nvse/GameUI.h"
 #include "nvse/GameTiles.h"
+#include "nvse/NiObjects.h"
 
 #include "AutoTest.h"
 #include "Addresses.h"
