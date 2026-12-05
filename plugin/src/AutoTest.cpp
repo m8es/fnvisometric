@@ -1360,13 +1360,13 @@ namespace fnviso::autotest
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
         void PipCamOff() { camera::SetActive(false); DocState("camera off"); }
         void PipAdd() { RunConsole("player.additem PipBoy 1 1"); }
-        void PipEquip() { _MESSAGE("AutoTest:   equipping the Pip-Boy, camera %s", camera::IsActive() ? "iso" : "vanilla"); RunConsole("player.equipitem PipBoy 0 1"); }
+        void PipReset() { RunConsole("ResetPipBoyManager"); }
         void PipCamOn() { camera::SetActive(true); }
         const Step kPipSteps[] = {
             { "pip_00_loaded", Announce },
             { "pip_01_cam_off", PipCamOff, 3000 },
             { "pip_02_add", PipAdd, 1000 },
-            { "pip_03_equip", PipEquip, 3000 },
+            { "pip_03_reset", PipReset, 3000 },
             { "pip_04_cam_on", PipCamOn, 2000 },
             { "pip_05_open", DocPipOpen, 3000 },
             { "pip_06_close", DocPipClose, 2000 },

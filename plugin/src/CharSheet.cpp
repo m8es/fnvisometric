@@ -460,13 +460,11 @@ namespace fnviso::charsheet
             // Editor IDs: xNVSE's parser reads "00103E61.X" as a number and never runs it.
             "GSDocMitchellHouseIntDoorREF.SetDestroyed 0",
             "EnablePlayerControls",
+            // Never EquipItem the Pip-Boy from the console: the engine recurses forever in
+            // Actor::EquipItem (stack overflow, camera on or off, test runs 5-11 and pipequip).
             "player.additem PipBoy 1 1",
             "player.additem PipBoyGlove 1 1",
-            "player.equipitem PipBoyGlove 0 1",
-            "*camera off",                 // equipping the Pip-Boy under the iso rig overflowed the stack
-            "player.equipitem PipBoy 0 1",
-            "*wait",
-            "*camera on",
+            "ResetPipBoyManager",
         };
         int g_rescueNext = -1;
         DWORD g_rescueTick = 0;
