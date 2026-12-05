@@ -105,7 +105,9 @@ namespace fnviso::bar
         // above the bar. Originals are restored when the bar hides. HUD space 1280x960.
         struct Override { const char* name; UInt32 id; float value; Tile* tile; float saved; bool active; };
         Override g_over[] = {
-            { "HitPoints",    Tile::kTileValue_visible, 0.0f,    nullptr, 0, false },
+            // Moved off-screen rather than hidden: the HUD re-shows it (damage, fades, after a
+            // load) and our per-frame hide lost every other frame, so it flashed (test 6).
+            { "HitPoints",    Tile::kTileValue_y,       4000.0f, nullptr, 0, false },
             // ActionPoints itself stays put (the ammo count is laid out from it); only
             // its parts are changed, see g_apParts. The entry finds the tile.
             { "ActionPoints", Tile::kTileValue_alpha,   255.0f,  nullptr, 0, false },
