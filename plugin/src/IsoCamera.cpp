@@ -379,6 +379,58 @@ namespace fnviso::camera
         // So while it exists the game's own camera runs: the face close-up is our
         // talking head. +0x28 = DialogState.
         bool g_inDialogue = false;
+        DWORD g_dialogueOpenedAt = 0;
+        bool g_speakerFaced = false;
+
+        // The talking head is the game's own dialogue close-up, shot from the player's side. A
+        // speaker who stays turned away (Pretty Sarah) showed the back of her head. Find the
+        // speaker in DialogMenu (an Actor pointer among its first fields: Character vtable
+        // 0x01086A6C) and, if they are standing and facing away, turn them to the player.
+        Actor* DialogueSpeaker(const std::uint8_t* menu)
+        {
+            PlayerCharacter* player = *g_thePlayer;
+            for (int off = 0x28; off < 0x180; off += 4)
+            {
+                __try
+                {
+                    auto* p = *reinterpret_cast<std::uint8_t* const*>(menu + off);
+                    if (p && p != reinterpret_cast<std::uint8_t*>(player) &&
+                        *reinterpret_cast<const std::uintptr_t*>(p) == 0x01086A6C)
+                        return reinterpret_cast<Actor*>(p);
+                }
+                __except (EXCEPTION_EXECUTE_HANDLER) {}
+            }
+            return nullptr;
+        }
+        void FaceSpeaker()
+        {
+            if (g_speakerFaced || GetTickCount() - g_dialogueOpenedAt < 150)
+                return;
+            g_speakerFaced = true;
+            const auto* menu = *reinterpret_cast<const std::uint8_t* const*>(0x011D9510);
+            PlayerCharacter* player = *g_thePlayer;
+            Actor* a = menu && player ? DialogueSpeaker(menu) : nullptr;
+            if (!a || !a->baseForm)
+                return;
+            const float want = std::atan2(player->posX - a->posX, player->posY - a->posY);
+            float diff = want - a->rotZ;
+            while (diff > 3.14159265f) diff -= 6.2831853f;
+            while (diff < -3.14159265f) diff += 6.2831853f;
+            const int sit = a->baseProcess ? a->baseProcess->GetSitSleepState() : -1;
+            const float deg = diff * 57.2957795f;
+            _MESSAGE("Camera: speaker %08X faces %.0f degrees off the player (sit/sleep state %d)",
+                     a->refID, deg, sit);
+            if (std::fabs(deg) > 60.0f && sit == 0)
+            {
+                char line[80];
+                float z = want * 57.2957795f;
+                if (z < 0.0f) z += 360.0f;
+                std::snprintf(line, sizeof(line), "%08X.SetAngle Z %.0f", a->refID, z);
+                autotest::RunConsoleLine(line);
+                _MESSAGE("Camera: turned the speaker to the player for the talking head");
+            }
+        }
+
         bool DialogueOpen()
         {
             const void* menu = *reinterpret_cast<void* const*>(0x011D9510);
@@ -386,9 +438,13 @@ namespace fnviso::camera
             if (open != g_inDialogue)
             {
                 g_inDialogue = open;
+                g_dialogueOpenedAt = GetTickCount();
+                g_speakerFaced = false;
                 _MESSAGE("Camera: dialogue %s, %s", open ? "opened" : "closed",
                          open ? "handing the camera to the game's dialogue close-up" : "iso view back");
             }
+            if (open && GetConfig().faceSpeaker)
+                FaceSpeaker();
             return open;
         }
 

@@ -71,6 +71,7 @@ namespace fnviso
         int   keyEndTurn          = 0x20;   // Space
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen
         bool  faceMoveDirection   = true;   // WASD turns the character to face where it walks
+        bool  faceSpeaker         = true;   // a speaker turned away from the player turns to face them (talking head)
         int   keyToggle           = 0x79;   // VK_F10
         int   keyRotateLeft       = 0xDB;   // VK_OEM_4  '['
         int   keyRotateRight      = 0xDD;   // VK_OEM_6  ']'
