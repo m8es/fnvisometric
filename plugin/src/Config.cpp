@@ -54,6 +54,7 @@ namespace fnviso
         c.wheelZoom           = ri("Camera", "bWheelZoom", c.wheelZoom) != 0;
         c.focusHeight         = rf("Camera", "fFocusHeight", c.focusHeight);
         c.rotateSpeed         = rf("Camera", "fRotateSpeed", c.rotateSpeed);
+        c.dragRotate          = rf("Camera", "fDragRotate", c.dragRotate);
         c.hideCrosshair       = ri("Camera", "bHideCrosshair", c.hideCrosshair) != 0;
         c.showCursor          = ri("Camera", "bShowCursor", c.showCursor) != 0;
         c.activateReach       = rf("Camera", "fActivateReach", c.activateReach);

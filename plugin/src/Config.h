@@ -25,6 +25,7 @@ namespace fnviso
         float zoomStep            = 150.0f;
         float focusHeight         = 90.0f;  // look at the player's chest, not the feet
         float rotateSpeed         = 10.0f;  // how fast yaw eases to the target, per second
+        float dragRotate          = 270.0f; // middle-mouse drag: degrees per screen width (0 = off)
         bool  hideCrosshair       = true;   // the aiming reticle means nothing from above
         bool  showCursor          = true;   // mouse cursor in gameplay while the iso view is on
         float activateReach       = 300.0f; // left-click interacts with targets this close to the player

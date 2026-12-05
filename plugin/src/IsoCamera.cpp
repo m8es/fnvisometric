@@ -86,10 +86,13 @@ namespace fnviso::camera
         // through DirectInput, and the InterfaceManager wheel field never changed in play (no wheel
         // line in any 0.19.x log). A WH_MOUSE_LL hook sees the wheel whatever DirectInput does.
         volatile LONG g_wheelAccum = 0;
+        volatile LONG g_middleDown = 0;     // middle button, as the low-level hook saw it
         HHOOK g_wheelHook = nullptr;
 
         LRESULT CALLBACK WheelProc(int code, WPARAM wp, LPARAM lp)
         {
+            if (code == HC_ACTION && (wp == WM_MBUTTONDOWN || wp == WM_MBUTTONUP))
+                InterlockedExchange(&g_middleDown, wp == WM_MBUTTONDOWN ? 1 : 0);
             if (code == HC_ACTION && wp == WM_MOUSEWHEEL)
             {
                 DWORD pid = 0;
@@ -160,6 +163,33 @@ namespace fnviso::camera
 
             // Mouse wheel zoom: InterfaceManager+0x44 holds this frame's wheel delta
             // (multiples of 120; InterfaceManager::GetMouseWheel 0x0070EC70 reads it).
+            // Middle-mouse drag turns the camera freely; the cursor stays where the drag began.
+            {
+                static bool s_dragging = false;
+                static float s_ax = 0.0f, s_ay = 0.0f;
+                const bool middle = (GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0 || g_middleDown != 0;
+                float sx, sy;
+                if (c.dragRotate > 0.0f && middle && GameplayInput() && cursor::GetPos(sx, sy))
+                {
+                    if (!s_dragging)
+                    {
+                        s_dragging = true;
+                        s_ax = sx; s_ay = sy;
+                        static int s_logs = 0;
+                        if (s_logs++ < 3)
+                            _MESSAGE("Camera: middle-mouse drag rotate");
+                    }
+                    else if (sx != s_ax)
+                    {
+                        g_targetYaw += (sx - s_ax) * c.dragRotate * kDeg;
+                        g_yaw = g_targetYaw;
+                        cursor::SetPos(s_ax, s_ay);
+                    }
+                }
+                else
+                    s_dragging = false;
+            }
+
             const LONG hooked = InterlockedExchange(&g_wheelAccum, 0);
             if (c.wheelZoom && g_wheelHook)
             {
