@@ -543,10 +543,11 @@ namespace fnviso::camera
         const Config& c = GetConfig();
         if (c.isoFov <= 0.0f)
             return;
-        auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
-        const bool gameMode = im && im[0x0C] == 1;   // no Pip-Boy, message box or other menu up
+        // Same rule as the rig: iso FOV unless dialogue or a Pip-Boy page has the camera. Any
+        // menu used to count, so a message box ("revise your character", tutorials, level up)
+        // put FOV 75 on the far-back rig and the scene shrank to a speck behind the box.
         const bool dialogue = *reinterpret_cast<void* const*>(0x011D9510) != nullptr;
-        const bool iso = g_active && gameMode && !dialogue;
+        const bool iso = g_active && !dialogue && !g_inPipBoy;
         if (!iso && g_fovApplied < 0.0f)
             return;   // never touched it: leave the player's FOV alone
         SetFov(iso ? c.isoFov : BaseFov());

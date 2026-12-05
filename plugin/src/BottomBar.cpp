@@ -434,9 +434,11 @@ namespace fnviso::bar
         const bool menuMode = im && im[0x0C] != 1;   // a game menu (Pip-Boy, chargen, message box) is up
         if (camera::InDialogue() || travelmap::IsOpen() || charsheet::IsOpen() || menuMode)
         {
-            // Bar off, but the vanilla gauges stay hidden (they would dim in behind the menu).
+            // Bar off, but the vanilla gauges stay hidden (they showed behind message boxes).
             if (g_root && g_visible && HudTile() == g_hudSeen)
                 SetF(g_root, Tile::kTileValue_visible, 0.0f);
+            if (menuMode && g_hudSeen && HudTile() == g_hudSeen)
+                ApplyOverrides(g_hudSeen);
             g_visible = false;
             return;
         }

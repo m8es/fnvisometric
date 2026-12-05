@@ -1797,6 +1797,10 @@ namespace fnviso::autotest
             }
             if (!g_actionDone)
             {
+                // Message boxes (VCG04's "revise your character" after loads, travel and coc) sat
+                // over whole stretches of the town suite: close them as a player would.
+                if (!heads && !doc)
+                    CloseMenus();
                 _MESSAGE("AutoTest: step %s", steps[g_step].name);
                 steps[g_step].action();
                 g_actionDone = true;
