@@ -419,20 +419,28 @@ namespace fnviso::camera
             const auto* menu = *reinterpret_cast<const std::uint8_t* const*>(0x011D9510);
             g_speaker = menu && *g_thePlayer ? DialogueSpeaker(menu) : nullptr;
         }
-        bool HeadPos(Actor* a, Vec3& out)
+        // Head position: the "Bip01 Head" node's world translate when it is set and near the actor,
+        // otherwise the actor's position plus a head height (heads6: the node read (0, 0, 0)).
+        bool HeadPos(Actor* a, Vec3& out, bool& fromNode)
         {
+            fromNode = false;
+            const int sit = a->baseProcess ? a->baseProcess->GetSitSleepState() : 0;
+            out = { a->posX, a->posY, a->posZ + (sit != 0 ? 95.0f : 120.0f) };
             NiNode* root = a->GetNiNode();
             if (!root)
-                return false;
+                return true;
             void* n = nullptr;
             __try { n = root->GetObject("Bip01 Head"); }
             __except (EXCEPTION_EXECUTE_HANDLER) { n = nullptr; }
             if (!n)
-                return false;
+                return true;
             const float* p = reinterpret_cast<const float*>(static_cast<std::uint8_t*>(n) + 0x8C);
-            if (!std::isfinite(p[0]) || std::fabs(p[0] - a->posX) > 300.0f || std::fabs(p[1] - a->posY) > 300.0f)
-                return false;
+            if (!std::isfinite(p[0]) || !std::isfinite(p[2]) || (p[0] == 0.0f && p[1] == 0.0f && p[2] == 0.0f) ||
+                std::fabs(p[0] - a->posX) > 150.0f || std::fabs(p[1] - a->posY) > 150.0f ||
+                p[2] < a->posZ || p[2] > a->posZ + 200.0f)
+                return true;
             out = { p[0], p[1], p[2] };
+            fromNode = true;
             return true;
         }
         void FrameSpeaker()
@@ -444,10 +452,14 @@ namespace fnviso::camera
                 return;
             void* root = reinterpret_cast<GetCameraRootFn>(addr::BSSceneGraph_GetCameraRoot)(sceneGraph);
             Vec3 head;
-            if (!root || !HeadPos(a, head))
+            bool headFromNode = false;
+            if (!root || !HeadPos(a, head, headFromNode))
                 return;
             auto* base = static_cast<std::uint8_t*>(root);
-            const Vec3 cam = *reinterpret_cast<const Vec3*>(base + kLocalTranslate);
+            // World position of the game's shot (+0x8C); the local one is relative to the root's
+            // parent, which in the dialogue close-up isn't the world (heads6 read (-137, 87, 120)).
+            const Vec3 cam = *reinterpret_cast<const Vec3*>(base + 0x8C);
+            auto* parent = *reinterpret_cast<std::uint8_t**>(base + 0x18);
             // Facing: the actor's rendered root (seated actors face their chair, which rotZ may
             // not say); its local Y axis is forward (column 1 of the world rotation at +0x68).
             Vec3 fwd = { std::sin(a->rotZ), std::cos(a->rotZ), 0.0f };
@@ -495,8 +507,10 @@ namespace fnviso::camera
             if (s_frameLogs < 6)
             {
                 ++s_frameLogs;
-                _MESSAGE("Camera:   head (%.0f, %.0f, %.0f), camera root before our shot (%.0f, %.0f, %.0f)",
-                         head.x, head.y, head.z, cam.x, cam.y, cam.z);
+                _MESSAGE("Camera:   head (%.0f, %.0f, %.0f) from %s, actor at (%.0f, %.0f, %.0f), camera root before our shot (%.0f, %.0f, %.0f)",
+                         head.x, head.y, head.z, headFromNode ? "the head node" : "the actor position",
+                         a->posX, a->posY, a->posZ, cam.x, cam.y, cam.z);
+                _MESSAGE("Camera:   camera root parent %p", static_cast<void*>(parent));
             }
             const Vec3 pos = { head.x + fwd.x * g_camDist, head.y + fwd.y * g_camDist, head.z + g_camRise };
             const Vec3 dir = Normalize({ head.x - pos.x, head.y - pos.y, head.z - pos.z });
@@ -506,8 +520,23 @@ namespace fnviso::camera
             rot.m[0][0] = right.x; rot.m[0][1] = dir.x; rot.m[0][2] = up.x;
             rot.m[1][0] = right.y; rot.m[1][1] = dir.y; rot.m[1][2] = up.y;
             rot.m[2][0] = right.z; rot.m[2][1] = dir.z; rot.m[2][2] = up.z;
-            *reinterpret_cast<Mat33*>(base + kLocalRotate) = rot;
-            *reinterpret_cast<Vec3*>(base + kLocalTranslate) = pos;
+            // World to the parent's frame: local = P^T (world - parent position), Rlocal = P^T R.
+            Mat33 lr = rot;
+            Vec3 lp = pos;
+            if (parent)
+            {
+                const auto& P = *reinterpret_cast<const Mat33*>(parent + 0x68);
+                const Vec3 pt = *reinterpret_cast<const Vec3*>(parent + 0x8C);
+                const Vec3 w = { pos.x - pt.x, pos.y - pt.y, pos.z - pt.z };
+                lp = { P.m[0][0] * w.x + P.m[1][0] * w.y + P.m[2][0] * w.z,
+                       P.m[0][1] * w.x + P.m[1][1] * w.y + P.m[2][1] * w.z,
+                       P.m[0][2] * w.x + P.m[1][2] * w.y + P.m[2][2] * w.z };
+                for (int i = 0; i < 3; ++i)
+                    for (int j = 0; j < 3; ++j)
+                        lr.m[i][j] = P.m[0][i] * rot.m[0][j] + P.m[1][i] * rot.m[1][j] + P.m[2][i] * rot.m[2][j];
+            }
+            *reinterpret_cast<Mat33*>(base + kLocalRotate) = lr;
+            *reinterpret_cast<Vec3*>(base + kLocalTranslate) = lp;
             NiUpdateDataStub data{};
             reinterpret_cast<NiUpdateFn>(addr::NiAVObject_Update)(root, data);
         }
