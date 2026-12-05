@@ -1519,7 +1519,9 @@ namespace fnviso::autotest
             for (auto* node = p->parentCell->objectList.Head(); node; node = node->next)
             {
                 TESObjectREFR* r = node->data;
-                if (!r || !r->baseForm || r->baseForm->typeID != kFormType_TESObjectSTAT)
+                // Doc's house is a static collection (SCOLgsDocHouse02), so take any non-actor.
+                const UInt8 bt = r && r->baseForm ? r->baseForm->typeID : 0;
+                if (!bt || bt == kFormType_TESNPC || bt == kFormType_TESCreature || bt == kFormType_TESObjectDOOR)
                     continue;
                 auto* n = reinterpret_cast<std::uint8_t*>(r->GetNiNode());
                 if (!n)
@@ -1539,7 +1541,7 @@ namespace fnviso::autotest
             }
             const float k = 0.70710678f, off = br * 0.55f + 80.0f;
             char line[64];
-            _MESSAGE("AutoTest:   house %08X at (%.0f, %.0f, %.0f) radius %.0f", best->refID, bc[0], bc[1], bc[2], br);
+            _MESSAGE("AutoTest:   house %08X (type %u) at (%.0f, %.0f, %.0f) radius %.0f", best->refID, best->baseForm->typeID, bc[0], bc[1], bc[2], br);
             std::snprintf(line, sizeof(line), "player.setpos x %.0f", bc[0] + k * off); RunConsole(line);
             std::snprintf(line, sizeof(line), "player.setpos y %.0f", bc[1] + k * off); RunConsole(line);
             std::snprintf(line, sizeof(line), "player.setpos z %.0f", p->posZ + 40.0f); RunConsole(line);
