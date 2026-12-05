@@ -1459,8 +1459,11 @@ namespace fnviso::autotest
             in.ki.dwFlags = KEYEVENTF_SCANCODE | (down ? 0 : KEYEVENTF_KEYUP);
             SendInput(1, &in, sizeof(in));
         }
-        void SteerD() { LogMove(); SendKey('D', true); }
-        void SteerDS() { LogMove(); SendKey('S', true); }
+        // The vanilla Hardcore Mode box opens a few seconds after leaving Doc's and pauses the game:
+        // wait for it and close it first, or the steering steps measure a paused game.
+        void SteerPrep() { CloseMenus(); DocState("before steering"); }
+        void SteerD() { CloseMenus(); LogMove(); SendKey('D', true); }
+        void SteerDS() { CloseMenus(); LogMove(); SendKey('S', true); }
         void SteerRelease() { SendKey('D', false); SendKey('S', false); LogMove(); }
         void DocOutside() { CloseMenus(); DocState("after the door"); }
 
@@ -1522,6 +1525,8 @@ namespace fnviso::autotest
             { "doc_59_outside_c", DocOutside, 300 },
             { "doc_60_pip_out",   DocPipOpen, 3000 },
             { "doc_61_pip_close", DocPipClose, 2000 },
+            { "doc_61b_hardcore_wait", SteerPrep, 6000 },
+            { "doc_61c_hardcore_close", SteerPrep, 1500 },
             { "doc_62_steer_right", SteerD, 1500 },
             { "doc_63_steer_down_right", SteerDS, 1500 },
             { "doc_64_steer_stop", SteerRelease, 1000 },
