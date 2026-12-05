@@ -82,6 +82,42 @@ namespace fnviso::camera
 
         int g_wheelLogs = 0;
 
+        // Mouse wheel through a low-level mouse hook on its own thread: the game reads the mouse
+        // through DirectInput, and the InterfaceManager wheel field never changed in play (no wheel
+        // line in any 0.19.x log). A WH_MOUSE_LL hook sees the wheel whatever DirectInput does.
+        volatile LONG g_wheelAccum = 0;
+        HHOOK g_wheelHook = nullptr;
+
+        LRESULT CALLBACK WheelProc(int code, WPARAM wp, LPARAM lp)
+        {
+            if (code == HC_ACTION && wp == WM_MOUSEWHEEL)
+            {
+                DWORD pid = 0;
+                GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+                if (pid == GetCurrentProcessId())
+                {
+                    const auto* m = reinterpret_cast<const MSLLHOOKSTRUCT*>(lp);
+                    InterlockedExchangeAdd(&g_wheelAccum, static_cast<short>(HIWORD(m->mouseData)));
+                }
+            }
+            return CallNextHookEx(nullptr, code, wp, lp);
+        }
+
+        DWORD WINAPI WheelThread(LPVOID)
+        {
+            g_wheelHook = SetWindowsHookExW(WH_MOUSE_LL, WheelProc, GetModuleHandleW(nullptr), 0);
+            _MESSAGE("Camera: mouse-wheel hook %s", g_wheelHook ? "installed" : "failed");
+            if (!g_wheelHook)
+                return 0;
+            MSG msg;
+            while (GetMessageW(&msg, nullptr, 0, 0) > 0)
+            {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            return 0;
+        }
+
         // Keys reach the game: focus, no menu (InterfaceManager+0x0C == 1), no conversation.
         bool GameplayInput()
         {
@@ -119,7 +155,19 @@ namespace fnviso::camera
 
             // Mouse wheel zoom: InterfaceManager+0x44 holds this frame's wheel delta
             // (multiples of 120; InterfaceManager::GetMouseWheel 0x0070EC70 reads it).
-            if (c.wheelZoom)
+            const LONG hooked = InterlockedExchange(&g_wheelAccum, 0);
+            if (c.wheelZoom && g_wheelHook)
+            {
+                if (hooked != 0 && GameplayInput())
+                {
+                    const float notches = hooked / 120.0f;
+                    g_distance = (std::min)(c.maxDistance,
+                                            (std::max)(c.minDistance, g_distance - notches * c.zoomStep * 0.5f));
+                    if (g_wheelLogs++ < 8)
+                        _MESSAGE("Camera: wheel %ld (hook), distance %.0f", hooked, g_distance);
+                }
+            }
+            else if (c.wheelZoom)
             {
                 static float s_lastWheel = 0.0f;
                 auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
@@ -268,6 +316,7 @@ namespace fnviso::camera
 
             g_rigPos = pos; g_rigDir = dir; g_rigRight = right; g_rigUp = up;
             g_rigValid = true;
+            EnforceFarPlane();
         }
 
         // HUDMainMenu keeps its tiles in an array at +0x28; slot 65 is "ReticleCenter"
@@ -328,6 +377,8 @@ namespace fnviso::camera
 
     bool Install()
     {
+        if (GetConfig().wheelZoom)
+            CloseHandle(CreateThread(nullptr, 0, WheelThread, nullptr, 0, nullptr));
         LogBytes("PlayerCharacter::UpdateCamera", addr::PlayerCharacter_UpdateCamera, 16);
         return InstallDetour(g_detour, addr::PlayerCharacter_UpdateCamera,
                              reinterpret_cast<void*>(&Hook_UpdateCamera), "PlayerCharacter::UpdateCamera");
@@ -464,6 +515,31 @@ namespace fnviso::camera
         const float* f = reinterpret_cast<const float*>(camera + g_frustumOffset);
         for (int i = 0; i < 6; ++i) out[i] = f[i];
         return true;
+    }
+
+    // The iso rig sits ~5000 units from the player, but interiors draw only out to the room's
+    // own clip distance (and fog mods change that further): the far plane then cut straight
+    // through the room around the player, leaving floating wall shards and a void (0.19.4-0.19.6).
+    // Only ever raised, never lowered.
+    void EnforceFarPlane()
+    {
+        if (!g_active || !g_rigValid || g_inDialogue)
+            return;
+        auto* camera = WorldCamera();
+        if (!camera)
+            return;
+        float* f = reinterpret_cast<float*>(camera + g_frustumOffset);
+        const float want = g_distance * DistanceScale() + GetConfig().farMargin;
+        static float s_lastSeen = -1.0f;
+        static int s_logs = 0;
+        if (f[5] < want)
+        {
+            if (f[5] != s_lastSeen && s_logs++ < 12)
+                _MESSAGE("Camera: far plane %.0f is short of the rig (%.0f + margin): raised to %.0f", f[5],
+                         g_distance * DistanceScale(), want);
+            s_lastSeen = f[5];
+            f[5] = want;
+        }
     }
 
     bool ScreenRay(float sx, float sy, float origin[3], float dirOut[3])

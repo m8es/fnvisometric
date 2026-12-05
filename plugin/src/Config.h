@@ -32,6 +32,7 @@ namespace fnviso
         bool  hideLightRays       = true;   // interiors: hide light-ray sunbeam effects from the iso camera   // interiors: push the cell's fog out by the iso camera's distance
         bool  cutRoofs            = true;   // interiors: hide geometry above the player's head
         float roofCutHeight       = 200.0f; // units above the player's feet
+        float farMargin           = 6000.0f; // far clip at least this far beyond the player from the iso rig
         float roofCutCentre       = 264.0f; // pieces centred this far above the feet go too, even if they reach lower
         float roofCutRadius       = 4000.0f;
         bool  cutOccluders        = true;   // hide pieces between the camera and the player

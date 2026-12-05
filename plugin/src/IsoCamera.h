@@ -10,6 +10,7 @@ namespace fnviso::camera
     bool Install();          // called once from NVSEPlugin_Load
     void OnGameLoaded();     // after a save loads or a new game starts
     bool IsActive();
+    void EnforceFarPlane();  // far clip reaches past the player from the rig (rig hook and main loop)
     void UpdateFov();        // main loop, every frame: iso FOV in the iso view, the player's own otherwise
     bool InDialogue();          // a conversation has the camera (DialogMenu open)
     void SetActive(bool on);
