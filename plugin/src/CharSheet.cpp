@@ -462,7 +462,10 @@ namespace fnviso::charsheet
             "player.additem PipBoy 1 1",
             "player.additem PipBoyGlove 1 1",
             "player.equipitem PipBoyGlove 0 1",
+            "*camera off",                 // equipping the Pip-Boy under the iso rig overflowed the stack
             "player.equipitem PipBoy 0 1",
+            "*wait",
+            "*camera on",
         };
         int g_rescueNext = -1;
         DWORD g_rescueTick = 0;
@@ -490,8 +493,14 @@ namespace fnviso::charsheet
                 _MESSAGE("Sheet: rescue done");
                 return;
             }
-            _MESSAGE("Sheet: rescue %d/%d: %s", g_rescueNext + 1, n, kRescueLines[g_rescueNext]);
-            autotest::RunConsoleLine(kRescueLines[g_rescueNext]);
+            const char* line = kRescueLines[g_rescueNext];
+            _MESSAGE("Sheet: rescue %d/%d: %s", g_rescueNext + 1, n, line);
+            if (!std::strcmp(line, "*camera off"))
+                camera::SetActive(false);
+            else if (!std::strcmp(line, "*camera on"))
+                camera::SetActive(true);
+            else if (line[0] != '*')
+                autotest::RunConsoleLine(line);
             ++g_rescueNext;
         }
 
