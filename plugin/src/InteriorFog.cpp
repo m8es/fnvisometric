@@ -10,9 +10,11 @@
 #include "common/IDebugLog.h"
 #include "nvse/GameObjects.h"
 #include "nvse/GameForms.h"
+#include "nvse/GameUI.h"
 
 #include "Config.h"
 #include "IsoCamera.h"
+#include "Detour.h"
 
 namespace fnviso::interiorfog
 {
@@ -190,33 +192,51 @@ namespace fnviso::interiorfog
 
     namespace
     {
-        // Black void: in the iso view the space around an interior shows the room's fog colour
-        // (olive in Goodsprings houses). Fallout 1/2 had black there. LightingData +0x08 = fog
-        // colour (RGBA bytes); the sky reads it for the interior fog and the clear colour.
-        TESObjectCELL* g_voidCell = nullptr;
-        std::uint32_t* g_voidColour = nullptr;
-        std::uint32_t g_voidSaved = 0;
+        // Black void: in the iso view the space around an interior shows the renderer's clear
+        // colour, which the game sets from the room's fog colour (olive in Goodsprings houses).
+        // Fallout 1/2 had black there. Writing the cell's fog colour did nothing (the sky copies
+        // it at load), so the clear colour itself is forced: NiDX9Renderer::SetBackgroundColor
+        // (0x00E75840) stores a D3DCOLOR at renderer+0x5E0; the renderer is *0x011F9508.
+        constexpr std::uintptr_t kRendererPtr = 0x011F9508, kSetBackground = 0x00E75840;
+        constexpr std::size_t kBackgroundColour = 0x5E0;
+        bool g_blackVoid = false;
+        Detour g_bgDetour;
+        bool g_bgTried = false;
+        void* g_renderer = nullptr;   // the object SetBackgroundColor was really called on
+
+        void ForceBlack(void* renderer)
+        {
+            if (g_blackVoid && renderer)
+                *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(renderer) + kBackgroundColour) = 0xFF000000u;
+        }
+
+        void __fastcall Hook_SetBackground(void* renderer, void*, float* colour)
+        {
+            reinterpret_cast<void(__thiscall*)(void*, float*)>(g_bgDetour.trampoline)(renderer, colour);
+            if (!g_renderer)
+                _MESSAGE("InteriorFog: renderer %p (global %p)", renderer, *reinterpret_cast<void**>(kRendererPtr));
+            g_renderer = renderer;
+            ForceBlack(renderer);
+        }
 
         void UpdateBlackVoid(TESObjectCELL* cell)
         {
-            const bool want = GetConfig().interiorBlackVoid && camera::IsActive();
-            if (cell != g_voidCell || !want)
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+            const bool want = GetConfig().interiorBlackVoid && camera::IsActive() && !camera::InDialogue() &&
+                              cell && cell->IsInterior() && im && im[0x0C] == 1;
+            if (want && !g_bgTried)
             {
-                if (g_voidColour)
-                    *g_voidColour = g_voidSaved;
-                g_voidColour = nullptr;
-                g_voidCell = nullptr;
+                g_bgTried = true;
+                LogBytes("NiDX9Renderer::SetBackgroundColor", kSetBackground, 16);
+                InstallDetour(g_bgDetour, kSetBackground, reinterpret_cast<void*>(&Hook_SetBackground),
+                              "NiDX9Renderer::SetBackgroundColor");
             }
-            if (!want || g_voidColour || !cell || !cell->IsInterior())
-                return;
-            auto* light = *reinterpret_cast<std::uint8_t**>(reinterpret_cast<std::uint8_t*>(cell) + kCellLighting);
-            if (!light)
-                return;
-            g_voidCell = cell;
-            g_voidColour = reinterpret_cast<std::uint32_t*>(light + 0x08);
-            g_voidSaved = *g_voidColour;
-            *g_voidColour = g_voidSaved & 0xFF000000u;   // keep the alpha byte, colour black
-            _MESSAGE("InteriorFog: cell %08X fog colour %08X -> black for the iso view", cell->refID, g_voidSaved);
+            if (want != g_blackVoid)
+                _MESSAGE("InteriorFog: black void %s", want ? "on" : "off");
+            g_blackVoid = want;
+            // Between the game's own calls, only on the object the hook has seen (never a guess).
+            if (g_renderer && g_renderer == *reinterpret_cast<void**>(kRendererPtr))
+                ForceBlack(g_renderer);
         }
     }
 

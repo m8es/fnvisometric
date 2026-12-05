@@ -1343,8 +1343,18 @@ namespace fnviso::autotest
             }
         }
         // Doc talks on his own at each stage; a player clicks through. E picks the highlighted line.
+        bool g_docWalked = false;
         void DocTick()
         {
+            // A player follows Doc to the door (stage 115 and his door talk need the player there).
+            TESForm* q = LookupFormByID(0x00104C1C);
+            const int stage = q && q->typeID == kFormType_TESQuest ? static_cast<TESQuest*>(q)->currentStage : -1;
+            if (stage >= 110 && stage < 200 && !g_docWalked)
+            {
+                g_docWalked = true;
+                _MESSAGE("AutoTest:   following Doc to the door");
+                RunConsole("player.moveto DocMitchellREF");
+            }
             if (*reinterpret_cast<void* const*>(0x011D9510))
             {
                 LogDialogue();
@@ -1355,7 +1365,7 @@ namespace fnviso::autotest
         void DocPipOpen() { DocState("before the Pip-Boy"); RunConsole("TapKey 15"); }
         void DocPipClose() { RunConsole("TapKey 15"); }
         void DocDoor() { DocState("at the door"); ActivateRef(0x00103E61); }
-        void DocOutside() { DocState("after the door"); }
+        void DocOutside() { CloseMenus(); DocState("after the door"); }
 
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
         void PipCamOff() { camera::SetActive(false); DocState("camera off"); }
