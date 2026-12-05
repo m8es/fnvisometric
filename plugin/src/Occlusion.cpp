@@ -217,6 +217,37 @@ namespace fnviso::occlusion
                 for (float& v : d) v /= len;
                 static std::vector<picking::RayHit> hits;
                 picking::RayHits(cam, d, len - 60.0f, hits);
+                // Corridor: every static piece of the room whose bound reaches the camera-to-player
+                // line (not just the ones the ray hits). The ray left wall ends, corner posts and
+                // second wall layers standing, drawn as black stubs in front of the player.
+                if (player->parentCell->IsInterior())
+                {
+                    const float segLen = len - 60.0f;
+                    for (auto* node = player->parentCell->objectList.Head(); node; node = node->next)
+                    {
+                        TESObjectREFR* r = node->data;
+                        if (!r || !r->baseForm || r == reinterpret_cast<TESObjectREFR*>(player))
+                            continue;
+                        const UInt8 t = r->baseForm->typeID;
+                        if (t == kFormType_TESNPC || t == kFormType_TESCreature || t == kFormType_TESObjectDOOR)
+                            continue;
+                        auto* n = reinterpret_cast<std::uint8_t*>(r->GetNiNode());
+                        if (!n)
+                            continue;
+                        const float* c = reinterpret_cast<const float*>(n + kBound);
+                        const float rad = *reinterpret_cast<const float*>(n + kRadius);
+                        if (rad <= 0.0f || rad > 600.0f || c[2] < pos[2] + 40.0f)
+                            continue;   // floors, ceilings-as-one-piece and tiny bits stay
+                        const float v[3] = { c[0] - cam[0], c[1] - cam[1], c[2] - cam[2] };
+                        const float along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+                        if (along < 0.0f || along > segLen)
+                            continue;   // behind the camera or beyond the player
+                        const float px = v[0] - d[0] * along, py = v[1] - d[1] * along, pz = v[2] - d[2] * along;
+                        const float off = std::sqrt(px * px + py * py + pz * pz);
+                        if (off < rad * 0.5f + 32.0f)
+                            added += Hide(n, Why::Occluder, now) ? 1 : 0;
+                    }
+                }
                 for (const auto& h : hits)
                 {
                     if (h.ref == reinterpret_cast<TESObjectREFR*>(player))

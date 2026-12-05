@@ -840,7 +840,16 @@ namespace fnviso::charsheet
         // already set. Jump to 105: Doc's "that about does it", the walk to the door (110), and
         // the Pip-Boy and gear at the door (115). Waits for the sheet's tags to be in, because
         // Doc's farewell gear depends on IsPlayerTagSkill.
-        if (!g_open && !g_pendingOpen && !g_docSkipped && g_tagPhase == 0 && DocsCheckupRunning())
+        // Only once Doc's stage-79 line ("take a seat on my couch") has finished and its
+        // conversation closed: skipping mid-conversation left Doc stuck "talking", so his farewell
+        // SayTo never played, he never walked to the door and would not talk again (test runs 12-17).
+        static DWORD s_talkClosed = 0;
+        if (camera::InDialogue())
+            s_talkClosed = 0;
+        else if (!s_talkClosed)
+            s_talkClosed = GetTickCount();
+        if (!g_open && !g_pendingOpen && !g_docSkipped && g_tagPhase == 0 && DocsCheckupRunning() &&
+            s_talkClosed && GetTickCount() - s_talkClosed > 1500)
         {
             const int stage = static_cast<TESQuest*>(LookupFormByID(0x00104C1C))->currentStage;
             if (stage >= 79 && stage < 105)
