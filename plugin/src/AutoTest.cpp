@@ -1273,6 +1273,83 @@ namespace fnviso::autotest
         };
 #undef FNVISO_HEAD_STEPS
 
+        // ---- Doc Mitchell's checkup (sSuite=doc), from Jeremy's autosave at VCG01 55 -------------
+        void DocState(const char* when)
+        {
+            TESForm* q = LookupFormByID(0x00104C1C);
+            TESForm* door = LookupFormByID(0x00103E61);
+            PlayerCharacter* p = *g_thePlayer;
+            const std::uint8_t* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510);
+            _MESSAGE("AutoTest:   doc %s: VCG01 stage %d, door %s, dialogue %s, sheet %s, cell %08X, player (%.0f, %.0f)",
+                     when, q && q->typeID == kFormType_TESQuest ? static_cast<TESQuest*>(q)->currentStage : -1,
+                     door ? ((door->flags & 0x00800000) ? "locked (destroyed)" : "open") : "?", menu ? "open" : "closed",
+                     charsheet::IsOpen() ? "open" : "closed",
+                     p && p->parentCell ? p->parentCell->refID : 0u, p ? p->posX : 0.f, p ? p->posY : 0.f);
+        }
+        void DocVitOMatic()
+        {
+            NoTravelSave();   // the walk out of the house must not autosave
+            DocState("before the Vit-o-matic");
+            RunConsole("00104C13.Activate player");
+        }
+        void DocSheet()
+        {
+            if (!charsheet::IsOpen())
+            {
+                _MESSAGE("AutoTest:   sheet not open after the Vit-o-matic, opening it directly");
+                charsheet::TestOpen();
+            }
+            charsheet::TestTag(1);
+            charsheet::TestTag(9);
+            charsheet::TestTag(12);
+            charsheet::TestLog("doc suite, before Done");
+            _MESSAGE("AutoTest:   sheet Done -> %s", charsheet::TestDone() ? "closed" : "still open");
+        }
+        // Doc talks on his own at each stage; a player clicks through. E picks the highlighted line.
+        void DocTick()
+        {
+            if (*reinterpret_cast<void* const*>(0x011D9510))
+            {
+                LogDialogue();
+                RunConsole("TapKey 18");
+            }
+            DocState("tick");
+        }
+        void DocPipOpen() { DocState("before the Pip-Boy"); RunConsole("TapKey 15"); }
+        void DocPipClose() { RunConsole("TapKey 15"); }
+        void DocDoor() { DocState("at the door"); RunConsole("00103E61.Activate player"); }
+        void DocOutside() { DocState("after the door"); }
+
+#define FNVISO_DOC_TICKS(n) { "doc_" #n "_tick", DocTick, 2500 }
+        const Step kDocSteps[] = {
+            { "doc_00_loaded",  Announce },
+            { "doc_01_vit",     DocVitOMatic, 5000 },
+            { "doc_02_sheet",   DocSheet, 4000 },
+            FNVISO_DOC_TICKS(03), FNVISO_DOC_TICKS(04), FNVISO_DOC_TICKS(05), FNVISO_DOC_TICKS(06),
+            FNVISO_DOC_TICKS(07), FNVISO_DOC_TICKS(08), FNVISO_DOC_TICKS(09), FNVISO_DOC_TICKS(10),
+            FNVISO_DOC_TICKS(11), FNVISO_DOC_TICKS(12), FNVISO_DOC_TICKS(13), FNVISO_DOC_TICKS(14),
+            FNVISO_DOC_TICKS(15), FNVISO_DOC_TICKS(16), FNVISO_DOC_TICKS(17), FNVISO_DOC_TICKS(18),
+            FNVISO_DOC_TICKS(19), FNVISO_DOC_TICKS(20), FNVISO_DOC_TICKS(21), FNVISO_DOC_TICKS(22),
+            FNVISO_DOC_TICKS(23), FNVISO_DOC_TICKS(24), FNVISO_DOC_TICKS(25), FNVISO_DOC_TICKS(26),
+            FNVISO_DOC_TICKS(27), FNVISO_DOC_TICKS(28), FNVISO_DOC_TICKS(29), FNVISO_DOC_TICKS(30),
+            FNVISO_DOC_TICKS(31), FNVISO_DOC_TICKS(32), FNVISO_DOC_TICKS(33), FNVISO_DOC_TICKS(34),
+            FNVISO_DOC_TICKS(35), FNVISO_DOC_TICKS(36), FNVISO_DOC_TICKS(37), FNVISO_DOC_TICKS(38),
+            FNVISO_DOC_TICKS(39), FNVISO_DOC_TICKS(40), FNVISO_DOC_TICKS(41), FNVISO_DOC_TICKS(42),
+            { "doc_50_pip_open",  DocPipOpen, 3000 },
+            { "doc_51_pip_close", DocPipClose, 2000 },
+            { "doc_52_rotate",    RotateRight },
+            { "doc_53_rotate_back", RotateBack },
+            { "doc_54_zoom_in",   ZoomIn },
+            { "doc_55_zoom_out",  ZoomOut },
+            { "doc_56_door",      DocDoor, 9000 },
+            { "doc_57_outside_a", DocOutside, 300 },
+            { "doc_58_outside_b", DocOutside, 300 },
+            { "doc_59_outside_c", DocOutside, 300 },
+            { "doc_60_pip_out",   DocPipOpen, 3000 },
+            { "doc_61_pip_close", DocPipClose, 2000 },
+        };
+#undef FNVISO_DOC_TICKS
+
         const Step kSteps[] = {
             { "01_loaded",    Announce },
             { "02_rotated",   RotateRight },
@@ -1532,8 +1609,11 @@ namespace fnviso::autotest
         case Stage::Steps:
         {
             const bool heads = !std::strcmp(GetConfig().autoTestSuite, "heads");
-            const Step* steps = heads ? kHeadSteps : kSteps;
-            const size_t stepCount = heads ? sizeof(kHeadSteps) / sizeof(kHeadSteps[0]) : sizeof(kSteps) / sizeof(kSteps[0]);
+            const bool doc = !std::strcmp(GetConfig().autoTestSuite, "doc");
+            const Step* steps = heads ? kHeadSteps : doc ? kDocSteps : kSteps;
+            const size_t stepCount = heads ? sizeof(kHeadSteps) / sizeof(kHeadSteps[0])
+                                     : doc ? sizeof(kDocSteps) / sizeof(kDocSteps[0])
+                                           : sizeof(kSteps) / sizeof(kSteps[0]);
             if (heads && g_headsDone)
             {
                 Finish("every speaker visited");
