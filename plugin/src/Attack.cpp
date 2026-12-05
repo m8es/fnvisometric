@@ -126,7 +126,7 @@ namespace fnviso::attack
             // rendered position instead.
             if (NiNode* n = ref->GetNiNode())
             {
-                const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88);
+                const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x8C);
                 if (std::isfinite(t[2]) && std::fabs(t[0] - ref->posX) < 300.0f && std::fabs(t[2] - ref->posZ) < 300.0f)
                     { g_topple.from[0] = t[0]; g_topple.from[1] = t[1]; g_topple.from[2] = t[2]; }
             }
@@ -235,10 +235,10 @@ namespace fnviso::attack
             return nullptr;
         }
 
-        // World position of a node: NiAVObject world transform translate at +0x88.
+        // World position of a node: NiAVObject world transform translate at +0x8C (+0x88 was a rotation element).
         bool NodeWorldPos(void* node, const Actor* t, float out[3])
         {
-            const float* p = reinterpret_cast<const float*>(static_cast<std::uint8_t*>(node) + 0x88);
+            const float* p = reinterpret_cast<const float*>(static_cast<std::uint8_t*>(node) + 0x8C);
             if (!std::isfinite(p[0]) || !std::isfinite(p[1]) || !std::isfinite(p[2]) ||
                 std::fabs(p[0] - t->posX) > 400.0f || std::fabs(p[1] - t->posY) > 400.0f)
                 return false;

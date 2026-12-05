@@ -380,7 +380,6 @@ namespace fnviso::camera
         // talking head. +0x28 = DialogState.
         bool g_inDialogue = false;
         DWORD g_dialogueOpenedAt = 0;
-        bool g_speakerFaced = false;
 
         // The talking head is the game's own dialogue close-up, shot from the player's side. A
         // speaker who stays turned away (Pretty Sarah) showed the back of her head. Find the
@@ -402,33 +401,81 @@ namespace fnviso::camera
             }
             return nullptr;
         }
-        void FaceSpeaker()
+        // A seated speaker can't turn (Pretty Sarah, sit/sleep state 4, -82 degrees off): instead
+        // the camera goes round to their face side, at the same distance and height the game's
+        // close-up used, looking at the head. Turning standing speakers (0.19.19) changed their
+        // saved rotation, so the camera does it for everyone now.
+        Actor* g_speaker = nullptr;
+        bool g_speakerLogged = false;   // decided for this conversation (from the game's first shot)
+        bool g_moveCam = false;
+        float g_camDist = 0.0f, g_camRise = 0.0f;
+        void FindSpeaker()
         {
-            if (g_speakerFaced || GetTickCount() - g_dialogueOpenedAt < 150)
+            if (g_speaker || GetTickCount() - g_dialogueOpenedAt < 150)
                 return;
-            g_speakerFaced = true;
             const auto* menu = *reinterpret_cast<const std::uint8_t* const*>(0x011D9510);
-            PlayerCharacter* player = *g_thePlayer;
-            Actor* a = menu && player ? DialogueSpeaker(menu) : nullptr;
-            if (!a || !a->baseForm)
+            g_speaker = menu && *g_thePlayer ? DialogueSpeaker(menu) : nullptr;
+        }
+        bool HeadPos(Actor* a, Vec3& out)
+        {
+            NiNode* root = a->GetNiNode();
+            if (!root)
+                return false;
+            void* n = nullptr;
+            __try { n = root->GetObject("Bip01 Head"); }
+            __except (EXCEPTION_EXECUTE_HANDLER) { n = nullptr; }
+            if (!n)
+                return false;
+            const float* p = reinterpret_cast<const float*>(static_cast<std::uint8_t*>(n) + 0x8C);
+            if (!std::isfinite(p[0]) || std::fabs(p[0] - a->posX) > 300.0f || std::fabs(p[1] - a->posY) > 300.0f)
+                return false;
+            out = { p[0], p[1], p[2] };
+            return true;
+        }
+        void FrameSpeaker()
+        {
+            FindSpeaker();
+            Actor* a = g_speaker;
+            void* sceneGraph = WorldSceneGraph();
+            if (!a || !sceneGraph)
                 return;
-            const float want = std::atan2(player->posX - a->posX, player->posY - a->posY);
-            float diff = want - a->rotZ;
-            while (diff > 3.14159265f) diff -= 6.2831853f;
-            while (diff < -3.14159265f) diff += 6.2831853f;
-            const int sit = a->baseProcess ? a->baseProcess->GetSitSleepState() : -1;
-            const float deg = diff * 57.2957795f;
-            _MESSAGE("Camera: speaker %08X faces %.0f degrees off the player (sit/sleep state %d)",
-                     a->refID, deg, sit);
-            if (std::fabs(deg) > 60.0f && sit == 0)
+            void* root = reinterpret_cast<GetCameraRootFn>(addr::BSSceneGraph_GetCameraRoot)(sceneGraph);
+            Vec3 head;
+            if (!root || !HeadPos(a, head))
+                return;
+            auto* base = static_cast<std::uint8_t*>(root);
+            const Vec3 cam = *reinterpret_cast<const Vec3*>(base + kLocalTranslate);
+            const Vec3 fwd = { std::sin(a->rotZ), std::cos(a->rotZ), 0.0f };
+            const float hx = cam.x - head.x, hy = cam.y - head.y;
+            const float flat = std::sqrt(hx * hx + hy * hy);
+            if (flat < 1.0f)
+                return;
+            // Decide once, from the game's own first close-up (afterwards the root holds our shot).
+            if (!g_speakerLogged)
             {
-                char line[80];
-                float z = want * 57.2957795f;
-                if (z < 0.0f) z += 360.0f;
-                std::snprintf(line, sizeof(line), "%08X.SetAngle Z %.0f", a->refID, z);
-                autotest::RunConsoleLine(line);
-                _MESSAGE("Camera: turned the speaker to the player for the talking head");
+                g_speakerLogged = true;
+                const float cosOff = (hx * fwd.x + hy * fwd.y) / flat;
+                g_moveCam = cosOff < 0.34f;   // more than ~70 degrees off their face
+                g_camDist = (std::min)(flat, 160.0f);
+                g_camRise = (cam.z - head.z) * 0.5f;
+                _MESSAGE("Camera: speaker %08X, close-up camera %.0f degrees off their face, %.0f units away%s",
+                         a->refID, std::acos((std::max)(-1.0f, (std::min)(1.0f, cosOff))) * 57.2957795f, flat,
+                         g_moveCam ? ": moving the camera round to their face" : "");
             }
+            if (!g_moveCam)
+                return;
+            const Vec3 pos = { head.x + fwd.x * g_camDist, head.y + fwd.y * g_camDist, head.z + g_camRise };
+            const Vec3 dir = Normalize({ head.x - pos.x, head.y - pos.y, head.z - pos.z });
+            const Vec3 right = Normalize(Cross(dir, { 0, 0, 1 }));
+            const Vec3 up = Cross(right, dir);
+            Mat33 rot{};
+            rot.m[0][0] = right.x; rot.m[0][1] = dir.x; rot.m[0][2] = up.x;
+            rot.m[1][0] = right.y; rot.m[1][1] = dir.y; rot.m[1][2] = up.y;
+            rot.m[2][0] = right.z; rot.m[2][1] = dir.z; rot.m[2][2] = up.z;
+            *reinterpret_cast<Mat33*>(base + kLocalRotate) = rot;
+            *reinterpret_cast<Vec3*>(base + kLocalTranslate) = pos;
+            NiUpdateDataStub data{};
+            reinterpret_cast<NiUpdateFn>(addr::NiAVObject_Update)(root, data);
         }
 
         bool DialogueOpen()
@@ -439,12 +486,11 @@ namespace fnviso::camera
             {
                 g_inDialogue = open;
                 g_dialogueOpenedAt = GetTickCount();
-                g_speakerFaced = false;
+                g_speaker = nullptr;
+                g_speakerLogged = false;
                 _MESSAGE("Camera: dialogue %s, %s", open ? "opened" : "closed",
                          open ? "handing the camera to the game's dialogue close-up" : "iso view back");
             }
-            if (open && GetConfig().faceSpeaker)
-                FaceSpeaker();
             return open;
         }
 
@@ -511,6 +557,8 @@ namespace fnviso::camera
             {
                 float unused;
                 move::Steer(0.0f, false, unused);   // lets go of the steering keys
+                if (g_active && g_inDialogue && !pip && GetConfig().faceSpeaker)
+                    FrameSpeaker();
             }
             if (rig)
             {

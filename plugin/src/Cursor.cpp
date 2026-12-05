@@ -208,7 +208,7 @@ namespace fnviso::cursor
                 float o[3] = { ref->posX, ref->posY, ref->posZ };
                 if (NiNode* n = ref->GetNiNode())
                 {
-                    const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88);
+                    const float* t = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x8C);
                     if (std::isfinite(t[0]) && std::fabs(t[0] - ref->posX) < 200.0f && std::fabs(t[2] - ref->posZ) < 200.0f)
                         { o[0] = t[0]; o[1] = t[1]; o[2] = t[2]; }
                 }

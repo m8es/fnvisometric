@@ -339,7 +339,7 @@ namespace fnviso::autotest
         float RenderedZ(TESObjectREFR* r)
         {
             NiNode* n = r ? r->GetNiNode() : nullptr;
-            return n ? reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x88)[2] : -1.0f;
+            return n ? reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x8C)[2] : -1.0f;
         }
         bool Breakable(TESForm* f)
         {
