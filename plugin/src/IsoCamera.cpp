@@ -402,6 +402,15 @@ namespace fnviso::camera
         }
     }
 
+    namespace
+    {
+        float ReadFloatSafe(const float* p)
+        {
+            __try { return *p; }
+            __except (EXCEPTION_EXECUTE_HANDLER) { return 0.0f; }
+        }
+    }
+
     bool Install()
     {
         LogBytes("SceneGraph::GetFarDistance", 0x008786B0, 16);
@@ -411,8 +420,7 @@ namespace fnviso::camera
             // The interior cap GetFarDistance applies (0x010C26D8). If the hook could not go in,
             // raise the cap itself so a cell clip of 0 gives a far plane past the rig.
             auto* cap = reinterpret_cast<float*>(0x010C26D8);
-            float v = 0.0f;
-            SafeRead(reinterpret_cast<std::uint8_t*>(cap), &v, 4);
+            const float v = ReadFloatSafe(cap);
             _MESSAGE("Camera: interior far cap %.0f%s", v, farHooked ? "" : ", hook failed: raising it to 20000");
             DWORD old = 0;
             if (!farHooked && v > 0.0f && v < 20000.0f && VirtualProtect(cap, 4, PAGE_READWRITE, &old))
