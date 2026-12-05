@@ -454,26 +454,50 @@ namespace fnviso::charsheet
         bool g_docRescued = false;
         int g_docNudges = 0;
 
+        // One console line per tick, each logged (run 5 crashed with a stack overflow somewhere in
+        // the old all-at-once rescue, right after EnablePlayerControls).
+        const char* const kRescueLines[] = {
+            "00103E61.SetDestroyed 0",
+            "EnablePlayerControls",
+            "player.additem PipBoy 1",
+            "player.equipitem PipBoy",
+            "player.additem PipBoyGlove 1",
+            "player.equipitem PipBoyGlove",
+        };
+        int g_rescueNext = -1;
+        DWORD g_rescueTick = 0;
+
         void RescueFromDocsHouse(int stage)
         {
             g_docRescued = true;
+            g_rescueNext = 0;
+            g_rescueTick = 0;
             _MESSAGE("Sheet: Doc's hand-off stalled at VCG01 %d: unlocking his door, giving the Pip-Boy, controls back", stage);
-            // Remove first so a Pip-Boy that did arrive is not doubled.
-            autotest::RunConsoleLine("player.removeitem PipBoy 1");
-            autotest::RunConsoleLine("player.additem PipBoy 1");
-            autotest::RunConsoleLine("player.equipitem PipBoy");
-            autotest::RunConsoleLine("player.removeitem PipBoyGlove 1");
-            autotest::RunConsoleLine("player.additem PipBoyGlove 1");
-            autotest::RunConsoleLine("player.equipitem PipBoyGlove");
-            autotest::RunConsoleLine("ResetPipBoyManager");
-            autotest::RunConsoleLine("00103E61.SetDestroyed 0");
-            autotest::RunConsoleLine("EnablePlayerControls");
-            if (stage < 115)
-                autotest::RunConsoleLine("SetStage VCG01 115");
+        }
+
+        void TickRescue()
+        {
+            if (g_rescueNext < 0)
+                return;
+            const DWORD now = GetTickCount();
+            if (now - g_rescueTick < 400)
+                return;
+            g_rescueTick = now;
+            const int n = static_cast<int>(sizeof(kRescueLines) / sizeof(kRescueLines[0]));
+            if (g_rescueNext >= n)
+            {
+                g_rescueNext = -1;
+                _MESSAGE("Sheet: rescue done");
+                return;
+            }
+            _MESSAGE("Sheet: rescue %d/%d: %s", g_rescueNext + 1, n, kRescueLines[g_rescueNext]);
+            autotest::RunConsoleLine(kRescueLines[g_rescueNext]);
+            ++g_rescueNext;
         }
 
         void TickDocHandOff()
         {
+            TickRescue();
             if (!g_docSkipped || g_docRescued)
                 return;
             TESForm* f = LookupFormByID(0x00104C1C);
@@ -513,6 +537,13 @@ namespace fnviso::charsheet
                 g_docStageTick = now;
                 _MESSAGE("Sheet: VCG01 idle at %d for 25 s: SetStage VCG01 115 (Doc's door talk)", stage);
                 autotest::RunConsoleLine("SetStage VCG01 115");
+            }
+            else if (stage >= 115 && still > 6000 && g_docNudges < 4)
+            {
+                // At 115 Doc's door greeting gives the gear; if he doesn't start it, start it.
+                g_docNudges = 4;
+                _MESSAGE("Sheet: VCG01 idle at %d for 6 s: Doc starts the door talk", stage);
+                autotest::RunConsoleLine("00104C0F.StartConversation player");
             }
             else if ((stage >= 115 && still > 20000) || (now - g_docSkipTick > 75000 && still > 30000))
             {
@@ -745,6 +776,7 @@ namespace fnviso::charsheet
         g_docSkipTick = 0;
         g_docStage = -1;
         g_docNudges = 0;
+        g_rescueNext = -1;
         for (int& v : g_sp) v = 5;
         for (int i = 0; i < kSkills; ++i) g_tag[i] = g_appliedTag[i] = false;
         for (bool& t : g_trait) t = false;
