@@ -1364,6 +1364,7 @@ namespace fnviso::autotest
                 {
                     ++s_talks;
                     _MESSAGE("AutoTest:   talking to Doc (try %d)", s_talks);
+                    RunConsole("EnablePlayerControls");   // stage 110 leaves activation off
                     RunConsole("player.moveto DocMitchellREF");
                     ActivateRef(0x00104C0F);
                 }
@@ -1386,12 +1387,24 @@ namespace fnviso::autotest
         void PipCamOff() { camera::SetActive(false); DocState("camera off"); }
         void PipAdd() { RunConsole("player.additem PipBoy 1 1"); }
         void PipReset() { RunConsole("ResetPipBoyManager"); }
+        // Hypothesis: the equip recursion only happens in third person (Doc's dialogue equips it
+        // fine, and dialogue runs in first person). Camera off, first person, then equip.
+        void PipFirstPerson()
+        {
+            using SetFirstPersonFn = bool(__thiscall*)(void*, bool);
+            if (*g_thePlayer)
+                reinterpret_cast<SetFirstPersonFn>(addr::PlayerCharacter_SetFirstPerson)(*g_thePlayer, true);
+            _MESSAGE("AutoTest:   first person %d", *g_thePlayer ? !(*g_thePlayer)->bThirdPerson : -1);
+        }
+        void PipEquip1st() { _MESSAGE("AutoTest:   equipping the Pip-Boy in first person"); RunConsole("player.equipitem PipBoy"); }
         void PipCamOn() { camera::SetActive(true); }
         const Step kPipSteps[] = {
             { "pip_00_loaded", Announce },
             { "pip_01_cam_off", PipCamOff, 3000 },
             { "pip_02_add", PipAdd, 1000 },
-            { "pip_03_reset", PipReset, 3000 },
+            { "pip_03_reset", PipReset, 2000 },
+            { "pip_03b_first_person", PipFirstPerson, 2000 },
+            { "pip_03c_equip", PipEquip1st, 3000 },
             { "pip_04_cam_on", PipCamOn, 2000 },
             { "pip_05_open", DocPipOpen, 3000 },
             { "pip_06_close", DocPipClose, 2000 },
