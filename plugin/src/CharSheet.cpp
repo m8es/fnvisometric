@@ -525,10 +525,9 @@ namespace fnviso::charsheet
             auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
             if (camera::InDialogue() || !im || im[0x0C] != 1)
             {
-                // Before the door talk is due, a conversation is Doc doing his part. From 115 on,
-                // talking doesn't restart the clock: the rescue comes once the talk closes.
-                if (stage < 115)
-                    g_docStageTick = now;
+                // A conversation is Doc doing his part (from 115 on, it's his door talk that hands
+                // back the gear): the rescue only counts time with no conversation open.
+                g_docStageTick = now;
                 return;
             }
             const DWORD still = now - g_docStageTick;

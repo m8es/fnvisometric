@@ -1343,6 +1343,29 @@ namespace fnviso::autotest
             }
         }
         // Doc talks on his own at each stage; a player clicks through. E picks the highlighted line.
+        // DialogMenu (0x011D9510): +0x28 state (2 = topic list), +0x40 response ListBox
+        // (vtbl, then its item list: {ListBoxItem*, next}; ListBoxItem = {Tile*, MenuTopic*}).
+        // A player's click on reply n is Menu::HandleClick (vtbl[3]) with id -1 and that tile.
+        void DialogPick(int n)
+        {
+            auto* menu = *reinterpret_cast<std::uint8_t**>(0x011D9510);
+            if (!menu || *reinterpret_cast<int*>(menu + 0x28) != 2)
+                return;
+            struct Node { void** item; Node* next; };
+            const Node* node = reinterpret_cast<const Node*>(menu + 0x44);
+            for (int i = 0; node && i < n; ++i)
+                node = node->next;
+            if (!node || !node->item || !node->item[0])
+            {
+                _MESSAGE("AutoTest:   no reply %d to pick", n);
+                return;
+            }
+            void* tile = node->item[0];
+            _MESSAGE("AutoTest:   picking reply %d (tile %p)", n, tile);
+            using ClickFn = void(__thiscall*)(void*, int, void*);
+            reinterpret_cast<ClickFn>((*reinterpret_cast<void***>(menu))[3])(menu, -1, tile);
+        }
+
         bool g_docWalked = false;
         void DocTick()
         {
@@ -1376,7 +1399,7 @@ namespace fnviso::autotest
             if (*reinterpret_cast<void* const*>(0x011D9510))
             {
                 LogDialogue();
-                RunConsole("TapKey 18");
+                DialogPick(0);
             }
             DocState("tick");
             if (auto* doc = static_cast<TESObjectREFR*>(LookupFormByID(0x00104C0F)))
