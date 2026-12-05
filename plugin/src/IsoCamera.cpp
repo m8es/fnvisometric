@@ -418,8 +418,20 @@ namespace fnviso::camera
             return open;
         }
 
+        int g_cameraDepth = 0;
         void __fastcall Hook_UpdateCamera(void* player, void* /*edx*/, bool force, bool skip)
         {
+            // Re-entry (equipping the Pip-Boy overflowed the stack, test run 7): the rig's own
+            // SetFirstPerson(false) can update the camera again. Inner calls run vanilla only.
+            if (g_cameraDepth > 0)
+            {
+                static int s_logs = 0;
+                if (s_logs++ < 5)
+                    _MESSAGE("Camera: UpdateCamera re-entered (depth %d), inner call left to the game", g_cameraDepth);
+                reinterpret_cast<UpdateCameraFn>(g_detour.trampoline)(player, force, skip);
+                return;
+            }
+            struct Depth { Depth() { ++g_cameraDepth; } ~Depth() { --g_cameraDepth; } } depth;
             reinterpret_cast<UpdateCameraFn>(g_detour.trampoline)(player, force, skip);
             HandleInput();
             const bool pip = PipBoyOpen();

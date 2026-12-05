@@ -459,10 +459,10 @@ namespace fnviso::charsheet
         const char* const kRescueLines[] = {
             "00103E61.SetDestroyed 0",
             "EnablePlayerControls",
-            "player.additem PipBoy 1",
-            "player.equipitem PipBoy",
-            "player.additem PipBoyGlove 1",
-            "player.equipitem PipBoyGlove",
+            "player.additem PipBoy 1 1",
+            "player.additem PipBoyGlove 1 1",
+            "player.equipitem PipBoyGlove 0 1",
+            "player.equipitem PipBoy 0 1",
         };
         int g_rescueNext = -1;
         DWORD g_rescueTick = 0;
@@ -543,7 +543,9 @@ namespace fnviso::charsheet
                 // At 115 Doc's door greeting gives the gear; if he doesn't start it, start it.
                 g_docNudges = 4;
                 _MESSAGE("Sheet: VCG01 idle at %d for 6 s: Doc starts the door talk", stage);
-                autotest::RunConsoleLine("00104C0F.StartConversation player");
+                auto* doc = static_cast<TESObjectREFR*>(LookupFormByID(0x00104C0F));
+                if (doc && *g_thePlayer)
+                    CALL_MEMBER_FN(doc, Activate)(*g_thePlayer, 0, 0, 1);
             }
             else if ((stage >= 115 && still > 20000) || (now - g_docSkipTick > 75000 && still > 30000))
             {
