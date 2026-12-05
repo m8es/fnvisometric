@@ -104,8 +104,9 @@ namespace fnviso::occlusion
         }
 
         // Lamps and chandeliers stay whole: the roof cut took a chandelier's lit globes (high
-        // bound centres) and left its dark frame hanging (doc35). Lights are small and rarely
-        // block the view, so none of their pieces are cut.
+        // bound centres) and left its dark frame hanging (doc35). Matched by base type LIGH or
+        // model name; ceiling lights and fans whose model names don't match are still cut by
+        // the roof cut, but whole (doc36), which reads fine.
         using FindRefFn = TESObjectREFR*(__cdecl*)(void*);
         bool IsLightFixture(TESObjectREFR* r)
         {
