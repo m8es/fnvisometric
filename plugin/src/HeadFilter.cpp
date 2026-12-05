@@ -17,6 +17,7 @@
 #include "TravelMap.h"
 #include "TalkingHead.h"
 #include "Portrait.h"
+#include "InteriorFog.h"
 
 namespace fnviso::headfilter
 {
@@ -24,6 +25,21 @@ namespace fnviso::headfilter
     {
         Detour g_present;
         Detour g_reset;
+        Detour g_setVSConst;
+        Detour g_setPSConst;
+        float g_constScratch[256 * 4];
+
+        using SetConstFn = HRESULT(WINAPI*)(IDirect3DDevice9*, UINT, const float*, UINT);
+        HRESULT WINAPI Hook_SetVSConst(IDirect3DDevice9* dev, UINT start, const float* data, UINT count)
+        {
+            const float* d = interiorfog::PatchConstants(false, start, data, count, g_constScratch);
+            return reinterpret_cast<SetConstFn>(g_setVSConst.trampoline)(dev, start, d, count);
+        }
+        HRESULT WINAPI Hook_SetPSConst(IDirect3DDevice9* dev, UINT start, const float* data, UINT count)
+        {
+            const float* d = interiorfog::PatchConstants(true, start, data, count, g_constScratch);
+            return reinterpret_cast<SetConstFn>(g_setPSConst.trampoline)(dev, start, d, count);
+        }
         bool g_ok = false;
         bool g_failed = false;
         bool g_suspended = false;   // shader or resources could not be made: stay out of the way
@@ -542,7 +558,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
     {
         if (g_ok)
             return true;
-        if (!GetConfig().headFilter && !GetConfig().worldGrade && !GetConfig().portraits)
+        if (!GetConfig().headFilter && !GetConfig().worldGrade && !GetConfig().portraits && !GetConfig().interiorFogFix)
             return false;
         // The Present and Reset code lives in d3d9.dll (or a proxy such as ENB's in the game
         // folder) and is shared by every device: make a throwaway device to find it.
@@ -581,6 +597,8 @@ float4 main(float2 px : TEXCOORD0) : COLOR
         void** vtbl = *reinterpret_cast<void***>(probe);
         const auto present = reinterpret_cast<std::uintptr_t>(vtbl[17]);
         const auto reset = reinterpret_cast<std::uintptr_t>(vtbl[16]);
+        const auto setVSConst = reinterpret_cast<std::uintptr_t>(vtbl[94]);
+        const auto setPSConst = reinterpret_cast<std::uintptr_t>(vtbl[109]);
         probe->Release();
         d3d->Release();
         DestroyWindow(wnd);
@@ -590,6 +608,14 @@ float4 main(float2 px : TEXCOORD0) : COLOR
         {
             _MESSAGE("HeadFilter: could not hook Reset, filter off");
             return false;   // without Reset we'd hold default-pool textures across a reset: stay off
+        }
+        if (GetConfig().interiorFogFix)
+        {
+            // Interior fog reaches the shaders as constants built when the room loads; these
+            // hooks swap them for the pushed-out values (InteriorFog.cpp).
+            const bool v = InstallDetour(g_setVSConst, setVSConst, reinterpret_cast<void*>(&Hook_SetVSConst), "IDirect3DDevice9::SetVertexShaderConstantF");
+            const bool p = InstallDetour(g_setPSConst, setPSConst, reinterpret_cast<void*>(&Hook_SetPSConst), "IDirect3DDevice9::SetPixelShaderConstantF");
+            _MESSAGE("InteriorFog: shader constant hooks %s/%s", v ? "ok" : "FAILED", p ? "ok" : "FAILED");
         }
         g_ok = InstallDetour(g_present, present, reinterpret_cast<void*>(&Hook_Present), "IDirect3DDevice9::Present");
         _MESSAGE("HeadFilter: hooks %s", g_ok ? "installed" : "FAILED");

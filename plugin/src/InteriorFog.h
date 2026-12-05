@@ -7,4 +7,8 @@
 namespace fnviso::interiorfog
 {
     void Update();   // main loop, every frame
+    // Shader constants on their way to the GPU: fog parameters built from this cell's fog are
+    // swapped for the pushed-out ones. Returns data, or scratch (count*4 floats, count <= 256)
+    // holding the patched copy.
+    const float* PatchConstants(bool pixel, unsigned start, const float* data, unsigned count, float* scratch);
 }

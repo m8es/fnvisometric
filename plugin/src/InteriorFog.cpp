@@ -142,6 +142,52 @@ namespace fnviso::interiorfog
         bool Plausible(float v) { return std::isfinite(v) && v >= -100000.0f && v <= 1000000.0f; }
     }
 
+    namespace
+    {
+        bool Close(float a, float b) { return std::fabs(a - b) <= std::fabs(b) * 1e-4f + 1e-7f; }
+        int g_constLogs = 0;
+    }
+
+    const float* PatchConstants(bool pixel, unsigned start, const float* data, unsigned count, float* scratch)
+    {
+        if (!g_light || g_applied <= 0.0f || !data || count == 0 || count > 256)
+            return data;
+        const float n0 = g_near, f0 = g_far, n1 = g_near + g_applied, f1 = g_far + g_applied;
+        if (f0 <= n0)
+            return data;
+        const float a0 = 1.0f / (f0 - n0), b0 = -n0 * a0, a1 = 1.0f / (f1 - n1), b1 = -n1 * a1;
+        const float* out = data;
+        for (unsigned i = 0; i < count; ++i)
+        {
+            const float* v = data + i * 4;
+            for (int c = 0; c < 3; ++c)
+            {
+                int form = 0; float x = 0, y = 0;
+                if (v[c] == n0 && v[c + 1] == f0)                 { form = 1; x = n1; y = f1; }   // near, far
+                else if (Close(v[c], n0) && Close(v[c + 1], a0))  { form = 2; x = n1; y = a1; }   // near, 1/(far-near)
+                else if (Close(v[c], a0) && Close(v[c + 1], b0))  { form = 3; x = a1; y = b1; }   // linear: d*a + b
+                else if (Close(v[c], f0) && Close(v[c + 1], a0))  { form = 4; x = f1; y = a1; }   // far, 1/(far-near)
+                if (!form)
+                    continue;
+                if (out == data)
+                {
+                    std::memcpy(scratch, data, count * 4 * sizeof(float));
+                    out = scratch;
+                }
+                scratch[i * 4 + c] = x;
+                scratch[i * 4 + c + 1] = y;
+                if (g_constLogs < 24)
+                {
+                    ++g_constLogs;
+                    _MESSAGE("InteriorFog: %s shader constant c%u.%c form %d (%g, %g) -> (%g, %g)", pixel ? "pixel" : "vertex",
+                             start + i, "xyzw"[c], form, v[c], v[c + 1], x, y);
+                }
+                break;
+            }
+        }
+        return out;
+    }
+
     void Update()
     {
         if (!GetConfig().interiorFogFix)

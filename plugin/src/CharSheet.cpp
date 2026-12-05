@@ -351,9 +351,20 @@ namespace fnviso::charsheet
         // Items: 0..6 SPECIAL row, 10..16 minus, 20..26 plus, 30..42 skills, 50..65 traits,
         // 80 reset, 81 done. -1 nothing.
         bool In(float x, float y, float l, float t, float w, float h) { return x >= l && x < l + w && y >= t && y < t + h; }
+        // The sheet's menu space is 960 units tall and as wide as the screen shape makes it
+        // (1707 at 16:9), not a stretched 1280: hit-testing in 1280 put every button to the
+        // right of where it's drawn on a widescreen.
+        float SheetWidth()
+        {
+            using ScreenFn = float(__cdecl*)();
+            const float w = reinterpret_cast<ScreenFn>(0x00706E50)();
+            const float h = reinterpret_cast<ScreenFn>(0x00706E20)();
+            return (w > 0.0f && h > 0.0f) ? 960.0f * w / h : 1280.0f;
+        }
+
         int ItemAt(float sx, float sy)
         {
-            const float x = sx * 1280.0f, y = sy * 960.0f;
+            const float x = sx * SheetWidth(), y = sy * 960.0f;
             for (int i = 0; i < kSpecial; ++i)
             {
                 const float t = kSpT + i * kSpRow;
@@ -630,7 +641,7 @@ namespace fnviso::charsheet
         if (!g_open)
             return false;
         const int item = ItemAt(sx, sy);
-        _MESSAGE("Sheet: click at %.3f %.3f (sheet %.0f %.0f) -> item %d", sx, sy, sx * 1280.0f, sy * 960.0f, item);
+        _MESSAGE("Sheet: click at %.3f %.3f (sheet %.0f %.0f) -> item %d", sx, sy, sx * SheetWidth(), sy * 960.0f, item);
         Act(item);
         return true;
     }
