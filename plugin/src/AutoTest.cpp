@@ -1459,15 +1459,48 @@ namespace fnviso::autotest
             in.ki.dwFlags = KEYEVENTF_SCANCODE | (down ? 0 : KEYEVENTF_KEYUP);
             SendInput(1, &in, sizeof(in));
         }
+        // MessageMenu (1001): ListBox<int> of buttons at +0x40 (item list at +0x44, {Tile*, int}),
+        // the same layout as the dialogue replies. Click button n the way a player would.
+        bool ClickMessageButton(int n)
+        {
+            TileMenu*** arr = reinterpret_cast<TileMenu***>(0x011F350C);
+            TileMenu* tm = *arr ? (*arr)[kMenuType_Message - kMenuType_Min] : nullptr;
+            auto* menu = tm ? reinterpret_cast<std::uint8_t*>(tm->menu) : nullptr;
+            if (!menu)
+                return false;
+            auto* tile = static_cast<Tile*>(ReplyTile(menu, n));
+            if (!tile)
+            {
+                _MESSAGE("AutoTest:   message box has no button %d", n);
+                return false;
+            }
+            Tile::Value* idv = tile->GetValue(Tile::kTileValue_id);
+            const int id = idv ? static_cast<int>(idv->num) : -1;
+            _MESSAGE("AutoTest:   clicking message box button %d (tile %p, id %d)", n, tile, id);
+            __try
+            {
+                using ClickFn = void(__thiscall*)(void*, int, void*);
+                reinterpret_cast<ClickFn>((*reinterpret_cast<void***>(menu))[3])(menu, id, tile);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) { _MESSAGE("AutoTest:   the click faulted"); return false; }
+            return true;
+        }
         // The vanilla Hardcore Mode box opens a few seconds after leaving Doc's and pauses the game:
         // wait for it and close it first, or the steering steps measure a paused game.
-        void SteerPrep() { CloseMenus(); DocState("before steering"); }
+        // Closing it unanswered makes the quest script open it again: answer "No" (button 0).
+        void SteerPrep()
+        {
+            if (travelmap::MenuPaused() && ClickMessageButton(0))
+                return;
+            CloseMenus();
+            DocState("before steering");
+        }
         void SteerD() { CloseMenus(); LogMove(); SendKey('D', true); }
         // D+W (up-right on screen): away from Doc's house, so the diagonal is not cut short by its wall.
         void SteerDW() { CloseMenus(); LogMove(); SendKey('W', true); }
         void SteerRelease() { SendKey('D', false); SendKey('W', false); LogMove(); }
         // Stand where doc27 ended up hidden behind the east wall of Doc's house: the wall should be cut.
-        void HugWall() { RunConsole("player.setpos x -72997"); RunConsole("player.setpos y 896"); LogMove(); }
+        void HugWall() { SteerPrep(); RunConsole("player.setpos x -72997"); RunConsole("player.setpos y 896"); LogMove(); }
         void DocOutside() { CloseMenus(); DocState("after the door"); }
 
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
