@@ -485,24 +485,14 @@ namespace fnviso::camera
                 const float cosOff = (hx * fwd.x + hy * fwd.y) / flat;
                 // Too far round, or so close the shot is from inside their head (Pretty Sarah: 24 units).
                 g_moveCam = cosOff < 0.34f || flat < 60.0f;
-                // A speaker turns their head to the player (heads8: Pretty Sarah's body faced south but
-                // her face east, toward the player). Look from the player's side, 55 degrees round (a
-                // three-quarter view) so the player's own body isn't in the way.
-                if (g_moveCam)
-                {
-                    PlayerCharacter* pl = *g_thePlayer;
-                    const float px = pl->posX - a->posX, py = pl->posY - a->posY;
-                    const float pl2 = std::sqrt(px * px + py * py);
-                    if (pl2 > 1.0f)
-                    {
-                        const float c = std::cos(0.96f), sn = std::sin(0.96f);
-                        const float ux = px / pl2, uy = py / pl2;
-                        g_camFwd = { ux * c - uy * sn, ux * sn + uy * c, 0.0f };
-                    }
-                    else
-                        g_camFwd = fwd;
-                }
-                g_camRise = 6.0f;
+                // Which way the face points. heads8 (camera on rotZ's side) showed Pretty Sarah in
+                // profile; heads9 (camera from the player's side, at her back) showed the back of her
+                // head with the face turned away. Both fit a seated speaker facing rotZ + 90 degrees
+                // (her chair's sitting pose), so seated speakers are shot from there.
+                const int sit = a->baseProcess ? a->baseProcess->GetSitSleepState() : 0;
+                g_camFwd = fwd;
+                if (sit != 0)
+                    g_camFwd = { std::sin(a->rotZ + 1.5708f), std::cos(a->rotZ + 1.5708f), 0.0f };
                 // In front of the face, but never through a wall or stair in between. Only placed
                 // things count: her own hair and hat have no reference (heads7 stopped at 30 units).
                 g_camDist = 80.0f;
