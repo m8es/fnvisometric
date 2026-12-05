@@ -1408,6 +1408,20 @@ namespace fnviso::autotest
             {
                 LogDialogue();
                 DialogPick(0);
+                // Doc's goodbye line sits on screen waiting for a click: after two ticks, close.
+                static int s_goodbyeTicks = 0;
+                const auto* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510);
+                if (*reinterpret_cast<const int*>(menu + 0x2C) && *reinterpret_cast<const int*>(menu + 0x28) == 3)
+                {
+                    if (++s_goodbyeTicks >= 2)
+                    {
+                        _MESSAGE("AutoTest:   goodbye line done, closing the conversation");
+                        RunConsole("CloseAllMenus");
+                        s_goodbyeTicks = 0;
+                    }
+                }
+                else
+                    s_goodbyeTicks = 0;
             }
             DocState("tick");
             if (auto* doc = static_cast<TESObjectREFR*>(LookupFormByID(0x00104C0F)))

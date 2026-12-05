@@ -11,6 +11,7 @@
 #include "nvse/GameObjects.h"
 #include "nvse/GameSettings.h"
 #include "nvse/GameUI.h"
+#include "nvse/GameTiles.h"
 
 #include "AutoTest.h"
 #include "Addresses.h"
@@ -400,16 +401,30 @@ namespace fnviso::camera
             // showed the iso view): look at InterfaceManager's open-menu stack (+0x114, ids, 0-ended).
             auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
             bool open = false;
-            if (im && im[0x0C] != 1)
+            static bool s_wasMenu = false;
+            static int s_stackLogs = 0;
+            const bool menuMode = im && im[0x0C] != 1;
+            if (menuMode)
             {
                 const auto* stack = reinterpret_cast<const UInt32*>(im + 0x114);
-                for (int i = 0; i < 10 && stack[i]; ++i)
+                for (int i = 0; i < 10; ++i)   // no early stop at 0: entries can sit past a gap
                     if (stack[i] == kMenuType_Inventory || stack[i] == kMenuType_Stats || stack[i] == kMenuType_Map)
-                    {
                         open = true;
-                        break;
-                    }
+                // Fallback: a Pip-Boy page's menu tile is up and visible.
+                auto*** arr = reinterpret_cast<Tile***>(0x011F350C);
+                if (!open && *arr)
+                    for (UInt32 id : { (UInt32)kMenuType_Inventory, (UInt32)kMenuType_Stats, (UInt32)kMenuType_Map })
+                        if (Tile* t = (*arr)[id - kMenuType_Min])
+                            if (Tile::Value* v = t->GetValue(Tile::kTileValue_visible); v && v->num != 0.0f)
+                                open = true;
+                if (!s_wasMenu && s_stackLogs < 10)
+                {
+                    ++s_stackLogs;
+                    _MESSAGE("Camera: menu mode %d, stack %u %u %u %u %u, Pip-Boy %s", im[0x0C], stack[0], stack[1],
+                             stack[2], stack[3], stack[4], open ? "yes" : "no");
+                }
             }
+            s_wasMenu = menuMode;
             if (open != g_inPipBoy)
             {
                 g_inPipBoy = open;
