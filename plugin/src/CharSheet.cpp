@@ -521,6 +521,15 @@ namespace fnviso::charsheet
             }
             if (stage >= 200 || !g_docSkipTick)
                 return;
+            // Doc's door talk already unlocked his door: the hand-off happened, stop watching
+            // (no second, unprompted conversation; test run 21).
+            if (stage >= 110)
+                if (TESForm* door = LookupFormByID(0x00103E61); door && !(door->flags & 0x00800000))
+                {
+                    g_docRescued = true;
+                    _MESSAGE("Sheet: Doc's door is open at VCG01 %d: hand-off done", stage);
+                    return;
+                }
             // A conversation or menu holds the clock: Doc may simply still be talking.
             auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
             if (camera::InDialogue() || !im || im[0x0C] != 1)

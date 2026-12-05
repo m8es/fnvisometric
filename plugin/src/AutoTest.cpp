@@ -1407,21 +1407,19 @@ namespace fnviso::autotest
             if (*reinterpret_cast<void* const*>(0x011D9510))
             {
                 LogDialogue();
-                DialogPick(0);
-                // Doc's goodbye line sits on screen waiting for a click: after two ticks, close.
-                static int s_goodbyeTicks = 0;
-                const auto* menu = *reinterpret_cast<std::uint8_t* const*>(0x011D9510);
-                if (*reinterpret_cast<const int*>(menu + 0x2C) && *reinterpret_cast<const int*>(menu + 0x28) == 3)
+                TESForm* door0 = LookupFormByID(0x00103E61);
+                const bool doorLocked = door0 && (door0->flags & 0x00800000);
+                if (doorLocked)
+                    DialogPick(0);
+                // Doc's goodbye ends with a script (casual/hardcore box, controls, VCG01 200) that
+                // runs only when the line finishes: close only once the quest is done, or after 30 s.
+                static int s_doneTicks = 0;
+                if (!doorLocked && (stage >= 200 || ++s_doneTicks >= 12))
                 {
-                    if (++s_goodbyeTicks >= 2)
-                    {
-                        _MESSAGE("AutoTest:   goodbye line done, closing the conversation");
-                        RunConsole("CloseAllMenus");
-                        s_goodbyeTicks = 0;
-                    }
+                    _MESSAGE("AutoTest:   conversation over (VCG01 %d), closing it", stage);
+                    RunConsole("CloseAllMenus");
+                    s_doneTicks = 0;
                 }
-                else
-                    s_goodbyeTicks = 0;
             }
             DocState("tick");
             if (auto* doc = static_cast<TESObjectREFR*>(LookupFormByID(0x00104C0F)))
