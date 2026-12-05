@@ -16,4 +16,10 @@ namespace fnviso::move
     bool IsMoving();
     // Heading the camera hook should apply while moving (radians).
     bool HeadingOverride(float& heading);
+    // WASD in the iso view: the character turns to face the screen direction the keys point
+    // (W up, D right, diagonals between) and walks forward that way. While steering, xNVSE's
+    // user-disable masks the raw W/A/S/D/arrow keys and Forward is held instead, so the game
+    // never strafes or backpedals. camYaw = the camera's yaw (radians); allowed = gameplay
+    // (no menu, no dialogue). Returns true with the heading to apply while keys are held.
+    bool Steer(float camYaw, bool allowed, float& heading);
 }

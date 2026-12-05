@@ -116,6 +116,63 @@ namespace fnviso::move
 
     bool IsMoving() { return g_moving; }
 
+    namespace
+    {
+        bool g_steering = false;
+        unsigned g_steerKey = 0;
+        // DIK codes for W, A, S, D and the arrows (masked from the game while steering).
+        constexpr unsigned kSteerDik[] = { 0x11, 0x1E, 0x1F, 0x20, 0xC8, 0xCB, 0xCD, 0xD0 };
+
+        void SteerKeys(bool on)
+        {
+            char line[48];
+            for (unsigned k : kSteerDik)
+            {
+                std::snprintf(line, sizeof(line), "%s %u 1", on ? "DisableKey" : "EnableKey", k);
+                autotest::RunConsoleLine(line);
+            }
+            if (on)
+                g_steerKey = ForwardKey();
+            if (g_steerKey)
+                Hold(g_steerKey, on);
+        }
+    }
+
+    bool Steer(float camYaw, bool allowed, float& heading)
+    {
+        float x = 0.0f, y = 0.0f;
+        if (allowed && AnyManualMoveKey())
+        {
+            auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
+            if (down('W') || down(VK_UP))    y += 1.0f;
+            if (down('S') || down(VK_DOWN))  y -= 1.0f;
+            if (down('D') || down(VK_RIGHT)) x += 1.0f;
+            if (down('A') || down(VK_LEFT))  x -= 1.0f;
+        }
+        if (x == 0.0f && y == 0.0f)
+        {
+            if (g_steering)
+            {
+                g_steering = false;
+                SteerKeys(false);
+            }
+            return false;
+        }
+        if (!g_steering)
+        {
+            if (g_moving)
+                Stop("WASD");
+            g_steering = true;
+            SteerKeys(true);
+            static int s_logs = 0;
+            if (s_logs++ < 3)
+                _MESSAGE("Move: WASD steering (face the key direction, hold Forward %u)", g_steerKey);
+        }
+        // Bethesda heading: 0 = +Y, clockwise; screen up = camYaw, screen right = camYaw + 90.
+        heading = camYaw + std::atan2(x, y);
+        return true;
+    }
+
     bool HeadingOverride(float& heading)
     {
         if (!g_moving)

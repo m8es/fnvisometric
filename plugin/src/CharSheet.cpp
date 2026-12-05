@@ -19,6 +19,7 @@
 #include "AutoTest.h"
 #include "Config.h"
 #include "Cursor.h"
+#include "IsoCamera.h"
 
 namespace fnviso::charsheet
 {
@@ -443,6 +444,79 @@ namespace fnviso::charsheet
             return static_cast<TESQuest*>(f)->currentStage < 200;
         }
 
+        // After the skip, Doc's farewell (105), the walk to the door (110) and the door talk that
+        // hands over the Pip-Boy (115) are the game's own. If the chain stalls (seen in 0.19.4: the
+        // quest sat at 110 with the door locked and the controls half off), nudge it on, and in the
+        // end do the door talk's work ourselves so the player is never shut in.
+        int g_docStage = -1;
+        DWORD g_docStageTick = 0;
+        DWORD g_docSkipTick = 0;
+        bool g_docRescued = false;
+        int g_docNudges = 0;
+
+        void RescueFromDocsHouse(int stage)
+        {
+            g_docRescued = true;
+            _MESSAGE("Sheet: Doc's hand-off stalled at VCG01 %d: unlocking his door, giving the Pip-Boy, controls back", stage);
+            // Remove first so a Pip-Boy that did arrive is not doubled.
+            autotest::RunConsoleLine("player.removeitem PipBoy 1");
+            autotest::RunConsoleLine("player.additem PipBoy 1");
+            autotest::RunConsoleLine("player.equipitem PipBoy");
+            autotest::RunConsoleLine("player.removeitem PipBoyGlove 1");
+            autotest::RunConsoleLine("player.additem PipBoyGlove 1");
+            autotest::RunConsoleLine("player.equipitem PipBoyGlove");
+            autotest::RunConsoleLine("ResetPipBoyManager");
+            autotest::RunConsoleLine("00103E61.SetDestroyed 0");
+            autotest::RunConsoleLine("EnablePlayerControls");
+            if (stage < 115)
+                autotest::RunConsoleLine("SetStage VCG01 115");
+        }
+
+        void TickDocHandOff()
+        {
+            if (!g_docSkipped || g_docRescued)
+                return;
+            TESForm* f = LookupFormByID(0x00104C1C);
+            if (!f || f->typeID != kFormType_TESQuest)
+                return;
+            const int stage = static_cast<TESQuest*>(f)->currentStage;
+            const DWORD now = GetTickCount();
+            if (stage != g_docStage)
+            {
+                _MESSAGE("Sheet: VCG01 stage %d -> %d", g_docStage, stage);
+                g_docStage = stage;
+                g_docStageTick = now;
+            }
+            if (stage >= 200 || !g_docSkipTick)
+                return;
+            // A conversation or menu holds the clock: Doc may simply still be talking.
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+            if (camera::InDialogue() || !im || im[0x0C] != 1)
+            {
+                g_docStageTick = now;
+                return;
+            }
+            const DWORD still = now - g_docStageTick;
+            if (stage < 110 && still > 15000 && g_docNudges < 2)
+            {
+                ++g_docNudges;
+                g_docStageTick = now;
+                _MESSAGE("Sheet: VCG01 idle at %d for 15 s: SetStage VCG01 110", stage);
+                autotest::RunConsoleLine("SetStage VCG01 110");
+            }
+            else if (stage >= 110 && stage < 115 && still > 25000 && g_docNudges < 3)
+            {
+                g_docNudges = 3;
+                g_docStageTick = now;
+                _MESSAGE("Sheet: VCG01 idle at %d for 25 s: SetStage VCG01 115 (Doc's door talk)", stage);
+                autotest::RunConsoleLine("SetStage VCG01 115");
+            }
+            else if (now - g_docSkipTick > 75000 && still > 30000)
+            {
+                RescueFromDocsHouse(stage);
+            }
+        }
+
         void HoldControls(bool hold)
         {
             if (hold == g_controlsHeld)
@@ -656,6 +730,10 @@ namespace fnviso::charsheet
         g_tagCheckFrames = 0;
         g_tagPhase = 0;
         g_docSkipped = false;
+        g_docRescued = false;
+        g_docSkipTick = 0;
+        g_docStage = -1;
+        g_docNudges = 0;
         for (int& v : g_sp) v = 5;
         for (int i = 0; i < kSkills; ++i) g_tag[i] = g_appliedTag[i] = false;
         for (bool& t : g_trait) t = false;
@@ -710,10 +788,12 @@ namespace fnviso::charsheet
             if (stage >= 79 && stage < 105)
             {
                 g_docSkipped = true;
+                g_docSkipTick = GetTickCount();
                 _MESSAGE("Sheet: Doc's checkup at stage %d: skipping the couch test and trait form (SetStage VCG01 105)", stage);
                 autotest::RunConsoleLine("SetStage VCG01 105");
             }
         }
+        TickDocHandOff();
         if (!g_open)
             return;
         float sx, sy;

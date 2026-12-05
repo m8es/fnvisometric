@@ -104,6 +104,7 @@ namespace fnviso
         c.keyEndTurn          = ri("Keys", "iEndTurn", c.keyEndTurn);
         if (c.moveUnitsPerAP < 1.0f) c.moveUnitsPerAP = 1.0f;
         c.lockHeadingToCamera = ri("Camera", "bScreenRelativeMovement", c.lockHeadingToCamera) != 0;
+        c.faceMoveDirection   = ri("Camera", "bFaceMoveDirection", c.faceMoveDirection) != 0;
         c.keyToggle           = ri("Keys", "iToggleCamera", c.keyToggle);
         c.keyRotateLeft       = ri("Keys", "iRotateLeft", c.keyRotateLeft);
         c.keyRotateRight      = ri("Keys", "iRotateRight", c.keyRotateRight);

@@ -80,6 +80,15 @@ namespace fnviso::camera
             return false;
         }
 
+        int g_wheelLogs = 0;
+
+        // Keys reach the game: focus, no menu (InterfaceManager+0x0C == 1), no conversation.
+        bool GameplayInput()
+        {
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+            return GameHasFocus() && im && im[0x0C] == 1 && *reinterpret_cast<void* const*>(0x011D9510) == nullptr;
+        }
+
         // True once per key press (edge-triggered).
         bool Pressed(int vk)
         {
@@ -113,7 +122,6 @@ namespace fnviso::camera
             if (c.wheelZoom)
             {
                 static float s_lastWheel = 0.0f;
-                static int s_wheelLogs = 0;
                 auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
                 const float w = im ? *reinterpret_cast<float*>(im + 0x44) : 0.0f;
                 if (w != 0.0f && w != s_lastWheel)
@@ -121,7 +129,7 @@ namespace fnviso::camera
                     const float notches = w / 120.0f;
                     g_distance = (std::min)(c.maxDistance,
                                             (std::max)(c.minDistance, g_distance - notches * c.zoomStep * 0.5f));
-                    if (s_wheelLogs++ < 5)
+                    if (g_wheelLogs++ < 8)
                         _MESSAGE("Camera: wheel %.0f, distance %.0f", w, g_distance);
                 }
                 s_lastWheel = w;
@@ -215,7 +223,11 @@ namespace fnviso::camera
                 g_idleHeading = moveHeading;
             else if (move::HeadingOverride(moveHeading))
                 g_idleHeading = moveHeading;
-            else if (c.lockHeadingToCamera && (!g_idleHeadingValid || ManualMoveHeld()))
+            else if (c.faceMoveDirection && move::Steer(g_targetYaw, GameplayInput(), moveHeading))
+                g_idleHeading = moveHeading;
+            else if (c.lockHeadingToCamera && !c.faceMoveDirection && (!g_idleHeadingValid || ManualMoveHeld()))
+                g_idleHeading = g_targetYaw;
+            else if (!g_idleHeadingValid)
                 g_idleHeading = g_targetYaw;
             g_idleHeadingValid = true;
             {
@@ -299,7 +311,13 @@ namespace fnviso::camera
         {
             reinterpret_cast<UpdateCameraFn>(g_detour.trampoline)(player, force, skip);
             HandleInput();
-            if (g_active && !DialogueOpen())
+            const bool rig = g_active && !DialogueOpen();
+            if (!rig)
+            {
+                float unused;
+                move::Steer(0.0f, false, unused);   // lets go of the steering keys
+            }
+            if (rig)
             {
                 ApplyRig();
                 if (GetConfig().hideCrosshair)
@@ -322,6 +340,7 @@ namespace fnviso::camera
         g_distance = c.distance;
         g_lastTick = 0;
         g_idleHeadingValid = false;
+        g_wheelLogs = 0;
         SetActive(c.cameraEnabledOnLoad);
     }
 

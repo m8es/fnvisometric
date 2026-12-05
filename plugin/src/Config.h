@@ -66,6 +66,7 @@ namespace fnviso
         float npcTurnSeconds      = 12.0f;  // safety cap on an NPC turn (normally ends on AP)
         int   keyEndTurn          = 0x20;   // Space
         bool  lockHeadingToCamera = true;   // WASD move relative to the screen
+        bool  faceMoveDirection   = true;   // WASD turns the character to face where it walks
         int   keyToggle           = 0x79;   // VK_F10
         int   keyRotateLeft       = 0xDB;   // VK_OEM_4  '['
         int   keyRotateRight      = 0xDD;   // VK_OEM_6  ']'
