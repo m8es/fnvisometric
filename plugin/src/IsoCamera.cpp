@@ -412,6 +412,7 @@ namespace fnviso::camera
         bool g_speakerLogged = false;   // decided for this conversation (from the game's first shot)
         bool g_moveCam = false;
         float g_camDist = 0.0f, g_camRise = 0.0f;
+        Vec3 g_camFwd = { 0.0f, 1.0f, 0.0f };
         void FindSpeaker()
         {
             // Wait for the game's zoom-in to settle (Doc's first shot was still 457 units out).
@@ -426,7 +427,7 @@ namespace fnviso::camera
         {
             fromNode = false;
             const int sit = a->baseProcess ? a->baseProcess->GetSitSleepState() : 0;
-            out = { a->posX, a->posY, a->posZ + (sit != 0 ? 112.0f : 120.0f) };
+            out = { a->posX, a->posY, a->posZ + (sit != 0 ? 100.0f : 120.0f) };
             NiNode* root = a->GetNiNode();
             if (!root)
                 return true;
@@ -482,7 +483,25 @@ namespace fnviso::camera
             {
                 g_speakerLogged = true;
                 const float cosOff = (hx * fwd.x + hy * fwd.y) / flat;
-                g_moveCam = cosOff < 0.34f;   // more than ~70 degrees off their face
+                // Too far round, or so close the shot is from inside their head (Pretty Sarah: 24 units).
+                g_moveCam = cosOff < 0.34f || flat < 60.0f;
+                // A speaker turns their head to the player (heads8: Pretty Sarah's body faced south but
+                // her face east, toward the player). Look from the player's side, 55 degrees round (a
+                // three-quarter view) so the player's own body isn't in the way.
+                if (g_moveCam)
+                {
+                    PlayerCharacter* pl = *g_thePlayer;
+                    const float px = pl->posX - a->posX, py = pl->posY - a->posY;
+                    const float pl2 = std::sqrt(px * px + py * py);
+                    if (pl2 > 1.0f)
+                    {
+                        const float c = std::cos(0.96f), sn = std::sin(0.96f);
+                        const float ux = px / pl2, uy = py / pl2;
+                        g_camFwd = { ux * c - uy * sn, ux * sn + uy * c, 0.0f };
+                    }
+                    else
+                        g_camFwd = fwd;
+                }
                 g_camRise = 6.0f;
                 // In front of the face, but never through a wall or stair in between. Only placed
                 // things count: her own hair and hat have no reference (heads7 stopped at 30 units).
@@ -490,11 +509,12 @@ namespace fnviso::camera
                 if (g_moveCam)
                 {
                     const float o[3] = { head.x, head.y, head.z };
-                    const float d[3] = { fwd.x, fwd.y, 0.0f };
+                    const float d[3] = { g_camFwd.x, g_camFwd.y, 0.0f };
                     static std::vector<picking::RayHit> hits;
                     picking::RayHits(o, d, g_camDist, hits);
                     for (const auto& h : hits)
-                        if (h.ref && h.ref != reinterpret_cast<TESObjectREFR*>(a) && h.distance > 20.0f)
+                        if (h.ref && h.ref != reinterpret_cast<TESObjectREFR*>(a) &&
+                            h.ref != reinterpret_cast<TESObjectREFR*>(*g_thePlayer) && h.distance > 20.0f)
                         {
                             g_camDist = (std::max)(45.0f, h.distance - 10.0f);
                             break;
@@ -517,7 +537,7 @@ namespace fnviso::camera
                          a->posX, a->posY, a->posZ, cam.x, cam.y, cam.z);
                 _MESSAGE("Camera:   camera root parent %p", static_cast<void*>(parent));
             }
-            const Vec3 pos = { head.x + fwd.x * g_camDist, head.y + fwd.y * g_camDist, head.z + g_camRise };
+            const Vec3 pos = { head.x + g_camFwd.x * g_camDist, head.y + g_camFwd.y * g_camDist, head.z + g_camRise };
             const Vec3 dir = Normalize({ head.x - pos.x, head.y - pos.y, head.z - pos.z });
             const Vec3 right = Normalize(Cross(dir, { 0, 0, 1 }));
             const Vec3 up = Cross(right, dir);
