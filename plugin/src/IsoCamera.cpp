@@ -414,7 +414,8 @@ namespace fnviso::camera
         float g_camDist = 0.0f, g_camRise = 0.0f;
         void FindSpeaker()
         {
-            if (g_speaker || GetTickCount() - g_dialogueOpenedAt < 150)
+            // Wait for the game's zoom-in to settle (Doc's first shot was still 457 units out).
+            if (g_speaker || GetTickCount() - g_dialogueOpenedAt < 600)
                 return;
             const auto* menu = *reinterpret_cast<const std::uint8_t* const*>(0x011D9510);
             g_speaker = menu && *g_thePlayer ? DialogueSpeaker(menu) : nullptr;
@@ -425,7 +426,7 @@ namespace fnviso::camera
         {
             fromNode = false;
             const int sit = a->baseProcess ? a->baseProcess->GetSitSleepState() : 0;
-            out = { a->posX, a->posY, a->posZ + (sit != 0 ? 95.0f : 120.0f) };
+            out = { a->posX, a->posY, a->posZ + (sit != 0 ? 112.0f : 120.0f) };
             NiNode* root = a->GetNiNode();
             if (!root)
                 return true;
@@ -435,6 +436,9 @@ namespace fnviso::camera
             if (!n)
                 return true;
             const float* p = reinterpret_cast<const float*>(static_cast<std::uint8_t*>(n) + 0x8C);
+            static int s_nodeLogs = 0;
+            if (s_nodeLogs++ < 3)
+                _MESSAGE("Camera:   head node %p reads (%.0f, %.0f, %.0f)", n, p[0], p[1], p[2]);
             if (!std::isfinite(p[0]) || !std::isfinite(p[2]) || (p[0] == 0.0f && p[1] == 0.0f && p[2] == 0.0f) ||
                 std::fabs(p[0] - a->posX) > 150.0f || std::fabs(p[1] - a->posY) > 150.0f ||
                 p[2] < a->posZ || p[2] > a->posZ + 200.0f)
@@ -479,9 +483,10 @@ namespace fnviso::camera
                 g_speakerLogged = true;
                 const float cosOff = (hx * fwd.x + hy * fwd.y) / flat;
                 g_moveCam = cosOff < 0.34f;   // more than ~70 degrees off their face
-                g_camRise = 8.0f;
-                // Close in front of the face, but never through a wall, stair or table in between.
-                g_camDist = 90.0f;
+                g_camRise = 6.0f;
+                // In front of the face, but never through a wall or stair in between. Only placed
+                // things count: her own hair and hat have no reference (heads7 stopped at 30 units).
+                g_camDist = 80.0f;
                 if (g_moveCam)
                 {
                     const float o[3] = { head.x, head.y, head.z };
@@ -489,9 +494,9 @@ namespace fnviso::camera
                     static std::vector<picking::RayHit> hits;
                     picking::RayHits(o, d, g_camDist, hits);
                     for (const auto& h : hits)
-                        if (h.ref != reinterpret_cast<TESObjectREFR*>(a) && h.distance > 1.0f)
+                        if (h.ref && h.ref != reinterpret_cast<TESObjectREFR*>(a) && h.distance > 20.0f)
                         {
-                            g_camDist = (std::max)(30.0f, h.distance - 10.0f);
+                            g_camDist = (std::max)(45.0f, h.distance - 10.0f);
                             break;
                         }
                 }
