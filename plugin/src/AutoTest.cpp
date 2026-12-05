@@ -1506,6 +1506,45 @@ namespace fnviso::autotest
         // D+W (up-right on screen): away from Doc's house, so the diagonal is not cut short by its wall.
         void SteerDW() { AnswerBoxes(); CloseMenus(); LogMove(); SendKey('W', true); }
         void SteerRelease() { SendKey('D', false); SendKey('W', false); LogMove(); }
+        // Stand on the far side of Doc's house from the camera (camera yaw 45: it looks north-east,
+        // so "behind" is north-east of the house). The house is the biggest static near the player.
+        void BehindHouse()
+        {
+            SteerPrep();
+            PlayerCharacter* p = *g_thePlayer;
+            if (!p || !p->parentCell || p->parentCell->IsInterior())
+                return;
+            TESObjectREFR* best = nullptr;
+            float bc[3] = {}, br = 0.0f;
+            for (auto* node = p->parentCell->objectList.Head(); node; node = node->next)
+            {
+                TESObjectREFR* r = node->data;
+                if (!r || !r->baseForm || r->baseForm->typeID != kFormType_TESObjectSTAT)
+                    continue;
+                auto* n = reinterpret_cast<std::uint8_t*>(r->GetNiNode());
+                if (!n)
+                    continue;
+                const float* c = reinterpret_cast<const float*>(n + 0x20);
+                const float rad = *reinterpret_cast<const float*>(n + 0x2C);
+                const float dx = c[0] - p->posX, dy = c[1] - p->posY;
+                if (rad > br && rad < 1500.0f && dx * dx + dy * dy < 900.0f * 900.0f)
+                {
+                    best = r; br = rad; bc[0] = c[0]; bc[1] = c[1]; bc[2] = c[2];
+                }
+            }
+            if (!best)
+            {
+                _MESSAGE("AutoTest:   no house found near the player");
+                return;
+            }
+            const float k = 0.70710678f, off = br * 0.55f + 80.0f;
+            char line[64];
+            _MESSAGE("AutoTest:   house %08X at (%.0f, %.0f, %.0f) radius %.0f", best->refID, bc[0], bc[1], bc[2], br);
+            std::snprintf(line, sizeof(line), "player.setpos x %.0f", bc[0] + k * off); RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.setpos y %.0f", bc[1] + k * off); RunConsole(line);
+            std::snprintf(line, sizeof(line), "player.setpos z %.0f", p->posZ + 40.0f); RunConsole(line);
+            LogMove();
+        }
         // Stand where doc27 ended up hidden behind the east wall of Doc's house: the wall should be cut.
         void HugWall() { SteerPrep(); RunConsole("player.setpos x -72997"); RunConsole("player.setpos y 896"); LogMove(); }
         void DocOutside() { CloseMenus(); DocState("after the door"); }
@@ -1575,6 +1614,8 @@ namespace fnviso::autotest
             { "doc_64_steer_stop", SteerRelease, 1000 },
             { "doc_65_hug_wall", HugWall, 2500 },
             { "doc_65b_hug_wall_clear", SteerPrep, 2500 },
+            { "doc_66_behind_house", BehindHouse, 3000 },
+            { "doc_66b_behind_house", SteerPrep, 2000 },
         };
 #undef FNVISO_DOC_TICKS
 
