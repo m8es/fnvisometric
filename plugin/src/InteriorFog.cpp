@@ -188,8 +188,44 @@ namespace fnviso::interiorfog
         return out;
     }
 
+    namespace
+    {
+        // Black void: in the iso view the space around an interior shows the room's fog colour
+        // (olive in Goodsprings houses). Fallout 1/2 had black there. LightingData +0x08 = fog
+        // colour (RGBA bytes); the sky reads it for the interior fog and the clear colour.
+        TESObjectCELL* g_voidCell = nullptr;
+        std::uint32_t* g_voidColour = nullptr;
+        std::uint32_t g_voidSaved = 0;
+
+        void UpdateBlackVoid(TESObjectCELL* cell)
+        {
+            const bool want = GetConfig().interiorBlackVoid && camera::IsActive();
+            if (cell != g_voidCell || !want)
+            {
+                if (g_voidColour)
+                    *g_voidColour = g_voidSaved;
+                g_voidColour = nullptr;
+                g_voidCell = nullptr;
+            }
+            if (!want || g_voidColour || !cell || !cell->IsInterior())
+                return;
+            auto* light = *reinterpret_cast<std::uint8_t**>(reinterpret_cast<std::uint8_t*>(cell) + kCellLighting);
+            if (!light)
+                return;
+            g_voidCell = cell;
+            g_voidColour = reinterpret_cast<std::uint32_t*>(light + 0x08);
+            g_voidSaved = *g_voidColour;
+            *g_voidColour = g_voidSaved & 0xFF000000u;   // keep the alpha byte, colour black
+            _MESSAGE("InteriorFog: cell %08X fog colour %08X -> black for the iso view", cell->refID, g_voidSaved);
+        }
+    }
+
     void Update()
     {
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            UpdateBlackVoid(p ? p->parentCell : nullptr);
+        }
         if (!GetConfig().interiorFogFix)
             return;
         PlayerCharacter* p = *g_thePlayer;
