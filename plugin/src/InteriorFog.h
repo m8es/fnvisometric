@@ -10,5 +10,8 @@ namespace fnviso::interiorfog
     // Shader constants on their way to the GPU: fog parameters built from this cell's fog are
     // swapped for the pushed-out ones. Returns data, or scratch (count*4 floats, count <= 256)
     // holding the patched copy.
+    // Black void: true while it applies, with the room's fog colour as a D3DCOLOR (alpha ignored),
+    // the colour the game clears the screen to indoors.
+    bool VoidColour(unsigned long& fogColour);
     const float* PatchConstants(bool pixel, unsigned start, const float* data, unsigned count, float* scratch);
 }

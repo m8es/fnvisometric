@@ -219,8 +219,13 @@ namespace fnviso::interiorfog
             ForceBlack(renderer);
         }
 
+        unsigned long g_fogColour = 0;
+
         void UpdateBlackVoid(TESObjectCELL* cell)
         {
+            if (cell && cell->IsInterior())
+                if (auto* light = *reinterpret_cast<std::uint8_t**>(reinterpret_cast<std::uint8_t*>(cell) + kCellLighting))
+                    g_fogColour = (static_cast<unsigned long>(light[0x08]) << 16) | (light[0x09] << 8) | light[0x0A];
             auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
             const bool want = GetConfig().interiorBlackVoid && camera::IsActive() && !camera::InDialogue() &&
                               cell && cell->IsInterior() && im && im[0x0C] == 1;
@@ -238,6 +243,12 @@ namespace fnviso::interiorfog
             if (g_renderer && g_renderer == *reinterpret_cast<void**>(kRendererPtr))
                 ForceBlack(g_renderer);
         }
+    }
+
+    bool VoidColour(unsigned long& fogColour)
+    {
+        fogColour = g_fogColour;
+        return g_blackVoid;
     }
 
     void Update()

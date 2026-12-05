@@ -1355,6 +1355,19 @@ namespace fnviso::autotest
                 _MESSAGE("AutoTest:   following Doc to the door");
                 RunConsole("player.moveto GSDocMitchellHouseIntDoorREF");
             }
+            // At 115 the player talks to Doc (his door greeting leads to the Pip-Boy hand-back).
+            static int s_talks = 0;
+            if (stage >= 115 && stage < 200 && !*reinterpret_cast<void* const*>(0x011D9510) && s_talks < 3)
+            {
+                TESForm* door = LookupFormByID(0x00103E61);
+                if (door && (door->flags & 0x00800000))
+                {
+                    ++s_talks;
+                    _MESSAGE("AutoTest:   talking to Doc (try %d)", s_talks);
+                    RunConsole("player.moveto DocMitchellREF");
+                    ActivateRef(0x00104C0F);
+                }
+            }
             if (*reinterpret_cast<void* const*>(0x011D9510))
             {
                 LogDialogue();

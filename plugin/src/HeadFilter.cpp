@@ -28,6 +28,32 @@ namespace fnviso::headfilter
         Detour g_setVSConst;
         Detour g_setPSConst;
         float g_constScratch[256 * 4];
+        Detour g_clear;
+
+        // Black void: the indoor clear colour is the room's fog colour; while the iso view is on
+        // indoors, clears to that colour (within a step per channel) go black.
+        using ClearFn = HRESULT(WINAPI*)(IDirect3DDevice9*, DWORD, const D3DRECT*, DWORD, D3DCOLOR, float, DWORD);
+        HRESULT WINAPI Hook_Clear(IDirect3DDevice9* dev, DWORD count, const D3DRECT* rects, DWORD flags, D3DCOLOR colour,
+                                  float z, DWORD stencil)
+        {
+            unsigned long fog = 0;
+            if ((flags & D3DCLEAR_TARGET) && interiorfog::VoidColour(fog))
+            {
+                static int s_logs = 0;
+                auto near1 = [](unsigned a, unsigned b) { return (a > b ? a - b : b - a) <= 3; };
+                const bool match = near1((colour >> 16) & 0xFF, (fog >> 16) & 0xFF) &&
+                                   near1((colour >> 8) & 0xFF, (fog >> 8) & 0xFF) && near1(colour & 0xFF, fog & 0xFF);
+                if (s_logs < 12)
+                {
+                    ++s_logs;
+                    _MESSAGE("InteriorFog: clear %08lX (fog %06lX)%s", static_cast<unsigned long>(colour), fog,
+                             match ? " -> black" : "");
+                }
+                if (match)
+                    colour &= 0xFF000000u;
+            }
+            return reinterpret_cast<ClearFn>(g_clear.trampoline)(dev, count, rects, flags, colour, z, stencil);
+        }
 
         using SetConstFn = HRESULT(WINAPI*)(IDirect3DDevice9*, UINT, const float*, UINT);
         HRESULT WINAPI Hook_SetVSConst(IDirect3DDevice9* dev, UINT start, const float* data, UINT count)
@@ -599,6 +625,7 @@ float4 main(float2 px : TEXCOORD0) : COLOR
         const auto reset = reinterpret_cast<std::uintptr_t>(vtbl[16]);
         const auto setVSConst = reinterpret_cast<std::uintptr_t>(vtbl[94]);
         const auto setPSConst = reinterpret_cast<std::uintptr_t>(vtbl[109]);
+        const auto clear = reinterpret_cast<std::uintptr_t>(vtbl[43]);
         probe->Release();
         d3d->Release();
         DestroyWindow(wnd);
@@ -609,6 +636,8 @@ float4 main(float2 px : TEXCOORD0) : COLOR
             _MESSAGE("HeadFilter: could not hook Reset, filter off");
             return false;   // without Reset we'd hold default-pool textures across a reset: stay off
         }
+        if (GetConfig().interiorBlackVoid)
+            InstallDetour(g_clear, clear, reinterpret_cast<void*>(&Hook_Clear), "IDirect3DDevice9::Clear");
         if (GetConfig().interiorFogFix)
         {
             // Interior fog reaches the shaders as constants built when the room loads; these
