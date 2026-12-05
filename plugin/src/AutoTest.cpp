@@ -1466,6 +1466,8 @@ namespace fnviso::autotest
         // D+W (up-right on screen): away from Doc's house, so the diagonal is not cut short by its wall.
         void SteerDW() { CloseMenus(); LogMove(); SendKey('W', true); }
         void SteerRelease() { SendKey('D', false); SendKey('W', false); LogMove(); }
+        // Stand where doc27 ended up hidden behind the east wall of Doc's house: the wall should be cut.
+        void HugWall() { RunConsole("player.setpos x -72997"); RunConsole("player.setpos y 896"); LogMove(); }
         void DocOutside() { CloseMenus(); DocState("after the door"); }
 
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
@@ -1531,6 +1533,7 @@ namespace fnviso::autotest
             { "doc_62_steer_right", SteerD, 1500 },
             { "doc_63_steer_up_right", SteerDW, 1500 },
             { "doc_64_steer_stop", SteerRelease, 1000 },
+            { "doc_65_hug_wall", HugWall, 2500 },
         };
 #undef FNVISO_DOC_TICKS
 
