@@ -94,6 +94,11 @@ namespace fnviso::camera
             {
                 DWORD pid = 0;
                 GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+                static int s_raw = 0;
+                if (s_raw++ < 5)
+                    _MESSAGE("Camera: wheel hook saw %d (foreground pid %lu, ours %lu)",
+                             static_cast<short>(HIWORD(reinterpret_cast<const MSLLHOOKSTRUCT*>(lp)->mouseData)), pid,
+                             GetCurrentProcessId());
                 if (pid == GetCurrentProcessId())
                 {
                     const auto* m = reinterpret_cast<const MSLLHOOKSTRUCT*>(lp);
@@ -375,10 +380,32 @@ namespace fnviso::camera
         }
     }
 
+    namespace
+    {
+        // SceneGraph::GetFarDistance (0x008786B0): the sky/atmosphere update copies it into the
+        // world camera's far plane. Indoors it is the cell's clip distance, capped by a constant
+        // (5000 in Doc Mitchell's house, exactly the rig's distance at FOV 20).
+        Detour g_farDetour;
+        float __fastcall Hook_GetFarDistance(void* sceneGraph, void* /*edx*/)
+        {
+            float farDist = reinterpret_cast<float(__thiscall*)(void*)>(g_farDetour.trampoline)(sceneGraph);
+            if (g_active && g_rigValid && !g_inDialogue)
+            {
+                const float want = g_distance * DistanceScale() + GetConfig().farMargin;
+                static int s_logs = 0;
+                if (farDist < want && s_logs++ < 4)
+                    _MESSAGE("Camera: scene far distance %.0f raised to %.0f for the iso rig", farDist, want);
+                if (farDist < want)
+                    farDist = want;
+            }
+            return farDist;
+        }
+    }
+
     bool Install()
     {
-        if (GetConfig().wheelZoom)
-            CloseHandle(CreateThread(nullptr, 0, WheelThread, nullptr, 0, nullptr));
+        LogBytes("SceneGraph::GetFarDistance", 0x008786B0, 16);
+        InstallDetour(g_farDetour, 0x008786B0, reinterpret_cast<void*>(&Hook_GetFarDistance), "SceneGraph::GetFarDistance");
         LogBytes("PlayerCharacter::UpdateCamera", addr::PlayerCharacter_UpdateCamera, 16);
         return InstallDetour(g_detour, addr::PlayerCharacter_UpdateCamera,
                              reinterpret_cast<void*>(&Hook_UpdateCamera), "PlayerCharacter::UpdateCamera");
@@ -392,6 +419,14 @@ namespace fnviso::camera
         g_lastTick = 0;
         g_idleHeadingValid = false;
         g_wheelLogs = 0;
+        // The wheel hook goes in after DirectInput has its exclusive mouse (which hooks the wheel
+        // itself and doesn't pass it on): low-level hooks run newest first, so ours sees it first.
+        static bool s_wheelThread = false;
+        if (c.wheelZoom && !s_wheelThread)
+        {
+            s_wheelThread = true;
+            CloseHandle(CreateThread(nullptr, 0, WheelThread, nullptr, 0, nullptr));
+        }
         SetActive(c.cameraEnabledOnLoad);
     }
 
@@ -530,6 +565,14 @@ namespace fnviso::camera
             return;
         float* f = reinterpret_cast<float*>(camera + g_frustumOffset);
         const float want = g_distance * DistanceScale() + GetConfig().farMargin;
+        static DWORD s_lastLog = 0;
+        static int s_periodic = 0;
+        if (GetTickCount() - s_lastLog > 2000 && s_periodic < 15)
+        {
+            s_lastLog = GetTickCount();
+            ++s_periodic;
+            _MESSAGE("Camera: far plane check: camera %p far %.0f near %.1f (want %.0f)", camera, f[5], f[4], want);
+        }
         static float s_lastSeen = -1.0f;
         static int s_logs = 0;
         if (f[5] < want)
