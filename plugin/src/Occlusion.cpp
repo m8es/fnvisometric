@@ -103,6 +103,24 @@ namespace fnviso::occlusion
             return std::strstr(buf, needle) != nullptr;
         }
 
+        // Lamps and chandeliers stay whole: the roof cut took a chandelier's lit globes (high
+        // bound centres) and left its dark frame hanging (doc35). Lights are small and rarely
+        // block the view, so none of their pieces are cut.
+        using FindRefFn = TESObjectREFR*(__cdecl*)(void*);
+        bool IsLightFixture(TESObjectREFR* r)
+        {
+            if (!r || !r->baseForm)
+                return false;
+            if (r->baseForm->typeID == kFormType_TESObjectLIGH)
+                return true;
+            return ModelPathHas(r->baseForm, "lamp") || ModelPathHas(r->baseForm, "chandelier") ||
+                   ModelPathHas(r->baseForm, "lantern") || ModelPathHas(r->baseForm, "lightbulb");
+        }
+        bool LeafIsLight(std::uint8_t* leaf)
+        {
+            return IsLightFixture(reinterpret_cast<FindRefFn>(addr::TESObjectREFR_FindReferenceFor3D)(leaf));
+        }
+
         void FindRays(TESObjectCELL* cell)
         {
             g_rays.clear();
@@ -139,8 +157,20 @@ namespace fnviso::occlusion
                 // Leaf geometry: hide if its whole bound is above the cut height, or if it sits high
                 // even though its bound reaches lower: hanging lamps, upper wall sections and beams
                 // have wide bounding spheres and used to stay up there, floating over the player.
-                if ((c[2] - r > cutZ || c[2] > centreZ) && dx * dx + dy * dy < radius2)
-                    added += Hide(node, Why::Roof, now) ? 1 : 0;
+                if ((c[2] - r > cutZ || c[2] > centreZ) && dx * dx + dy * dy < radius2 && !LeafIsLight(node) &&
+                    Hide(node, Why::Roof, now))
+                {
+                    ++added;
+                    static int s_logged = 0;
+                    if (s_logged < 60)
+                    {
+                        ++s_logged;
+                        TESObjectREFR* ref = reinterpret_cast<FindRefFn>(addr::TESObjectREFR_FindReferenceFor3D)(node);
+                        _MESSAGE("Occlusion:   roof cut %08X (type %u) centre z %+.0f r %.0f",
+                                 ref ? ref->refID : 0, ref && ref->baseForm ? ref->baseForm->typeID : 0,
+                                 c[2] - player[2], r);
+                    }
+                }
                 return;
             }
             if (Flags(node) & kAppCulled)
@@ -160,7 +190,6 @@ namespace fnviso::occlusion
         // stood right behind them (doc30: no hit, the player hidden). Walk the loaded scene instead
         // and hide every world leaf whose bound lies on the camera-to-player segment, above the
         // feet. Subtrees whose bound misses the segment are skipped, so this stays cheap.
-        using FindRefFn = TESObjectREFR*(__cdecl*)(void*);
         float SegDist(const float c[3], const float cam[3], const float d[3], float segLen, float& along)
         {
             const float v[3] = { c[0] - cam[0], c[1] - cam[1], c[2] - cam[2] };
@@ -210,7 +239,7 @@ namespace fnviso::occlusion
             if (!ref || ref == player || !ref->baseForm)
                 return;   // terrain, water, sky
             const UInt8 t = ref->baseForm->typeID;
-            if (t == kFormType_TESNPC || t == kFormType_TESCreature)
+            if (t == kFormType_TESNPC || t == kFormType_TESCreature || IsLightFixture(ref))
                 return;
             added += Hide(node, Why::Occluder, now) ? 1 : 0;
         }
@@ -313,7 +342,8 @@ namespace fnviso::occlusion
                         if (!r || !r->baseForm || r == reinterpret_cast<TESObjectREFR*>(player))
                             continue;
                         const UInt8 t = r->baseForm->typeID;
-                        if (t == kFormType_TESNPC || t == kFormType_TESCreature || t == kFormType_TESObjectDOOR)
+                        if (t == kFormType_TESNPC || t == kFormType_TESCreature || t == kFormType_TESObjectDOOR ||
+                            IsLightFixture(r))
                             continue;
                         auto* n = reinterpret_cast<std::uint8_t*>(r->GetNiNode());
                         if (!n)
@@ -360,6 +390,8 @@ namespace fnviso::occlusion
                     // Actors never get hidden; only world geometry.
                     if (h.ref && h.ref->baseForm &&
                         (h.ref->baseForm->typeID == kFormType_TESNPC || h.ref->baseForm->typeID == kFormType_TESCreature))
+                        continue;
+                    if (IsLightFixture(h.ref))
                         continue;
                     added += Hide(static_cast<std::uint8_t*>(h.object), Why::Occluder, now) ? 1 : 0;
                 }
