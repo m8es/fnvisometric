@@ -92,6 +92,7 @@ namespace fnviso
         c.interiorFogFix      = ri("View", "bInteriorFogFix", c.interiorFogFix) != 0;
         c.hideLightRays       = ri("View", "bHideLightRays", c.hideLightRays) != 0;
         c.roofCutHeight       = rf("View", "fRoofCutHeight", c.roofCutHeight);
+        c.roofCutCentre       = rf("View", "fRoofCutCentre", c.roofCutCentre);
         c.roofCutRadius       = rf("View", "fRoofCutRadius", c.roofCutRadius);
         c.cutOccluders        = ri("View", "bCutOccluders", c.cutOccluders) != 0;
         c.turnBased           = ri("Combat", "bTurnBased", c.turnBased) != 0;

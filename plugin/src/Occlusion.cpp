@@ -115,8 +115,8 @@ namespace fnviso::occlusion
         }
 
         // Interior roof cut: walk the loaded scene and hide leaves wholly above the head.
-        void CollectRoofs(std::uint8_t* node, int depth, const float player[3], float cutZ, float radius2,
-                          DWORD now, int& added)
+        void CollectRoofs(std::uint8_t* node, int depth, const float player[3], float cutZ, float centreZ,
+                          float radius2, DWORD now, int& added)
         {
             if (!node || depth > kMaxDepth)
                 return;
@@ -129,8 +129,10 @@ namespace fnviso::occlusion
                 return;
             if (!AsNode(node))
             {
-                // Leaf geometry: hide if its whole bound is above the cut height.
-                if (c[2] - r > cutZ && dx * dx + dy * dy < radius2)
+                // Leaf geometry: hide if its whole bound is above the cut height, or if it sits high
+                // even though its bound reaches lower: hanging lamps, upper wall sections and beams
+                // have wide bounding spheres and used to stay up there, floating over the player.
+                if ((c[2] - r > cutZ || c[2] > centreZ) && dx * dx + dy * dy < radius2)
                     added += Hide(node, Why::Roof, now) ? 1 : 0;
                 return;
             }
@@ -144,7 +146,7 @@ namespace fnviso::occlusion
             if (!kids)
                 return;
             for (std::uint16_t i = 0; i < n; ++i)
-                CollectRoofs(kids[i], depth + 1, player, cutZ, radius2, now, added);
+                CollectRoofs(kids[i], depth + 1, player, cutZ, centreZ, radius2, now, added);
         }
     }
 
@@ -194,7 +196,8 @@ namespace fnviso::occlusion
         {
             auto* tes = *reinterpret_cast<std::uint8_t**>(addr::g_TES);
             auto* root = tes ? *reinterpret_cast<std::uint8_t**>(tes + 0xC) : nullptr;
-            CollectRoofs(root, 0, pos, pos[2] + cfg.roofCutHeight, cfg.roofCutRadius * cfg.roofCutRadius, now,
+            CollectRoofs(root, 0, pos, pos[2] + cfg.roofCutHeight, pos[2] + cfg.roofCutCentre,
+                         cfg.roofCutRadius * cfg.roofCutRadius, now,
                          added);
         }
 
