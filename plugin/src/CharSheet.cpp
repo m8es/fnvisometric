@@ -539,21 +539,21 @@ namespace fnviso::charsheet
                 _MESSAGE("Sheet: VCG01 idle at %d for 15 s: SetStage VCG01 110", stage);
                 autotest::RunConsoleLine("SetStage VCG01 110");
             }
-            else if (stage >= 110 && stage < 115 && still > 25000 && g_docNudges < 3)
+            else if (stage >= 110 && stage < 115 && still > 45000 && g_docNudges < 3)
             {
                 g_docNudges = 3;
                 g_docStageTick = now;
-                _MESSAGE("Sheet: VCG01 idle at %d for 25 s: SetStage VCG01 115 (Doc's door talk)", stage);
+                _MESSAGE("Sheet: VCG01 idle at %d for 45 s: SetStage VCG01 115 (Doc's door talk)", stage);
                 autotest::RunConsoleLine("SetStage VCG01 115");
             }
-            else if (stage >= 115 && still > 6000 && g_docNudges < 4)
+            else if (stage >= 115 && still > 15000 && g_docNudges < 4)
             {
                 // At 115 Doc's door greeting gives the gear; if he doesn't start it, start it.
                 g_docNudges = 4;
-                _MESSAGE("Sheet: VCG01 idle at %d for 6 s: Doc starts the door talk", stage);
+                _MESSAGE("Sheet: VCG01 idle at %d for 15 s: Doc starts the door talk", stage);
                 autotest::RunConsoleLine("DocMitchellREF.StartConversation player");
             }
-            else if ((stage >= 115 && still > 20000) || (now - g_docSkipTick > 75000 && still > 30000))
+            else if ((stage >= 115 && still > 35000) || (now - g_docSkipTick > 120000 && still > 45000))
             {
                 // Doc's door talk already unlocked his door (destroyed flag 0x00800000 cleared): done.
                 TESForm* door = LookupFormByID(0x00103E61);

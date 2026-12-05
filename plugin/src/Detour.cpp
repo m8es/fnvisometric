@@ -22,9 +22,18 @@ namespace fnviso
         case 0xB8: case 0xB9: case 0xBA:                   // mov reg, imm32
             return 5;
         case 0x8B:                                         // mov r32, r/m32
-            if ((p[1] & 0xC0) == 0xC0) return 2;                                        // reg-reg forms (mov ebp,esp / mov ebx,esp ...)
-            if ((p[1] & 0xC0) == 0x40 && (p[1] & 0x07) != 0x04) return 3;               // [reg+disp8]
-            return 0;
+        {
+            // Full 32-bit ModRM decode (no relative operands exist in these forms).
+            const std::uint8_t mod = p[1] >> 6, rm = p[1] & 0x07;
+            if (mod == 3) return 2;                                   // reg, reg
+            const bool sib = rm == 4;
+            std::size_t len = 2 + (sib ? 1 : 0);
+            if (mod == 1) len += 1;                                   // disp8
+            else if (mod == 2) len += 4;                              // disp32
+            else if (rm == 5) len += 4;                               // [disp32]
+            else if (sib && (p[2] & 0x07) == 5) len += 4;             // [index*s + disp32]
+            return len;                                               // e.g. 8B 54 24 08 = mov edx,[esp+8]
+        }
         case 0x83:                                         // sub/and esp, imm8
             if (p[1] == 0xEC || p[1] == 0xE4) return 3;
             return 0;

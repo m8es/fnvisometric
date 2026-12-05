@@ -1353,7 +1353,7 @@ namespace fnviso::autotest
             {
                 g_docWalked = true;
                 _MESSAGE("AutoTest:   following Doc to the door");
-                RunConsole("player.moveto DocMitchellREF");
+                RunConsole("player.moveto GSDocMitchellHouseIntDoorREF");
             }
             if (*reinterpret_cast<void* const*>(0x011D9510))
             {
@@ -1361,6 +1361,8 @@ namespace fnviso::autotest
                 RunConsole("TapKey 18");
             }
             DocState("tick");
+            if (auto* doc = static_cast<TESObjectREFR*>(LookupFormByID(0x00104C0F)))
+                _MESSAGE("AutoTest:   Doc at (%.0f, %.0f)", doc->posX, doc->posY);
         }
         void DocPipOpen() { DocState("before the Pip-Boy"); RunConsole("TapKey 15"); }
         void DocPipClose() { RunConsole("TapKey 15"); }
@@ -1399,6 +1401,7 @@ namespace fnviso::autotest
             FNVISO_DOC_TICKS(31), FNVISO_DOC_TICKS(32), FNVISO_DOC_TICKS(33), FNVISO_DOC_TICKS(34),
             FNVISO_DOC_TICKS(35), FNVISO_DOC_TICKS(36), FNVISO_DOC_TICKS(37), FNVISO_DOC_TICKS(38),
             FNVISO_DOC_TICKS(39), FNVISO_DOC_TICKS(40), FNVISO_DOC_TICKS(41), FNVISO_DOC_TICKS(42),
+            FNVISO_DOC_TICKS(43), FNVISO_DOC_TICKS(44), FNVISO_DOC_TICKS(45), FNVISO_DOC_TICKS(46), FNVISO_DOC_TICKS(47), FNVISO_DOC_TICKS(48), FNVISO_DOC_TICKS(49), FNVISO_DOC_TICKS(50), FNVISO_DOC_TICKS(51), FNVISO_DOC_TICKS(52), FNVISO_DOC_TICKS(53), FNVISO_DOC_TICKS(54), FNVISO_DOC_TICKS(55), FNVISO_DOC_TICKS(56), FNVISO_DOC_TICKS(57), FNVISO_DOC_TICKS(58), FNVISO_DOC_TICKS(59), FNVISO_DOC_TICKS(60), FNVISO_DOC_TICKS(61), FNVISO_DOC_TICKS(62), FNVISO_DOC_TICKS(63), FNVISO_DOC_TICKS(64), FNVISO_DOC_TICKS(65), FNVISO_DOC_TICKS(66),
             { "doc_50_pip_open",  DocPipOpen, 3000 },
             { "doc_51_pip_close", DocPipClose, 2000 },
             { "doc_52_rotate",    RotateRight },

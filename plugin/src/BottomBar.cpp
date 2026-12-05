@@ -107,7 +107,11 @@ namespace fnviso::bar
         Override g_over[] = {
             // Moved off-screen rather than hidden: the HUD re-shows it (damage, fades, after a
             // load) and our per-frame hide lost every other frame, so it flashed (test 6).
+            // Off-screen alone didn't stick outdoors (the HUD re-lays it out on cell changes), so
+            // it is moved, pushed sideways and hidden; whichever the HUD rewrites, the others hold.
             { "HitPoints",    Tile::kTileValue_y,       4000.0f, nullptr, 0, false },
+            { "HitPoints",    Tile::kTileValue_x,       -4000.0f, nullptr, 0, false },
+            { "HitPoints",    Tile::kTileValue_visible, 0.0f,    nullptr, 0, false },
             // ActionPoints itself stays put (the ammo count is laid out from it); only
             // its parts are changed, see g_apParts. The entry finds the tile.
             { "ActionPoints", Tile::kTileValue_alpha,   255.0f,  nullptr, 0, false },
