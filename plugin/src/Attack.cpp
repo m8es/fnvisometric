@@ -269,9 +269,9 @@ namespace fnviso::attack
                         return true;
             if (NiNode* n = t->GetNiNode())
             {
-                // NiAVObject world bound center (+0x20), radius (+0x2C).
-                const float* c = reinterpret_cast<const float*>(reinterpret_cast<std::uint8_t*>(n) + 0x20);
-                if (std::isfinite(c[0]) && std::isfinite(c[1]) && std::isfinite(c[2]) &&
+                // NiAVObject world bound: NiSphere* at +0x20 (centre xyz, radius).
+                const float* c = *reinterpret_cast<const float* const*>(reinterpret_cast<std::uint8_t*>(n) + 0x20);
+                if (c && std::isfinite(c[0]) && std::isfinite(c[1]) && std::isfinite(c[2]) &&
                     std::fabs(c[0] - t->posX) < 1000.0f && std::fabs(c[1] - t->posY) < 1000.0f)
                 {
                     out[0] = c[0]; out[1] = c[1]; out[2] = c[2];

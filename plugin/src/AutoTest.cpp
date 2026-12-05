@@ -1526,8 +1526,10 @@ namespace fnviso::autotest
                 auto* n = reinterpret_cast<std::uint8_t*>(r->GetNiNode());
                 if (!n)
                     continue;
-                const float* c = reinterpret_cast<const float*>(n + 0x20);
-                const float rad = *reinterpret_cast<const float*>(n + 0x2C);
+                const float* c = *reinterpret_cast<const float* const*>(n + 0x20);   // NiSphere*
+                if (!c)
+                    continue;
+                const float rad = c[3];
                 const float dx = c[0] - p->posX, dy = c[1] - p->posY;
                 if (rad > br && rad < 1500.0f && dx * dx + dy * dy < 900.0f * 900.0f)
                 {

@@ -20,10 +20,12 @@ namespace fnviso::occlusion
 {
     namespace
     {
-        // NiAVObject layout (retail): +0x04 refcount, +0x20 world bound centre xyz,
-        // +0x2C bound radius, +0x30 flags (bit 0 app culled).
+        // NiAVObject layout (retail, 0x9C): +0x04 refcount, +0x20 NiSphere* world bound
+        // (centre xyz, radius), +0x24 property list, +0x30 flags (bit 0 app culled),
+        // +0x8C world translate. Up to 0.19.15 the bound was read inline at +0x20/+0x2C,
+        // which is the pointer's bits and the property count: every bound test was garbage.
         // NiNode: children NiTArray at +0x9C (data +0xA0, firstFree u16 +0xA6).
-        constexpr std::size_t kRefCount = 0x04, kBound = 0x20, kRadius = 0x2C, kFlags = 0x30;
+        constexpr std::size_t kRefCount = 0x04, kBound = 0x20, kFlags = 0x30;
         constexpr std::size_t kChildData = 0xA0, kChildFirstFree = 0xA6;
         constexpr std::uint32_t kAppCulled = 1;
         constexpr DWORD kUpdateMs = 100;
@@ -41,6 +43,9 @@ namespace fnviso::occlusion
         using DeleteFn = void(__thiscall*)(void*, bool);
 
         std::uint32_t& Flags(std::uint8_t* o) { return *reinterpret_cast<std::uint32_t*>(o + kFlags); }
+
+        // World bound sphere: centre xyz and radius, or null.
+        const float* BoundOf(std::uint8_t* o) { return *reinterpret_cast<const float* const*>(o + kBound); }
 
         void AddRef(std::uint8_t* o) { InterlockedIncrement(reinterpret_cast<volatile LONG*>(o + kRefCount)); }
         void Release(std::uint8_t* o)
@@ -120,8 +125,10 @@ namespace fnviso::occlusion
         {
             if (!node || depth > kMaxDepth)
                 return;
-            const float* c = reinterpret_cast<const float*>(node + kBound);
-            const float r = *reinterpret_cast<const float*>(node + kRadius);
+            const float* c = BoundOf(node);
+            if (!c)
+                return;
+            const float r = c[3];
             const float dx = c[0] - player[0], dy = c[1] - player[1];
             // Prune whole subtrees that are far away horizontally.
             const float reach = std::sqrt(radius2) + r;
@@ -167,8 +174,10 @@ namespace fnviso::occlusion
         {
             if (!node || depth > kMaxDepth || (Flags(node) & kAppCulled))
                 return;
-            const float* c = reinterpret_cast<const float*>(node + kBound);
-            const float r = *reinterpret_cast<const float*>(node + kRadius);
+            const float* c = BoundOf(node);
+            if (!c)
+                return;
+            const float r = c[3];
             float along = 0.0f;
             const float off = SegDist(c, cam, d, segLen, along);
             if (r <= 0.0f || off > r)
@@ -195,6 +204,12 @@ namespace fnviso::occlusion
             if (t == kFormType_TESNPC || t == kFormType_TESCreature)
                 return;
             added += Hide(node, Why::Occluder, now) ? 1 : 0;
+        }
+        void RoofsSafe(std::uint8_t* root, const float pos[3], float cutZ, float centreZ, float radius2,
+                       DWORD now, int& added)
+        {
+            __try { CollectRoofs(root, 0, pos, cutZ, centreZ, radius2, now, added); }
+            __except (EXCEPTION_EXECUTE_HANDLER) {}
         }
         void CorridorSafe(std::uint8_t* root, const float cam[3], const float d[3], float segLen, float feetZ,
                           TESObjectREFR* player, DWORD now, int& added)
@@ -250,9 +265,8 @@ namespace fnviso::occlusion
         {
             auto* tes = *reinterpret_cast<std::uint8_t**>(addr::g_TES);
             auto* root = tes ? *reinterpret_cast<std::uint8_t**>(tes + 0xC) : nullptr;
-            CollectRoofs(root, 0, pos, pos[2] + cfg.roofCutHeight, pos[2] + cfg.roofCutCentre,
-                         cfg.roofCutRadius * cfg.roofCutRadius, now,
-                         added);
+            RoofsSafe(root, pos, pos[2] + cfg.roofCutHeight, pos[2] + cfg.roofCutCentre,
+                      cfg.roofCutRadius * cfg.roofCutRadius, now, added);
         }
 
         for (TESObjectREFR* r : g_rays)
@@ -295,8 +309,10 @@ namespace fnviso::occlusion
                         auto* n = reinterpret_cast<std::uint8_t*>(r->GetNiNode());
                         if (!n)
                             continue;
-                        const float* c = reinterpret_cast<const float*>(n + kBound);
-                        const float rad = *reinterpret_cast<const float*>(n + kRadius);
+                        const float* c = BoundOf(n);
+                        if (!c)
+                            continue;
+                        const float rad = c[3];
                         if (rad <= 0.0f || rad > 600.0f || c[2] < pos[2] + 40.0f)
                             continue;   // floors, ceilings-as-one-piece and tiny bits stay
                         const float v[3] = { c[0] - cam[0], c[1] - cam[1], c[2] - cam[2] };
