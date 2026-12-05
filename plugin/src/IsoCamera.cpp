@@ -405,7 +405,22 @@ namespace fnviso::camera
     bool Install()
     {
         LogBytes("SceneGraph::GetFarDistance", 0x008786B0, 16);
-        InstallDetour(g_farDetour, 0x008786B0, reinterpret_cast<void*>(&Hook_GetFarDistance), "SceneGraph::GetFarDistance");
+        const bool farHooked = InstallDetour(g_farDetour, 0x008786B0, reinterpret_cast<void*>(&Hook_GetFarDistance),
+                                             "SceneGraph::GetFarDistance");
+        {
+            // The interior cap GetFarDistance applies (0x010C26D8). If the hook could not go in,
+            // raise the cap itself so a cell clip of 0 gives a far plane past the rig.
+            auto* cap = reinterpret_cast<float*>(0x010C26D8);
+            float v = 0.0f;
+            SafeRead(reinterpret_cast<std::uint8_t*>(cap), &v, 4);
+            _MESSAGE("Camera: interior far cap %.0f%s", v, farHooked ? "" : ", hook failed: raising it to 20000");
+            DWORD old = 0;
+            if (!farHooked && v > 0.0f && v < 20000.0f && VirtualProtect(cap, 4, PAGE_READWRITE, &old))
+            {
+                *cap = 20000.0f;
+                VirtualProtect(cap, 4, old, &old);
+            }
+        }
         LogBytes("PlayerCharacter::UpdateCamera", addr::PlayerCharacter_UpdateCamera, 16);
         return InstallDetour(g_detour, addr::PlayerCharacter_UpdateCamera,
                              reinterpret_cast<void*>(&Hook_UpdateCamera), "PlayerCharacter::UpdateCamera");
