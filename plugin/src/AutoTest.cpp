@@ -1463,8 +1463,9 @@ namespace fnviso::autotest
         // wait for it and close it first, or the steering steps measure a paused game.
         void SteerPrep() { CloseMenus(); DocState("before steering"); }
         void SteerD() { CloseMenus(); LogMove(); SendKey('D', true); }
-        void SteerDS() { CloseMenus(); LogMove(); SendKey('S', true); }
-        void SteerRelease() { SendKey('D', false); SendKey('S', false); LogMove(); }
+        // D+W (up-right on screen): away from Doc's house, so the diagonal is not cut short by its wall.
+        void SteerDW() { CloseMenus(); LogMove(); SendKey('W', true); }
+        void SteerRelease() { SendKey('D', false); SendKey('W', false); LogMove(); }
         void DocOutside() { CloseMenus(); DocState("after the door"); }
 
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
@@ -1528,7 +1529,7 @@ namespace fnviso::autotest
             { "doc_61b_hardcore_wait", SteerPrep, 6000 },
             { "doc_61c_hardcore_close", SteerPrep, 1500 },
             { "doc_62_steer_right", SteerD, 1500 },
-            { "doc_63_steer_down_right", SteerDS, 1500 },
+            { "doc_63_steer_up_right", SteerDW, 1500 },
             { "doc_64_steer_stop", SteerRelease, 1000 },
         };
 #undef FNVISO_DOC_TICKS

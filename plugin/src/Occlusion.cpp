@@ -248,6 +248,22 @@ namespace fnviso::occlusion
                             added += Hide(n, Why::Occluder, now) ? 1 : 0;
                     }
                 }
+                // Second ray, to the head, ending just short of it: the chest ray stops 60 units early
+                // (so it never catches the floor), which missed a wall the player stood right behind
+                // (outside Doc Mitchell's house: the wall came back and hid the player).
+                static std::vector<picking::RayHit> headHits;
+                {
+                    const float head[3] = { pos[0], pos[1], pos[2] + 115.0f };
+                    float hd[3] = { head[0] - cam[0], head[1] - cam[1], head[2] - cam[2] };
+                    const float hlen = std::sqrt(hd[0] * hd[0] + hd[1] * hd[1] + hd[2] * hd[2]);
+                    headHits.clear();
+                    if (hlen > 30.0f)
+                    {
+                        for (float& v : hd) v /= hlen;
+                        picking::RayHits(cam, hd, hlen - 20.0f, headHits);
+                    }
+                }
+                hits.insert(hits.end(), headHits.begin(), headHits.end());
                 for (const auto& h : hits)
                 {
                     if (h.ref == reinterpret_cast<TESObjectREFR*>(player))
