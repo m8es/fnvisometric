@@ -1286,9 +1286,18 @@ namespace fnviso::autotest
                      charsheet::IsOpen() ? "open" : "closed",
                      p && p->parentCell ? p->parentCell->refID : 0u, p ? p->posX : 0.f, p ? p->posY : 0.f);
         }
-        void DocVitOMatic()
+        // The Vit-o-matic only works after Doc's "go on, give it a try" (VCG01 60, normally set
+        // when the player reaches it).
+        void DocReachVit()
         {
             NoTravelSave();   // the walk out of the house must not autosave
+            DocState("start");
+            RunConsole("SetStage VCG01 60");
+        }
+        void DocVitOMatic()
+        {
+            if (*reinterpret_cast<void* const*>(0x011D9510))
+                RunConsole("TapKey 18");   // Doc's line at 60, if it opened a conversation
             DocState("before the Vit-o-matic");
             RunConsole("00104C13.Activate player");
         }
@@ -1299,6 +1308,8 @@ namespace fnviso::autotest
                 _MESSAGE("AutoTest:   sheet not open after the Vit-o-matic, opening it directly");
                 charsheet::TestOpen();
             }
+            for (int i = 0; i < 5; ++i)
+                charsheet::TestSpecial(i, true);   // the five free SPECIAL points
             charsheet::TestTag(1);
             charsheet::TestTag(9);
             charsheet::TestTag(12);
@@ -1323,7 +1334,8 @@ namespace fnviso::autotest
 #define FNVISO_DOC_TICKS(n) { "doc_" #n "_tick", DocTick, 2500 }
         const Step kDocSteps[] = {
             { "doc_00_loaded",  Announce },
-            { "doc_01_vit",     DocVitOMatic, 5000 },
+            { "doc_01_reach",   DocReachVit, 4000 },
+            { "doc_01b_vit",    DocVitOMatic, 5000 },
             { "doc_02_sheet",   DocSheet, 4000 },
             FNVISO_DOC_TICKS(03), FNVISO_DOC_TICKS(04), FNVISO_DOC_TICKS(05), FNVISO_DOC_TICKS(06),
             FNVISO_DOC_TICKS(07), FNVISO_DOC_TICKS(08), FNVISO_DOC_TICKS(09), FNVISO_DOC_TICKS(10),
