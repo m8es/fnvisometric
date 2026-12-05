@@ -1427,7 +1427,28 @@ namespace fnviso::autotest
         }
         void DocPipOpen() { DocState("before the Pip-Boy"); RunConsole("TapKey 15"); }
         void DocPipClose() { RunConsole("TapKey 15"); }
-        void DocDoor() { DocState("at the door"); ActivateRef(0x00103E61); }
+        bool InGameplay()
+        {
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
+            return im && im[0x0C] == 1 && !*reinterpret_cast<void* const*>(0x011D9510);
+        }
+        void DocClearMenus()
+        {
+            if (!InGameplay())
+            {
+                _MESSAGE("AutoTest:   a menu or conversation is still up before the door, closing it");
+                RunConsole("CloseAllMenus");
+            }
+        }
+        void DocDoor()
+        {
+            PlayerCharacter* p = *g_thePlayer;
+            if (p && p->parentCell && !p->parentCell->IsInterior())
+                return;   // already outside
+            DocClearMenus();
+            DocState("at the door");
+            ActivateRef(0x00103E61);
+        }
         void DocOutside() { CloseMenus(); DocState("after the door"); }
 
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
@@ -1480,7 +1501,9 @@ namespace fnviso::autotest
             { "doc_53_rotate_back", RotateBack },
             { "doc_54_zoom_in",   ZoomIn },
             { "doc_55_zoom_out",  ZoomOut },
+            { "doc_55b_clear",    DocClearMenus, 1500 },
             { "doc_56_door",      DocDoor, 9000 },
+            { "doc_56b_door_again", DocDoor, 9000 },
             { "doc_57_outside_a", DocOutside, 300 },
             { "doc_58_outside_b", DocOutside, 300 },
             { "doc_59_outside_c", DocOutside, 300 },
