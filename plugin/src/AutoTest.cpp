@@ -1357,7 +1357,7 @@ namespace fnviso::autotest
             }
             // At 115 the player talks to Doc (his door greeting leads to the Pip-Boy hand-back).
             static int s_talks = 0;
-            if (stage >= 115 && stage < 200 && !*reinterpret_cast<void* const*>(0x011D9510) && s_talks < 3)
+            if (stage >= 115 && stage < 200 && !*reinterpret_cast<void* const*>(0x011D9510) && s_talks < 4)
             {
                 TESForm* door = LookupFormByID(0x00103E61);
                 if (door && (door->flags & 0x00800000))
@@ -1365,8 +1365,12 @@ namespace fnviso::autotest
                     ++s_talks;
                     _MESSAGE("AutoTest:   talking to Doc (try %d)", s_talks);
                     RunConsole("EnablePlayerControls");   // stage 110 leaves activation off
-                    RunConsole("player.moveto DocMitchellREF");
-                    ActivateRef(0x00104C0F);
+                    if (s_talks == 1)
+                        RunConsole("player.moveto DocMitchellREF");   // talk on the next ticks, once there
+                    else if (s_talks == 2)
+                        ActivateRef(0x00104C0F);
+                    else
+                        RunConsole("DocMitchellREF.StartConversation player VCG01DocMitchellTopic076");
                 }
             }
             if (*reinterpret_cast<void* const*>(0x011D9510))
@@ -1385,7 +1389,7 @@ namespace fnviso::autotest
 
         // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
         void PipCamOff() { camera::SetActive(false); DocState("camera off"); }
-        void PipAdd() { RunConsole("player.additem PipBoy 1 1"); }
+        void PipAdd() { RunConsole("player.additem PipBoy 1"); RunConsole("player.additem PipBoyGlove 1"); }
         void PipReset() { RunConsole("ResetPipBoyManager"); }
         // Hypothesis: the equip recursion only happens in third person (Doc's dialogue equips it
         // fine, and dialogue runs in first person). Camera off, first person, then equip.
@@ -1396,15 +1400,14 @@ namespace fnviso::autotest
                 reinterpret_cast<SetFirstPersonFn>(addr::PlayerCharacter_SetFirstPerson)(*g_thePlayer, true);
             _MESSAGE("AutoTest:   first person %d", *g_thePlayer ? !(*g_thePlayer)->bThirdPerson : -1);
         }
-        void PipEquip1st() { _MESSAGE("AutoTest:   equipping the Pip-Boy in first person"); RunConsole("player.equipitem PipBoy"); }
+        void PipEquip1st() { _MESSAGE("AutoTest:   equipping the Pip-Boy (non-silent add a step earlier, third person)"); RunConsole("player.equipitem PipBoy"); }
         void PipCamOn() { camera::SetActive(true); }
         const Step kPipSteps[] = {
             { "pip_00_loaded", Announce },
             { "pip_01_cam_off", PipCamOff, 3000 },
             { "pip_02_add", PipAdd, 1000 },
-            { "pip_03_reset", PipReset, 2000 },
-            { "pip_03b_first_person", PipFirstPerson, 2000 },
             { "pip_03c_equip", PipEquip1st, 3000 },
+            { "pip_03d_reset", PipReset, 2000 },
             { "pip_04_cam_on", PipCamOn, 2000 },
             { "pip_05_open", DocPipOpen, 3000 },
             { "pip_06_close", DocPipClose, 2000 },
