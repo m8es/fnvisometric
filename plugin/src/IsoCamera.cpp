@@ -396,11 +396,20 @@ namespace fnviso::camera
         bool g_inPipBoy = false;
         bool PipBoyOpen()
         {
-            auto*** arr = reinterpret_cast<void***>(0x011F350C);
+            // The menu objects outlive their pages (0.19.9 took "allocated" for "open" and never
+            // showed the iso view): look at InterfaceManager's open-menu stack (+0x114, ids, 0-ended).
+            auto* im = reinterpret_cast<std::uint8_t*>(InterfaceManager::GetSingleton());
             bool open = false;
-            if (*arr)
-                open = (*arr)[kMenuType_Inventory - kMenuType_Min] || (*arr)[kMenuType_Stats - kMenuType_Min] ||
-                       (*arr)[kMenuType_Map - kMenuType_Min];
+            if (im && im[0x0C] != 1)
+            {
+                const auto* stack = reinterpret_cast<const UInt32*>(im + 0x114);
+                for (int i = 0; i < 10 && stack[i]; ++i)
+                    if (stack[i] == kMenuType_Inventory || stack[i] == kMenuType_Stats || stack[i] == kMenuType_Map)
+                    {
+                        open = true;
+                        break;
+                    }
+            }
             if (open != g_inPipBoy)
             {
                 g_inPipBoy = open;
