@@ -1487,17 +1487,24 @@ namespace fnviso::autotest
         }
         // The vanilla Hardcore Mode box opens a few seconds after leaving Doc's and pauses the game:
         // wait for it and close it first, or the steering steps measure a paused game.
-        // Closing it unanswered makes the quest script open it again: answer "No" (button 0).
+        // Closing a vanilla box unanswered makes its quest script open it again (Hardcore Mode,
+        // the Old World Blues signal): answer each with its first button ("No" / "OK").
+        void AnswerBoxes()
+        {
+            // One click per step: the box closes on a later frame, so clicking again now would
+            // land on the same box.
+            if (travelmap::MenuPaused())
+                ClickMessageButton(0);
+        }
         void SteerPrep()
         {
-            if (travelmap::MenuPaused() && ClickMessageButton(0))
-                return;
+            AnswerBoxes();
             CloseMenus();
             DocState("before steering");
         }
-        void SteerD() { CloseMenus(); LogMove(); SendKey('D', true); }
+        void SteerD() { AnswerBoxes(); CloseMenus(); LogMove(); SendKey('D', true); }
         // D+W (up-right on screen): away from Doc's house, so the diagonal is not cut short by its wall.
-        void SteerDW() { CloseMenus(); LogMove(); SendKey('W', true); }
+        void SteerDW() { AnswerBoxes(); CloseMenus(); LogMove(); SendKey('W', true); }
         void SteerRelease() { SendKey('D', false); SendKey('W', false); LogMove(); }
         // Stand where doc27 ended up hidden behind the east wall of Doc's house: the wall should be cut.
         void HugWall() { SteerPrep(); RunConsole("player.setpos x -72997"); RunConsole("player.setpos y 896"); LogMove(); }
@@ -1567,6 +1574,7 @@ namespace fnviso::autotest
             { "doc_63_steer_up_right", SteerDW, 1500 },
             { "doc_64_steer_stop", SteerRelease, 1000 },
             { "doc_65_hug_wall", HugWall, 2500 },
+            { "doc_65b_hug_wall_clear", SteerPrep, 2500 },
         };
 #undef FNVISO_DOC_TICKS
 
