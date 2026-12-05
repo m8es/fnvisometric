@@ -1357,6 +1357,21 @@ namespace fnviso::autotest
         void DocDoor() { DocState("at the door"); ActivateRef(0x00103E61); }
         void DocOutside() { DocState("after the door"); }
 
+        // sSuite=pipequip: does equipping the Pip-Boy overflow the stack without our camera rig?
+        void PipCamOff() { camera::SetActive(false); DocState("camera off"); }
+        void PipAdd() { RunConsole("player.additem PipBoy 1 1"); }
+        void PipEquip() { _MESSAGE("AutoTest:   equipping the Pip-Boy, camera %s", camera::IsActive() ? "iso" : "vanilla"); RunConsole("player.equipitem PipBoy 0 1"); }
+        void PipCamOn() { camera::SetActive(true); }
+        const Step kPipSteps[] = {
+            { "pip_00_loaded", Announce },
+            { "pip_01_cam_off", PipCamOff, 3000 },
+            { "pip_02_add", PipAdd, 1000 },
+            { "pip_03_equip", PipEquip, 3000 },
+            { "pip_04_cam_on", PipCamOn, 2000 },
+            { "pip_05_open", DocPipOpen, 3000 },
+            { "pip_06_close", DocPipClose, 2000 },
+        };
+
 #define FNVISO_DOC_TICKS(n) { "doc_" #n "_tick", DocTick, 2500 }
         const Step kDocSteps[] = {
             { "doc_00_loaded",  Announce },
@@ -1649,9 +1664,11 @@ namespace fnviso::autotest
         {
             const bool heads = !std::strcmp(GetConfig().autoTestSuite, "heads");
             const bool doc = !std::strcmp(GetConfig().autoTestSuite, "doc");
-            const Step* steps = heads ? kHeadSteps : doc ? kDocSteps : kSteps;
+            const bool pip = !std::strcmp(GetConfig().autoTestSuite, "pipequip");
+            const Step* steps = heads ? kHeadSteps : doc ? kDocSteps : pip ? kPipSteps : kSteps;
             const size_t stepCount = heads ? sizeof(kHeadSteps) / sizeof(kHeadSteps[0])
                                      : doc ? sizeof(kDocSteps) / sizeof(kDocSteps[0])
+                                     : pip ? sizeof(kPipSteps) / sizeof(kPipSteps[0])
                                            : sizeof(kSteps) / sizeof(kSteps[0]);
             if (heads && g_headsDone)
             {

@@ -11,6 +11,7 @@ namespace fnviso::charsheet
     bool IsOpen();
     bool OnClick(float sx, float sy);    // left click at cursor (0..1 screen space); true if taken
     void OnGameLoaded();                 // new game or load: forget this session's choices
+    void Background();                   // main loop, camera on or off: Doc's hand-off and rescue
 
     // AutoTest
     bool TestOpen();                     // open the sheet directly (as the Vit-o-matic would)

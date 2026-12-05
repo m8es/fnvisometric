@@ -108,6 +108,7 @@ namespace
             fnviso::camera::UpdateFov();
             fnviso::camera::EnforceFarPlane();
             fnviso::interiorfog::Update();
+            fnviso::charsheet::Background();
             fnviso::fog::Tick();
             if (g_isoAfterIntro)
             {

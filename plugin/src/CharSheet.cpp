@@ -457,7 +457,8 @@ namespace fnviso::charsheet
         // One console line per tick, each logged (run 5 crashed with a stack overflow somewhere in
         // the old all-at-once rescue, right after EnablePlayerControls).
         const char* const kRescueLines[] = {
-            "00103E61.SetDestroyed 0",
+            // Editor IDs: xNVSE's parser reads "00103E61.X" as a number and never runs it.
+            "GSDocMitchellHouseIntDoorREF.SetDestroyed 0",
             "EnablePlayerControls",
             "player.additem PipBoy 1 1",
             "player.additem PipBoyGlove 1 1",
@@ -552,9 +553,7 @@ namespace fnviso::charsheet
                 // At 115 Doc's door greeting gives the gear; if he doesn't start it, start it.
                 g_docNudges = 4;
                 _MESSAGE("Sheet: VCG01 idle at %d for 6 s: Doc starts the door talk", stage);
-                auto* doc = static_cast<TESObjectREFR*>(LookupFormByID(0x00104C0F));
-                if (doc && *g_thePlayer)
-                    CALL_MEMBER_FN(doc, Activate)(*g_thePlayer, 0, 0, 1);
+                autotest::RunConsoleLine("DocMitchellREF.StartConversation player");
             }
             else if ((stage >= 115 && still > 20000) || (now - g_docSkipTick > 75000 && still > 30000))
             {
@@ -774,6 +773,13 @@ namespace fnviso::charsheet
         return true;
     }
 
+    // Main loop, whatever the camera: Doc's hand-off and the rescue (the rescue turns the
+    // camera off around the Pip-Boy equip and must still finish).
+    void Background()
+    {
+        TickDocHandOff();
+    }
+
     void OnGameLoaded()
     {
         g_open = false;
@@ -852,7 +858,6 @@ namespace fnviso::charsheet
                 autotest::RunConsoleLine("SetStage VCG01 105");
             }
         }
-        TickDocHandOff();
         if (!g_open)
             return;
         float sx, sy;
