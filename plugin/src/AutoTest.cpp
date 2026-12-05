@@ -1296,18 +1296,31 @@ namespace fnviso::autotest
             // The tester's script also wants objective 30 shown (Doc's stage-60 line shows it).
             RunConsole("SetObjectiveDisplayed VCG01 30 1");
         }
+        // Console "ref.Activate player" does nothing here; activate the way a click does.
+        bool ActivateRef(UInt32 id)
+        {
+            auto* ref = static_cast<TESObjectREFR*>(LookupFormByID(id));
+            PlayerCharacter* player = *g_thePlayer;
+            if (!ref || !player)
+            {
+                _MESSAGE("AutoTest:   %08X not found", id);
+                return false;
+            }
+            CALL_MEMBER_FN(ref, Activate)(player, 0, 0, 1);
+            return true;
+        }
         void DocVitOMatic()
         {
             if (*reinterpret_cast<void* const*>(0x011D9510))
                 RunConsole("TapKey 18");   // Doc's line at 60, if it opened a conversation
             DocState("before the Vit-o-matic");
-            RunConsole("00104C13.Activate player");
+            ActivateRef(0x00104C13);
         }
-        void DocSheet()
+        void DocSheetApply()
         {
             if (!charsheet::IsOpen())
             {
-                _MESSAGE("AutoTest:   sheet not open after the Vit-o-matic, opening it directly");
+                _MESSAGE("AutoTest:   sheet still not open, opening it directly");
                 charsheet::TestOpen();
             }
             for (int i = 0; i < 5; ++i)
@@ -1317,6 +1330,17 @@ namespace fnviso::autotest
             charsheet::TestTag(12);
             charsheet::TestLog("doc suite, before Done");
             _MESSAGE("AutoTest:   sheet Done -> %s", charsheet::TestDone() ? "closed" : "still open");
+        }
+        void DocSheet()
+        {
+            DocState("after the Vit-o-matic");
+            if (!charsheet::IsOpen())
+            {
+                // What VCG01VigorTesterSCRIPT does on activation; the sheet replaces the menu.
+                _MESSAGE("AutoTest:   sheet not open after the Vit-o-matic, running its script lines");
+                RunConsole("ShowLoveTesterMenuParams 40");
+                RunConsole("SetStage VCG01 65");
+            }
         }
         // Doc talks on his own at each stage; a player clicks through. E picks the highlighted line.
         void DocTick()
@@ -1330,7 +1354,7 @@ namespace fnviso::autotest
         }
         void DocPipOpen() { DocState("before the Pip-Boy"); RunConsole("TapKey 15"); }
         void DocPipClose() { RunConsole("TapKey 15"); }
-        void DocDoor() { DocState("at the door"); RunConsole("00103E61.Activate player"); }
+        void DocDoor() { DocState("at the door"); ActivateRef(0x00103E61); }
         void DocOutside() { DocState("after the door"); }
 
 #define FNVISO_DOC_TICKS(n) { "doc_" #n "_tick", DocTick, 2500 }
@@ -1339,6 +1363,7 @@ namespace fnviso::autotest
             { "doc_01_reach",   DocReachVit, 4000 },
             { "doc_01b_vit",    DocVitOMatic, 5000 },
             { "doc_02_sheet",   DocSheet, 4000 },
+            { "doc_02b_apply",  DocSheetApply, 4000 },
             FNVISO_DOC_TICKS(03), FNVISO_DOC_TICKS(04), FNVISO_DOC_TICKS(05), FNVISO_DOC_TICKS(06),
             FNVISO_DOC_TICKS(07), FNVISO_DOC_TICKS(08), FNVISO_DOC_TICKS(09), FNVISO_DOC_TICKS(10),
             FNVISO_DOC_TICKS(11), FNVISO_DOC_TICKS(12), FNVISO_DOC_TICKS(13), FNVISO_DOC_TICKS(14),
