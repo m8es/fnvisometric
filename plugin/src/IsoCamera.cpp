@@ -485,14 +485,15 @@ namespace fnviso::camera
                 const float cosOff = (hx * fwd.x + hy * fwd.y) / flat;
                 // Too far round, or so close the shot is from inside their head (Pretty Sarah: 24 units).
                 g_moveCam = cosOff < 0.34f || flat < 60.0f;
-                // Which way the face points. heads8 (camera on rotZ's side) showed Pretty Sarah in
-                // profile; heads9 (camera from the player's side, at her back) showed the back of her
-                // head with the face turned away. Both fit a seated speaker facing rotZ + 90 degrees
-                // (her chair's sitting pose), so seated speakers are shot from there.
+                // Which way the face points, for Pretty Sarah (seated, rotZ 180): from rotZ's side
+                // (heads8) a profile facing screen right, from rotZ + 90 (heads10) a rear three-quarter
+                // facing right; so the face is at rotZ - 90, her chair's sitting pose. Standing
+                // speakers turn to the player in the game's own shot, so only seated ones are moved
+                // (heads10 moved standing Ringo, caught mid-turn, onto the back of his hat).
                 const int sit = a->baseProcess ? a->baseProcess->GetSitSleepState() : 0;
-                g_camFwd = fwd;
-                if (sit != 0)
-                    g_camFwd = { std::sin(a->rotZ + 1.5708f), std::cos(a->rotZ + 1.5708f), 0.0f };
+                if (sit == 0)
+                    g_moveCam = false;
+                g_camFwd = { std::sin(a->rotZ - 1.5708f), std::cos(a->rotZ - 1.5708f), 0.0f };
                 // In front of the face, but never through a wall or stair in between. Only placed
                 // things count: her own hair and hat have no reference (heads7 stopped at 30 units).
                 g_camDist = 80.0f;
