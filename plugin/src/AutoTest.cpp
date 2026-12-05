@@ -1293,6 +1293,8 @@ namespace fnviso::autotest
             NoTravelSave();   // the walk out of the house must not autosave
             DocState("start");
             RunConsole("SetStage VCG01 60");
+            // The tester's script also wants objective 30 shown (Doc's stage-60 line shows it).
+            RunConsole("SetObjectiveDisplayed VCG01 30 1");
         }
         void DocVitOMatic()
         {
