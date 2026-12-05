@@ -148,6 +148,60 @@ namespace fnviso::occlusion
             for (std::uint16_t i = 0; i < n; ++i)
                 CollectRoofs(kids[i], depth + 1, player, cutZ, centreZ, radius2, now, added);
         }
+
+        // Exterior corridor: the pick ray missed the walls of Doc Mitchell's house when the player
+        // stood right behind them (doc30: no hit, the player hidden). Walk the loaded scene instead
+        // and hide every world leaf whose bound lies on the camera-to-player segment, above the
+        // feet. Subtrees whose bound misses the segment are skipped, so this stays cheap.
+        using FindRefFn = TESObjectREFR*(__cdecl*)(void*);
+        float SegDist(const float c[3], const float cam[3], const float d[3], float segLen, float& along)
+        {
+            const float v[3] = { c[0] - cam[0], c[1] - cam[1], c[2] - cam[2] };
+            along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+            const float t = along < 0.0f ? 0.0f : (along > segLen ? segLen : along);
+            const float px = v[0] - d[0] * t, py = v[1] - d[1] * t, pz = v[2] - d[2] * t;
+            return std::sqrt(px * px + py * py + pz * pz);
+        }
+        void CollectCorridor(std::uint8_t* node, int depth, const float cam[3], const float d[3], float segLen,
+                             float feetZ, TESObjectREFR* player, DWORD now, int& added)
+        {
+            if (!node || depth > kMaxDepth || (Flags(node) & kAppCulled))
+                return;
+            const float* c = reinterpret_cast<const float*>(node + kBound);
+            const float r = *reinterpret_cast<const float*>(node + kRadius);
+            float along = 0.0f;
+            const float off = SegDist(c, cam, d, segLen, along);
+            if (r <= 0.0f || off > r)
+                return;
+            if (AsNode(node))
+            {
+                auto** kids = *reinterpret_cast<std::uint8_t***>(node + kChildData);
+                const std::uint16_t n = *reinterpret_cast<const std::uint16_t*>(node + kChildFirstFree);
+                if (kids)
+                    for (std::uint16_t i = 0; i < n; ++i)
+                        CollectCorridor(kids[i], depth + 1, cam, d, segLen, feetZ, player, now, added);
+                return;
+            }
+            // A wall shell's bound centre can sit a little past the player (the house's middle) while
+            // its near side is in front: allow a third of the radius beyond.
+            if (r > 1200.0f || c[2] < feetZ + 40.0f || along < 0.0f || along > segLen + r * 0.3f)
+                return;   // ground pieces, huge shells and things past the player stay
+            if (off > r * 0.6f + 24.0f)
+                return;
+            TESObjectREFR* ref = reinterpret_cast<FindRefFn>(addr::TESObjectREFR_FindReferenceFor3D)(node);
+            if (!ref || ref == player || !ref->baseForm)
+                return;   // terrain, water, sky
+            const UInt8 t = ref->baseForm->typeID;
+            if (t == kFormType_TESNPC || t == kFormType_TESCreature)
+                return;
+            added += Hide(node, Why::Occluder, now) ? 1 : 0;
+        }
+        void CorridorSafe(std::uint8_t* root, const float cam[3], const float d[3], float segLen, float feetZ,
+                          TESObjectREFR* player, DWORD now, int& added)
+        {
+            __try { CollectCorridor(root, 0, cam, d, segLen, feetZ, player, now, added); }
+            __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
     }
 
     void RestoreAll()
@@ -220,6 +274,13 @@ namespace fnviso::occlusion
                 // Corridor: every static piece of the room whose bound reaches the camera-to-player
                 // line (not just the ones the ray hits). The ray left wall ends, corner posts and
                 // second wall layers standing, drawn as black stubs in front of the player.
+                if (!player->parentCell->IsInterior())
+                {
+                    auto* tes = *reinterpret_cast<std::uint8_t**>(addr::g_TES);
+                    auto* root = tes ? *reinterpret_cast<std::uint8_t**>(tes + 0xC) : nullptr;
+                    CorridorSafe(root, cam, d, len - 30.0f, pos[2],
+                                 reinterpret_cast<TESObjectREFR*>(player), now, added);
+                }
                 if (player->parentCell->IsInterior())
                 {
                     const float segLen = len - 60.0f;
