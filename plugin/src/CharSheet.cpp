@@ -862,6 +862,15 @@ namespace fnviso::charsheet
                 // forever and the door talk never comes (test 6).
                 autotest::RunConsoleLine("SetObjectiveDisplayed VCG01 40 1");
                 autotest::RunConsoleLine("SetObjectiveCompleted VCG01 40 1");
+                // The psych test's word-association greeting (INFO 0010558F) would otherwise come
+                // first at the door, ahead of the farewell that hands back the Pip-Boy (test run
+                // 18; Jeremy's "loop about the next test" in test 6). Do what the test would have
+                // done: its quest variables, and its greetings marked as said.
+                autotest::RunConsoleLine("set VCG01.bBeganTest to 1");
+                autotest::RunConsoleLine("set VCG01.bGiveTest to 0");
+                for (UInt32 id : { 0x0010558Fu, 0x00107223u })
+                    if (TESForm* info = LookupFormByID(id); info && info->typeID == kFormType_TESTopicInfo)
+                        reinterpret_cast<std::uint8_t*>(info)[0x22] = 1;   // TESTopicInfo::saidOnce
                 autotest::RunConsoleLine("SetStage VCG01 105");
             }
         }
