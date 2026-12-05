@@ -1531,7 +1531,10 @@ namespace fnviso::autotest
                     continue;
                 const float rad = c[3];
                 const float dx = c[0] - p->posX, dy = c[1] - p->posY;
-                if (rad > br && rad < 1500.0f && dx * dx + dy * dy < 900.0f * 900.0f)
+                // Prefer a static collection (Doc's house is SCOLgsDocHouse02) over rocks.
+                const float score = rad * (bt == kFormType_BGSStaticCollection ? 4.0f : 1.0f);
+                if (score > br * (best && best->baseForm->typeID == kFormType_BGSStaticCollection ? 4.0f : 1.0f) &&
+                    rad < 3000.0f && dx * dx + dy * dy < 1500.0f * 1500.0f)
                 {
                     best = r; br = rad; bc[0] = c[0]; bc[1] = c[1]; bc[2] = c[2];
                 }

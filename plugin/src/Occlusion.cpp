@@ -170,7 +170,7 @@ namespace fnviso::occlusion
             return std::sqrt(px * px + py * py + pz * pz);
         }
         void CollectCorridor(std::uint8_t* node, int depth, const float cam[3], const float d[3], float segLen,
-                             float feetZ, TESObjectREFR* player, DWORD now, int& added)
+                             const float* feet, TESObjectREFR* player, DWORD now, int& added)
         {
             if (!node || depth > kMaxDepth || (Flags(node) & kAppCulled))
                 return;
@@ -188,15 +188,24 @@ namespace fnviso::occlusion
                 const std::uint16_t n = *reinterpret_cast<const std::uint16_t*>(node + kChildFirstFree);
                 if (kids)
                     for (std::uint16_t i = 0; i < n; ++i)
-                        CollectCorridor(kids[i], depth + 1, cam, d, segLen, feetZ, player, now, added);
+                        CollectCorridor(kids[i], depth + 1, cam, d, segLen, feet, player, now, added);
                 return;
             }
             // A wall shell's bound centre can sit a little past the player (the house's middle) while
             // its near side is in front: allow a third of the radius beyond.
+            const float feetZ = feet[2];
             if (r > 1200.0f || c[2] < feetZ + 40.0f || along < 0.0f || along > segLen + r * 0.3f)
                 return;   // ground pieces, huge shells and things past the player stay
-            if (off > r * 0.6f + 24.0f)
+            if (off > r * 0.6f + 24.0f || r < 40.0f)
                 return;
+            // Standing on it or inside its bound (a porch, a rock): never hide what is under the player.
+            {
+                // Near the middle of its footprint and the bound reaches below the feet. A house the
+                // player stands behind also holds them in its sphere, but off to the side.
+                const float fx = c[0] - feet[0], fy = c[1] - feet[1];
+                if (fx * fx + fy * fy < 0.25f * r * r && c[2] - r < feetZ + 10.0f)
+                    return;
+            }
             TESObjectREFR* ref = reinterpret_cast<FindRefFn>(addr::TESObjectREFR_FindReferenceFor3D)(node);
             if (!ref || ref == player || !ref->baseForm)
                 return;   // terrain, water, sky
@@ -211,10 +220,10 @@ namespace fnviso::occlusion
             __try { CollectRoofs(root, 0, pos, cutZ, centreZ, radius2, now, added); }
             __except (EXCEPTION_EXECUTE_HANDLER) {}
         }
-        void CorridorSafe(std::uint8_t* root, const float cam[3], const float d[3], float segLen, float feetZ,
+        void CorridorSafe(std::uint8_t* root, const float cam[3], const float d[3], float segLen, const float* feet,
                           TESObjectREFR* player, DWORD now, int& added)
         {
-            __try { CollectCorridor(root, 0, cam, d, segLen, feetZ, player, now, added); }
+            __try { CollectCorridor(root, 0, cam, d, segLen, feet, player, now, added); }
             __except (EXCEPTION_EXECUTE_HANDLER) {}
         }
     }
@@ -292,7 +301,7 @@ namespace fnviso::occlusion
                 {
                     auto* tes = *reinterpret_cast<std::uint8_t**>(addr::g_TES);
                     auto* root = tes ? *reinterpret_cast<std::uint8_t**>(tes + 0xC) : nullptr;
-                    CorridorSafe(root, cam, d, len - 30.0f, pos[2],
+                    CorridorSafe(root, cam, d, len - 30.0f, pos,
                                  reinterpret_cast<TESObjectREFR*>(player), now, added);
                 }
                 if (player->parentCell->IsInterior())
@@ -313,8 +322,11 @@ namespace fnviso::occlusion
                         if (!c)
                             continue;
                         const float rad = c[3];
-                        if (rad <= 0.0f || rad > 600.0f || c[2] < pos[2] + 40.0f)
-                            continue;   // floors, ceilings-as-one-piece and tiny bits stay
+                        // Floors, ceilings-as-one-piece and small bits stay. A piece whose bound reaches
+                        // down to the floor may be (or include) floor: leave those to the pick ray, which
+                        // only takes what really blocks the view (0.19.16 cut floor patches and lamps).
+                        if (rad < 40.0f || rad > 600.0f || c[2] < pos[2] + 40.0f || c[2] - rad < pos[2] + 10.0f)
+                            continue;
                         const float v[3] = { c[0] - cam[0], c[1] - cam[1], c[2] - cam[2] };
                         const float along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
                         if (along < 0.0f || along > segLen)
